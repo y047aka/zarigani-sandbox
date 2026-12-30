@@ -3,6 +3,7 @@
 mod Shots {
     use Site.Site
     use Story.Story
+    use fge::Vec2
 
     // WhyNot: 場面の名前は project.json の shots（bin/fge render の使い方に出す写し。Go が JVM を起こさず読む）と assets/*.scenes.json の name にもある。足したらそちらへも足す。
     pub def names(): List[String] = List.map(fst, table())
@@ -13,6 +14,7 @@ mod Shots {
     // WhyNot: 各場面は World を組む関数のまま持つ。SHOT で 1 枚だけ生成するときに、選ばれなかった場面を組まない。
     def table(): List[(String, World.World -> World.World)] =
         ("title", w -> w) ::
+        ("travel", w -> List.foldLeft((acc, _) -> World.step(idle(), 0.1, acc), World.press(World.Press.Depart, w), List.range(0, 35))) ::
         ("terrace", Rehearsal.playing(Site.Terrace, 40)) ::
         ("valley", Rehearsal.playing(Site.Valley, 75)) ::
         ("valley_late", Rehearsal.playing(Site.Valley, 820)) ::
@@ -28,6 +30,9 @@ mod Shots {
         ("library", opening(World.Panel.Menu(World.Tab.Library), Site.Terrace, 10)) ::
         ("quit", w -> World.askQuit(Rehearsal.playing(Site.Terrace, 10, w))) ::
         Nil
+
+    /// 何も押していない入力。
+    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, wheel = 0.0, commands = Nil }
 
     /// 池を進めてから、窓を開いた所。
     def opening(panel: World.Panel, site: Site, days: Int32, w: World.World): World.World = World.press(World.Press.Open(panel), Rehearsal.playing(site, days, w))

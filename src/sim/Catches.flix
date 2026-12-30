@@ -26,7 +26,7 @@ mod Catches {
 
     pub def total(c: Catches): Float64 = Map.foldLeft((s, e) -> s + Census.total(e#got), 0.0, c)
 
-    pub def byAnimals(c: Catches): Float64 = Census.total(got(Means.ByCarp, c)) + Census.total(got(Means.ByEgrets, c))
+    def byAnimals(c: Catches): Float64 = Census.total(got(Means.ByCarp, c)) + Census.total(got(Means.ByEgrets, c))
 
     pub def byPeople(c: Catches): Float64 = total(c) - byAnimals(c)
 

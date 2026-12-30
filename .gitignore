@@ -20,3 +20,7 @@ __pycache__/
 
 # LWJGL が実行時にネイティブを展開する置き場
 .lwjgl/
+
+# 道具の実体。OS ごとに別の実行ファイルなので入れない（fge engines install と make sync-agents で手元にできる）
+bin/fge-go
+bin/fge-go.exe

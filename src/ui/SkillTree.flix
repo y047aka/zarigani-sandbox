@@ -4,7 +4,7 @@ mod SkillTree {
     use fge::Ui.{Align, Gap, Role, Size, Surface, Variant}
     use Village.{Refusal, Village}
     use World.{Press, Session}
-    use fge::{Ui, Vec2}
+    use fge::{Rect2, Ui, Vec2}
 
     type alias Node = Ui.Node[Press]
 
@@ -19,6 +19,9 @@ mod SkillTree {
         let (col, row) = n#at;
         { x = Int32.toFloat64(col) * cellW(), y = 26.0 + Int32.toFloat64(row) * cellH() + (if (isUpper(n#branch)) 0.0 else 3.0 * cellH() + 34.0) }
 
+    /// スキルの札の、画面の上の場所（メニューの窓の中）。
+    pub def cardOf(k: Skill): Rect2.Rect2 = let at = corner(k); { position = { x = at#x + 40.0, y = at#y + 98.0 }, size = { x = cellW() - 6.0, y = 48.0 } }
+
     def place(x: Float64, y: Float64, n: Node): Node =
         n |> Ui.anchor(Align.Start, Align.Start) |> Ui.transform({ offset = { x = x, y = y }, rotate = 0.0, scale = 1.0, opacity = 1.0 })
 
@@ -27,7 +30,7 @@ mod SkillTree {
         let shown = List.filter(k -> Skill.isTaught(v#site, k), Skill.all());
         let heads = List.filterMap(b -> List.find(k -> (Skill.node(k))#branch == b, shown) |> Option.map(k -> {
             let left = List.filter(o -> (Skill.node(o))#branch == b, shown) |> List.foldLeft((m, o) -> Float64.min(m, (corner(o))#x), 10000.0);
-            place(left, (corner(k))#y - 24.0, Ui.text(Role.Caption, SkillText.branch(b)))
+            place(left, (corner(k))#y - 24.0, Ui.text(Role.Caption, Skill.heading(b)))
         }), Branch.Searching :: Branch.Trapping :: Branch.Community :: Branch.Research :: Branch.Restoring :: Nil);
         let table = Ui.stack(List.flatMap(line, shown) ::: heads ::: List.map(node(s), shown)) |> Ui.width(Size.Px(5.0 * cellW())) |> Ui.height(Size.Percent(1.0));
         Ui.row(table :: (detail(s) |> Ui.width(Size.Grow(1.0))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Start)

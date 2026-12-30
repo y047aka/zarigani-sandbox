@@ -38,7 +38,7 @@ mod Hud {
             (date |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
             (skill |> Ui.alignSelf(Align.Start) |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.blockPointer
 
-    pub def canLearn(v: Village): Bool = List.exists(k -> Village.refusalOf(k, v) == None, Skill.all())
+    def canLearn(v: Village): Bool = List.exists(k -> Village.refusalOf(k, v) == None, Skill.all())
 
     // ---- 右上：捕った数 ----
 
@@ -65,7 +65,7 @@ mod Hud {
         else "約${Num.roundInt(n / 1000.0) * 1000}匹"
 
     /// 週ごとの捕獲。古い順に 12 週。
-    pub def weekly(v: Village): List[Float64] =
+    def weekly(v: Village): List[Float64] =
         let totals = List.map(p -> List.map(w -> Catches.total(w#caught), p#weeks), v#ponds);
         let rows = List.map(ws -> List.toVector(List.take(12, ws)), totals);
         let at = i -> List.foldLeft((s, ws) -> s + (Vector.nth(i, ws) |> Option.getWithDefault(0.0)), 0.0, rows);
@@ -104,7 +104,8 @@ mod Hud {
 
     def controls(h: In): Node =
         let s = h#session;
-        let keys = if (Option.isEmpty(s#village#walker)) Nil else ("WASD", h#game#walkHint) :: Nil;
+        let walk = if (Option.isEmpty(s#village#walker)) Nil else ("WASD", h#game#walkHint) :: Nil;
+        let keys = if (List.exists(p -> not Map.isEmpty(p#traps), s#village#ponds)) walk ::: ("クリック", h#game#trapHint) :: Nil else walk;
         Ui.column(
             (Ui.keyHints(keys ::: ("M", h#game#menuHint) :: Nil) |> Ui.gap(Gap.Medium)) ::
             (Ui.row(Ui.button(if (s#isFast) "速さ 3倍" else "速さ 1倍", Press.Speed) :: Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil) |> Ui.gap(Gap.Small)) :: Nil)
@@ -125,7 +126,7 @@ mod Hud {
         each ::: pops(h)
 
     def tag(name: String, s: String, w: Float64): Node =
-        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(2.0)) |> Ui.minWidth(w)
+        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(4.0)) |> Ui.minWidth(w)
 
     def trapCounts(h: In, i: Int32, p: Pond): List[Node] =
         let v = h#session#village;
@@ -149,9 +150,11 @@ mod Hud {
     def notable(p: Pond): Map[Int32, (String, Float64)] =
         let rows = Map.toList(p#traps) |> List.filterMap(x -> Trap.perDay(snd(x)) |> Option.map(r -> (r, fst(x)))) |> Sort.sortStable;
         let pick = (look, xs) -> List.map(x -> (snd(x), (look, fst(x))), List.take(3, xs));
-        List.toMap(pick("poor", rows) ::: pick("rich", List.reverse(rows)))
+        let best = List.last(rows) |> Option.map(fst) |> Option.getWithDefault(0.0);
+        // よく入る罠でも 1 日に 0.1 匹なら、置き場所を比べる意味がない。
+        if (best < 0.15) Map.empty() else List.toMap(pick("poor", rows) ::: pick("rich", List.reverse(rows)))
 
-    pub def oneDecimal(r: Float64): String = let n = Num.roundInt(r * 10.0); "${n / 10}.${Int32.modulo(n, 10)}"
+    def oneDecimal(r: Float64): String = let n = Num.roundInt(r * 10.0); "${n / 10}.${Int32.modulo(n, 10)}"
 
     /// 巣穴の多い所 6 つに、その数を出す。
     def burrowCounts(h: In, i: Int32, p: Pond): List[Node] =
@@ -177,7 +180,7 @@ mod Hud {
                 (Ui.row(Ui.text(Role.Body, StoryText.siteName(site)) :: Ui.text(Role.Body, "仲間${here}人") ::
                     (Ui.button("+", Press.Allot(next)) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.blockPointer;
             let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 4.0, y = 16.5 } else { x = 1.0, y = 5.0 }, 1.0);
-            over(h#camera, at, { x = 300.0, y = 30.0 }, plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate)) |> Option.toList
+            over(h#camera, at, { x = 300.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList
         }
 
     /// 捕れた数が、その場所から浮き上がる。

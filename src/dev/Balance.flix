@@ -9,7 +9,7 @@ mod Balance {
     /// wish は、点がたまったら上から順に習得するもの。
     pub type alias Plan = { name = String, site = Site, isWalking = Bool, wish = List[Skill], winter = Winter }
 
-    pub def spun(site: Site): List[Pond.Pond] =
+    def spun(site: Site): List[Pond.Pond] =
         List.map(s -> List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(Site.chart(s), 7), List.range(1, Pond.spinUpDays() + 1)), Village.pondsOf(site))
 
     pub def write(): Unit \ IO = run { writeAll() } with Time.Clock.runWithIO
@@ -75,7 +75,7 @@ mod Balance {
         "${r#year}年目${Cal.seasonName(r#season)} 累計${Float64.truncateToInt32(Village.caught(v))}匹 点${Village.pointsEarned(v)}(残${Village.pointsLeft(v)}) 罠${List.sumWith(p -> Map.size(p#traps), v#ponds)} ${ponds} ★${Village.stars(v)}"
 
     /// 近くてザリガニの多いマスへ向かって歩く。
-    pub def wander(steps: Int32, v0: Village): Village =
+    def wander(steps: Int32, v0: Village): Village =
         List.foldLeft((v, _) -> fst(Village.walk(wayOf(v), 1.0 / Int32.toFloat64(steps), v)), v0, List.range(0, steps))
 
     def wayOf(v: Village): Vec2.Vec2 = match (v#walker, List.head(v#ponds)) {

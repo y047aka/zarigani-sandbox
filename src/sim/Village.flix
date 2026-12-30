@@ -56,10 +56,10 @@ mod Village {
 
     pub def envOf(i: Int32, v: Village): Env = { day = v#day, regime = v#regime, turn = None, known = v#known, share = shareOf(i, v) }
 
-    pub def mapPonds(f: (Env, Pond) -> Pond, v: Village): Village =
+    def mapPonds(f: (Env, Pond) -> Pond, v: Village): Village =
         { ponds = List.mapWithIndex((i, p) -> f(envOf(i, v), p), v#ponds) | v }
 
-    pub def mapPond(i: Int32, f: (Env, Pond) -> Pond, v: Village): Village =
+    def mapPond(i: Int32, f: (Env, Pond) -> Pond, v: Village): Village =
         { ponds = List.mapWithIndex((j, p) -> if (i == j) f(envOf(j, v), p) else p, v#ponds) | v }
 
     // ---- 点とスキル ----
@@ -90,7 +90,7 @@ mod Village {
                 else None
         }
 
-    pub def learn(s: Skill, v0: Village): Village =
+    def learn(s: Skill, v0: Village): Village =
         let v = { known = Set.insert(s, v0#known) | v0 };
         let year = Cal.yearOf(v#day);
         let gives = List.memberOf(s, Skill.CageTrapping :: Skill.MoreCages :: Skill.ManyCages :: Skill.FinerMesh :: Skill.TwinRooms :: Nil);
@@ -263,12 +263,12 @@ mod Village {
             ::: onlyIf(v#site == Site.Fringe and doy == Canal.rushDoy(), Story.ClimbersCome)
             ::: onlyIf(v#site == Site.Fringe and isSettled(v), Story.EcosystemRecovered(Site.Fringe))
 
-    pub def isPondSettled(p: Pond): Bool = match Pond.site(p) {
+    def isPondSettled(p: Pond): Bool = match Pond.site(p) {
         case Site.Terrace => Set.memberOf(Story.EradicationConfirmed, p#told)
         case _ => Pond.phase(p) == Pond.Stage.Gone or Pond.isRecovered(p)
     }
 
-    pub def isSettled(v: Village): Bool = List.forAll(isPondSettled, v#ponds)
+    def isSettled(v: Village): Bool = List.forAll(isPondSettled, v#ponds)
 
     def closeSeason(v: Village): (Village, Option[Report]) =
         if (not Cal.isSeasonStart(v#day)) (v, None)

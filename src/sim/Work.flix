@@ -7,10 +7,11 @@ mod Work {
     use Site.{Footing, Shore}
     use Skill.Skill
     use Trap.Trap
+    use fge::Sort
 
     pub enum Tool with Eq, ToString { case Hands case Net case Spade }
 
-    pub def handTool(e: Env): Tool = if (Pond.knows(Skill.DipNetting, e)) Tool.Net else Tool.Hands
+    def handTool(e: Env): Tool = if (Pond.knows(Skill.DipNetting, e)) Tool.Net else Tool.Hands
 
     // ---- 探る ----
 
@@ -48,9 +49,9 @@ mod Work {
     /// 同じマスを続けて探すと、ザリガニが隠れて捕れにくくなる（0.5 の、探った回数乗）。
     pub def ease(k: Int32, p: Pond): Float64 = Float64.pow({ base = 0.5 }, Map.getWithDefault(k, 0.0, p#wary))
 
-    pub def calmDown(p: Pond): Pond = { wary = Map.map(v -> v * 0.25, p#wary) |> Map.filter(v -> v > 0.05) | p }
+    def calmDown(p: Pond): Pond = { wary = Map.map(v -> v * 0.25, p#wary) |> Map.filter(v -> v > 0.05) | p }
 
-    pub def isDiggable(k: Int32, d: Day): Bool = Site.tile(k, d#chart)#shore != Shore.Offshore or not Field.isWet(k, d)
+    def isDiggable(k: Int32, d: Day): Bool = Site.tile(k, d#chart)#shore != Shore.Offshore or not Field.isWet(k, d)
 
     /// 掘れば出てきそうな数。
     pub def burrowedAt(k: Int32, d: Day, p: Pond): Float64 =
@@ -60,7 +61,7 @@ mod Work {
         else Census.burrowed(c) + Census.brooding(c) + Crayfish.daytimeRest(t#shore) * Census.active(c)
 
     /// マス k を道具で探る。何匹捕れるかは抽選で決まる。
-    pub def search(m: Means, tool: Tool, k: Int32, d: Day, e: Env, p: Pond): Pond =
+    def search(m: Means, tool: Tool, k: Int32, d: Day, e: Env, p: Pond): Pond =
         let foot = if (tool == Tool.Spade and isDiggable(k, d)) Footing.Exposed else Field.footingAt(k, d);
         match reach(tool, foot) {
             case None => p
@@ -102,14 +103,14 @@ mod Work {
 
     pub def haulAll(p: Pond): Pond = Set.foldLeft((acc, k) -> haulAt(k, acc), p, Map.keysOf(p#traps))
 
-    pub def held(p: Pond): Float64 = Map.foldLeft((s, t) -> s + Trap.held(t), 0.0, p#traps)
+    def held(p: Pond): Float64 = Map.foldLeft((s, t) -> s + Trap.held(t), 0.0, p#traps)
 
     /// 2 つの池で分けるときの、この池の取り分。
-    pub def portion(n: Int32, e: Env): Int32 =
+    def portion(n: Int32, e: Env): Int32 =
         let part = people -> Int32.max(0, (2 * n * people + e#share#among) / (2 * Int32.max(1, e#share#among)));
         if (e#share#takesRest) n - part(e#share#among - e#share#here) else part(e#share#here)
 
-    pub def cagesOwned(e: Env, p: Pond): Int32 = portion(Skill.cages(Pond.site(p), e#known), e)
+    def cagesOwned(e: Env, p: Pond): Int32 = portion(Skill.cages(Pond.site(p), e#known), e)
 
     def isAlone(k: Int32, traps: Map[Int32, Trap], p: Pond): Bool = not List.exists(n -> Map.memberOf(n, traps), Site.tile(k, p#chart)#near)
 
@@ -152,11 +153,11 @@ mod Work {
     /// 仲間を分け直したとき、持ちきれない罠を引き上げる。入りの少ない所から外す。
     pub def reallot(e: Env, p: Pond): Pond =
         let extra = Map.size(p#traps) - cagesOwned(e, p);
-        let poor = Map.toList(p#traps) |> List.map(x -> (Census.total(Vector.get(fst(x), p#patches)#cray), fst(x))) |> List.sort |> List.take(Int32.max(0, extra)) |> List.map(snd);
+        let poor = Map.toList(p#traps) |> List.map(x -> (Census.total(Vector.get(fst(x), p#patches)#cray), fst(x))) |> Sort.sortStable |> List.take(Int32.max(0, extra)) |> List.map(snd);
         List.foldLeft((acc, k) -> { let q = haulAt(k, acc); { traps = Map.remove(k, q#traps) | q } }, p, poor) |> readyTraps(e)
 
     /// 水が引いた所の罠を、仲間が新しい水ぎわへ運ぶ。水が戻れば元の場所へ返す。
-    pub def followWater(e: Env, p: Pond): Pond =
+    def followWater(e: Env, p: Pond): Pond =
         if (Water.isDrained(e#regime)) p
         else {
             let d = Pond.dayOf(e, p);

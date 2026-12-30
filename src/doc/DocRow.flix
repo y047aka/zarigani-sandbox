@@ -24,8 +24,6 @@ mod DocRow {
         DocRowOf.DocRowOf({ docId = docId, path = pathOf(f), load = res -> set(loadFile(f), res), check = Some(checkOf(f)) })
 
     // WhyNot: path を 2 回渡させない。監視する path と読む path がずれる。
-    pub def docRow(docId: String, path: String, load: String -> d \ Fs.FileRead, set: (d, res) -> res): DocRow[res] =
-        DocRowOf.DocRowOf({ docId = docId, path = path, load = res -> set(load(path), res), check = None })
 
     pub def loadAll(rows: List[DocRow[res]], seed: res): res \ Fs.FileRead =
         rows |> List.foldLeft((acc, row) -> { let DocRowOf.DocRowOf(r) = row; let f = r#load; f(acc) }, seed)

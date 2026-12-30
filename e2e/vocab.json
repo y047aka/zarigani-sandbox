@@ -18,6 +18,7 @@
     {"name": "title", "doc": "表紙（起動の既定）", "args": {}},
     {"name": "pond", "doc": "池 site（terrace・valley・fringe）を、自動で遊ぶ役が days 日手入れした所", "args": {"days": "0", "site": "terrace"}},
     {"name": "shot:title", "doc": "描き出しの場面（make render SHOT=title）", "args": {}},
+    {"name": "shot:travel", "doc": "描き出しの場面（make render SHOT=travel）", "args": {}},
     {"name": "shot:terrace", "doc": "描き出しの場面（make render SHOT=terrace）", "args": {}},
     {"name": "shot:valley", "doc": "描き出しの場面（make render SHOT=valley）", "args": {}},
     {"name": "shot:valley_late", "doc": "描き出しの場面（make render SHOT=valley_late）", "args": {}},

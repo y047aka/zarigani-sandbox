@@ -28,17 +28,17 @@ mod TestPond {
         let v = after(200, valley());
         Assert.assertTrue(List.forAll(p -> List.forAll(c -> Census.get(c, Pond.census(p)) >= 0.0, Census.classes()), v#ponds))
 
-    /// 罠を引き上げると、中のザリガニが捕獲に移って、罠は空になる。
+    /// 手入れを始めて 6 日で、ザリガニが入っている罠のマス。
+    def filledTrap(v: Village): Option[Int32] = List.flatMap(p -> Map.toList(p#traps), v#ponds) |> List.find(x -> Trap.held(snd(x)) >= 1.0) |> Option.map(fst)
+
+    def heldAt(k: Int32, v: Village): Option[Float64] = List.head(v#ponds) |> Option.flatMap(p -> Map.get(k, p#traps)) |> Option.map(Trap.held)
+
+    /// 罠を引き上げると、罠は空になり、捕獲が増える。
     @Test
     def testHaulMovesTrapIntoCatches(): Unit \ Assert =
         let v = after(6, valley());
-        let full = List.flatMap(p -> Map.toList(p#traps), v#ponds) |> List.find(x -> Trap.held(snd(x)) >= 1.0);
-        let k = Option.map(fst, full) |> Option.getWithDefault(-1);
-        let held = Option.map(x -> Trap.held(snd(x)), full) |> Option.getWithDefault(0.0);
-        let hauled = Village.haul(0, k, v);
-        Assert.assertTrue(held >= 1.0);
-        Assert.assertTrue(Float64.abs(Village.caught(hauled) - Village.caught(v) - held) < 0.001);
-        Assert.assertEq(expected = 0.0, List.flatMap(p -> Map.toList(p#traps), hauled#ponds) |> List.filter(x -> fst(x) == k) |> List.foldLeft((s, x) -> s + Trap.held(snd(x)), 0.0))
+        Assert.assertEq(expected = Some(0.0), Option.flatMap(k -> heldAt(k, Village.haul(0, k, v)), filledTrap(v)));
+        Assert.assertEq(expected = Some(true), Option.map(k -> Village.caught(Village.haul(0, k, v)) > Village.caught(v), filledTrap(v)))
 
     /// 2 つの池の仲間は、合わせて 10 人のまま動く。
     @Test

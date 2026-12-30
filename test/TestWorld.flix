@@ -14,6 +14,9 @@ mod TestWorld {
 
     pub def session(f: Session -> a, w: World.World): Option[a] = Option.map(f, World.sessionOf(w))
 
+    /// 歩いている人の、左からの位置。
+    def walkerX(w: World.World): Option[Float64] = World.sessionOf(w) |> Option.flatMap(s -> s#village#walker) |> Option.map(me -> me#at#x)
+
     /// 出発すると 3 年の早送りを経て、説明の窓から始まる。
     @Test
     def testDepartLeadsToPlay(): Unit \ Assert =
@@ -43,12 +46,12 @@ mod TestWorld {
         Assert.assertEq(expected = Some(Nil), session(s -> s#panels, World.step(key, 0.01, opened)));
         Assert.assertEq(expected = Some(Panel.Winter :: Nil), session(s -> s#panels, World.step(key, 0.01, World.press(Press.Open(Panel.Winter), playing(Site.Valley)))))
 
-    /// 右へ歩き続けると、右へ進む。
+    /// 押した向きへ歩く。
     @Test
     def testWalkingRight(): Unit \ Assert =
-        let x = w -> session(s -> Option.map(me -> me#at#x, s#village#walker) |> Option.getWithDefault(0.0), w) |> Option.getWithDefault(0.0);
         let w = playing(Site.Terrace);
-        Assert.assertTrue(x(ran(2, { way = { x = 1.0, y = 0.0 } | still() }, w)) > x(w) + 1.0)
+        Assert.assertTrue(walkerX(ran(1, { way = { x = 1.0, y = 0.0 } | still() }, w)) > walkerX(w));
+        Assert.assertTrue(walkerX(ran(1, { way = { x = -1.0, y = 0.0 } | still() }, w)) < walkerX(w))
 
     /// 習得は、窓を開いたままでもできる。
     @Test
@@ -68,9 +71,5 @@ mod TestWorld {
     @Test
     def testSkillsAreCarriedOn(): Unit \ Assert =
         let w = World.mapSession(s -> { village = { known = Set#{Skill.DipNetting}, brought = 9 | s#village } | s }, playing(Site.Terrace));
-        let trip = match World.press(Press.GoNext(Site.Valley), w)#screen {
-            case World.Screen.Travel(t) => Some((t#site, Set.memberOf(Skill.DipNetting, t#known), t#points))
-            case _ => None
-        };
-        Assert.assertEq(expected = Some((Site.Valley, true, 9)), trip)
+        Assert.assertEq(expected = Some((Site.Valley, true, 9)), session(s -> (s#village#site, Set.memberOf(Skill.DipNetting, s#village#known), s#village#brought), ran(12, still(), World.press(Press.GoNext(Site.Valley), w))))
 }

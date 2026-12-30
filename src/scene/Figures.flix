@@ -27,7 +27,7 @@ mod Figures {
     // ---- ザリガニ ----
 
     /// 体の長さがおよそ 1 の、アメリカザリガニの成体。大きなはさみと、扇の形の尾。
-    pub def crayfish(): Faces =
+    def crayfish(): Faces =
         let red = Shapes.rgb(196, 44, 30);
         let dark = Shapes.rgb(140, 26, 24);
         let bright = Shapes.rgb(226, 78, 48);
@@ -128,7 +128,7 @@ mod Figures {
     // ---- 生きもの ----
 
     /// 水の中で育つ草。根元が原点。
-    pub def weed(): Faces =
+    def weed(): Faces =
         let c = Shapes.rgb(72, 150, 74);
         List.flatMap(i -> {
             let a = Num.tau() * Int32.toFloat64(i) / 6.0;
@@ -181,8 +181,8 @@ mod Figures {
     def hole(): Faces =
         Shapes.lathe(7, (0.2, 0.0, Shapes.rgb(150, 120, 84)) :: (0.14, 0.1, Shapes.rgb(150, 120, 84)) :: (0.09, 0.1, Shapes.rgb(40, 30, 26)) :: (0.0, 0.04, Shapes.rgb(30, 22, 20)) :: Nil)
 
-    /// 情報を重ねるときの、1 マスぶんの札。すき間から水が見える。
+    /// 情報を重ねるときの、1 マスぶんの札。
     def tile(): Faces =
-        let k = 0.44;
+        let k = 0.46;
         Shapes.facing(v(0.0, 1.0, 0.0), v(-k, 0.0, -k) :: v(k, 0.0, -k) :: v(k, 0.0, k) :: v(-k, 0.0, k) :: Nil, Shapes.rgb(255, 255, 255)) :: Nil
 }

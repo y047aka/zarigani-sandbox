@@ -2,7 +2,7 @@
   "//": "生成物: look の欄の宣言（DocSpec.make）から DocSpec.writeSchemas が書く。手で直さない",
   "sections": {
     "ambient": {
-      "default": "#576180",
+      "default": "#6f7a94",
       "group": "空と霞",
       "kind": "field",
       "label": "どこにでも当たる光",
@@ -20,7 +20,7 @@
       "type": "float"
     },
     "exposure": {
-      "default": -0.2,
+      "default": 0.35,
       "group": "ポストプロセス",
       "kind": "field",
       "label": "露出（段）",
@@ -100,7 +100,7 @@
       "type": "bool"
     },
     "saturation": {
-      "default": 1.05,
+      "default": 1.12,
       "group": "ポストプロセス",
       "kind": "field",
       "label": "彩度",
@@ -215,7 +215,7 @@
       }
     },
     "vignette": {
-      "default": 0.3,
+      "default": 0.22,
       "group": "ポストプロセス",
       "kind": "field",
       "label": "周りを暗く",

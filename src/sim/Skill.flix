@@ -1,6 +1,7 @@
 /// 習得できる技・道具・知恵。効き目そのものは PondSim と Village が見る。
 mod Skill {
     use Site.Site
+    use fge::GameCatalog
 
     enum Skill with Eq, Order, ToString {
         case DipNetting case SkilledNetting case NetSquad case BurrowDigging case BurrowSquad
@@ -15,13 +16,51 @@ mod Skill {
 
     pub type alias Node = { branch = Branch, parent = Option[Skill], cost = Int32, at = (Int32, Int32) }
 
-    pub def all(): List[Skill] =
-        Skill.DipNetting :: Skill.SkilledNetting :: Skill.NetSquad :: Skill.BurrowDigging :: Skill.BurrowSquad ::
-        Skill.CageTrapping :: Skill.MoreCages :: Skill.ManyCages :: Skill.TrapSquad :: Skill.FinerMesh :: Skill.TwinRooms ::
-        Skill.SundayClass :: Skill.DrainingTogether ::
-        Skill.SizeSurvey :: Skill.WeedBundles :: Skill.TrapLog :: Skill.TrapScouts :: Skill.BurrowSurvey :: Skill.WinterLowering ::
-        Skill.InflowSurvey :: Skill.CanalNet :: Skill.LandSurvey :: Skill.SheetFence ::
-        Skill.WeedFence :: Skill.RefugeTub :: Skill.Carp1 :: Skill.Carp2 :: Skill.Carp3 :: Skill.Carp4 :: Nil
+    pub def all(): List[Skill] = GameCatalog.Entry.all()
+
+    instance GameCatalog.Entry[Skill] {
+        pub def section(_: Skill): String = "スキル"
+        pub def all(): List[Skill] = List#{Skill.DipNetting, Skill.SkilledNetting, Skill.NetSquad, Skill.BurrowDigging, Skill.BurrowSquad, Skill.CageTrapping, Skill.MoreCages, Skill.ManyCages, Skill.TrapSquad, Skill.FinerMesh, Skill.TwinRooms, Skill.SundayClass, Skill.DrainingTogether, Skill.SizeSurvey, Skill.WeedBundles, Skill.TrapLog, Skill.TrapScouts, Skill.BurrowSurvey, Skill.WinterLowering, Skill.InflowSurvey, Skill.CanalNet, Skill.LandSurvey, Skill.SheetFence, Skill.WeedFence, Skill.RefugeTub, Skill.Carp1, Skill.Carp2, Skill.Carp3, Skill.Carp4}
+        pub def label(k: Skill): GameCatalog.Label = match k {
+            case Skill.DipNetting => { name = "たも網", group = heading(node(k)#branch) }
+            case Skill.SkilledNetting => { name = "たも網の達人", group = heading(node(k)#branch) }
+            case Skill.NetSquad => { name = "網の仲間", group = heading(node(k)#branch) }
+            case Skill.BurrowDigging => { name = "巣穴掘り", group = heading(node(k)#branch) }
+            case Skill.BurrowSquad => { name = "掘る仲間", group = heading(node(k)#branch) }
+            case Skill.CageTrapping => { name = "かご罠", group = heading(node(k)#branch) }
+            case Skill.MoreCages => { name = "罠をふやす", group = heading(node(k)#branch) }
+            case Skill.ManyCages => { name = "罠をもっと", group = heading(node(k)#branch) }
+            case Skill.TrapSquad => { name = "罠の見回り", group = heading(node(k)#branch) }
+            case Skill.FinerMesh => { name = "細かい網目", group = heading(node(k)#branch) }
+            case Skill.TwinRooms => { name = "2部屋の罠", group = heading(node(k)#branch) }
+            case Skill.SundayClass => { name = "親子教室", group = heading(node(k)#branch) }
+            case Skill.DrainingTogether => { name = "池干しと捕獲", group = heading(node(k)#branch) }
+            case Skill.SizeSurvey => { name = "大きさの調査", group = heading(node(k)#branch) }
+            case Skill.WeedBundles => { name = "人工水草", group = heading(node(k)#branch) }
+            case Skill.TrapLog => { name = "罠ごとの記録", group = heading(node(k)#branch) }
+            case Skill.TrapScouts => { name = "罠の配置換え", group = heading(node(k)#branch) }
+            case Skill.BurrowSurvey => { name = "巣穴の調査", group = heading(node(k)#branch) }
+            case Skill.WinterLowering => { name = "冬の水位下げ", group = heading(node(k)#branch) }
+            case Skill.InflowSurvey => { name = "入る道の調査", group = heading(node(k)#branch) }
+            case Skill.CanalNet => { name = "水路の網", group = heading(node(k)#branch) }
+            case Skill.LandSurvey => { name = "陸の見回り", group = heading(node(k)#branch) }
+            case Skill.SheetFence => { name = "波板の囲い", group = heading(node(k)#branch) }
+            case Skill.WeedFence => { name = "水草の囲い", group = heading(node(k)#branch) }
+            case Skill.RefugeTub => { name = "ビオトープ", group = heading(node(k)#branch) }
+            case Skill.Carp1 => { name = "コイの放流", group = heading(node(k)#branch) }
+            case Skill.Carp2 => { name = "コイをふやす", group = heading(node(k)#branch) }
+            case Skill.Carp3 => { name = "コイをもっと", group = heading(node(k)#branch) }
+            case Skill.Carp4 => { name = "コイだのみ", group = heading(node(k)#branch) }
+        }
+    }
+
+    pub def heading(b: Branch): String = match b {
+        case Branch.Searching => "自分の手で"
+        case Branch.Trapping => "罠"
+        case Branch.Community => "地域"
+        case Branch.Research => "調べる"
+        case Branch.Restoring => "呼びもどす"
+    }
 
     // WhyNot: at を枝ごとの相対にしない。スキルの画面は 1 枚の表で、線は表の上の 2 点を結ぶ。
     /// at は画面の表の（列, 段）。

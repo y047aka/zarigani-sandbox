@@ -9,7 +9,7 @@ mod Sound {
 
     pub enum Bgm with Eq, ToString { case Satoyama case Pond case Winter }
 
-    pub def seName(se: Se): String = match se {
+    def seName(se: Se): String = match se {
         case Se.Catch  => "se_catch"
         case Se.Haul   => "se_haul"
         case Se.Put    => "se_put"
@@ -20,7 +20,7 @@ mod Sound {
         case Se.Revive => "se_revive"
     }
 
-    pub def bgmName(b: Bgm): String = match b {
+    def bgmName(b: Bgm): String = match b {
         case Bgm.Satoyama => "bgm_satoyama"
         case Bgm.Pond     => "bgm_pond"
         case Bgm.Winter   => "bgm_winter"

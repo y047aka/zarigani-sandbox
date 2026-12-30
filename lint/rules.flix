@@ -38,6 +38,7 @@ mod GameLint {
                 |> allowIn(Fn.SceneRender_one, "Makefile の口（make render）が名前で呼ぶ入口")
                 |> allowIn(Fn.DocSchemas_write, "project.json の tasks（bin/fge task doc-schema）が名前で呼ぶ入口")
                 |> allowIn(Fn.CatalogBook_write, "project.json の tasks（bin/fge catalog build）が名前で呼ぶ入口")
+                |> allowIn(Fn.Balance_write, "project.json の tasks（bin/fge task balance）が名前で呼ぶ入口")
                 |> allowIn(Fn.E2e_play, "Makefile の口（make flow）が名前で呼ぶ入口")
                 |> allowIn(Fn.E2e_vocab, "Makefile の口（make flow-vocab）と bin/headless-run が名前で呼ぶ入口")
                 |> allowIn(Fn.FlowVideo_play, "Makefile の口（make tape）が bin/headless-run で名前で呼ぶ入口"),

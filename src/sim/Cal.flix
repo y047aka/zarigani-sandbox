@@ -17,11 +17,11 @@ mod Cal {
 
     def monthStarts(): Vector[Int32] = Vector#{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
 
-    pub def monthOf(day: Int32): Int32 =
+    def monthOf(day: Int32): Int32 =
         let doy = doyOf(day);
         Vector.count(s -> s <= doy, monthStarts())
 
-    pub def dayOfMonth(day: Int32): Int32 = doyOf(day) - Vector.get(monthOf(day) - 1, monthStarts()) + 1
+    def dayOfMonth(day: Int32): Int32 = doyOf(day) - Vector.get(monthOf(day) - 1, monthStarts()) + 1
 
     pub def seasonOf(day: Int32): Season = match monthOf(day) {
         case 3 => Season.Spring

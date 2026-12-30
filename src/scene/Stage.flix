@@ -7,7 +7,7 @@ mod Stage {
     pub type alias Plot = { site = Site, x = Float64, z = Float64, lift = Float64 }
 
     /// 深さ 1 m を、場面のどれだけの高さに見せるか。
-    pub def steep(): Float64 = 1.5
+    def steep(): Float64 = 1.5
 
     pub def plotOf(site: Site): Plot = match site {
         case Site.Fringe => { site = site, x = -1.5, z = 17.5, lift = 1.3 }
@@ -35,7 +35,7 @@ mod Stage {
     }
 
     /// 堤の上面の高さ。
-    pub def damHeight(): Float64 = 0.5
+    def damHeight(): Float64 = 0.5
 
     /// 盤の上の点の、地面の高さ（満水の水面から）。
     pub def groundAt(site: Site, at: Vec2.Vec2): Float64 =
@@ -78,7 +78,7 @@ mod Stage {
         { target = Vec3.v3(Num.lerp(e#target#x, focus#x, zoom), Num.lerp(e#target#y, focus#y, zoom), Num.lerp(e#target#z, focus#z, zoom)),
           distance = Num.lerp(e#distance, 11.0, zoom), pitch = Num.lerp(e#pitch, 0.62, zoom) | e }
 
-    pub def fov(): Float64 = 0.55
+    def fov(): Float64 = 0.55
 
     pub def cameraOf(e: Eye): Camera3d.Camera3d =
         let flat = e#distance * Num.cos(e#pitch);

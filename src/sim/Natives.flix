@@ -40,12 +40,6 @@ mod Natives {
     /// 池干しで減ったあとの数。
     pub def afterDraining(m: Map[Native, Float64]): Map[Native, Float64] = Map.mapWithKey((n, v) -> v * life(n)#drained, m)
 
-    /// 魚は自力で戻れない。虫は飛んで戻れる。
-    pub def canFlyBack(n: Native): Bool = match life(n)#back {
-        case Return.Never => false
-        case _ => true
-    }
-
     pub type alias Pressure = {
         room = Float64, doy = Int32, activity = Float64, density = Float64, carp = Float64, plants = Float64, hasWater = Bool,
         sheltered = Native -> Float64, nearby = Map[Native, Float64]

@@ -77,8 +77,8 @@ mod World {
     }
 
     // WhyNot: 片方だけ変えない。project.json の designWidth・designHeight と同じ値でないと、盤と窓がずれる。
-    pub def width(): Float64 = 1280.0
-    pub def height(): Float64 = 720.0
+    def width(): Float64 = 1280.0
+    def height(): Float64 = 720.0
     pub def size(): Vec2.Vec2 = { x = width(), y = height() }
 
     pub def initial(): World = { t = 0.0, screen = Screen.Title(preview(Site.Terrace)), quit = Quit.Playing }
@@ -87,7 +87,7 @@ mod World {
     def preview(site: Site): Village =
         Village.open(site, List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)), Set#{}, 0)
 
-    pub def depart(site: Site, known: Set[Skill], points: Int32, w: World): World =
+    def depart(site: Site, known: Set[Skill], points: Int32, w: World): World =
         { screen = Screen.Travel({ site = site, known = known, points = points, day = 0, ponds = List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)) }) | w }
 
     // ---- 読む ----
@@ -109,12 +109,12 @@ mod World {
         case Screen.Play(_) => "Play"
     }
 
-    pub def isStopped(s: Session): Bool = not List.isEmpty(s#panels) or (match s#grip {
+    def isStopped(s: Session): Bool = not List.isEmpty(s#panels) or (match s#grip {
         case Grip.Free => false
         case _ => true
     })
 
-    pub def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
+    def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
 
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
         case Screen.Title(v) => let e = Stage.eyeOf(v#site); { target = Vec3.v3(e#target#x, e#target#y, e#target#z - 0.17 * e#distance),  yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
@@ -175,7 +175,7 @@ mod World {
         case _ => s
     }
 
-    pub def layers(): List[Layer] =
+    def layers(): List[Layer] =
         Layer.Bare :: Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
 
     pub def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)

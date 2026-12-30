@@ -74,9 +74,9 @@ mod Pond {
     pub def plantCover(p: Pond): Float64 = Vector.foldLeft((s, q) -> s + q#plant, 0.0, p#patches) / cellCount(p)
 
     /// 1 マスあたりの、動いているザリガニ（稚ザリと S は 0.3 匹に数える）。
-    pub def density(p: Pond): Float64 = let c = census(p); (Census.active(c) + 0.3 * Census.immature(c)) / cellCount(p)
+    def density(p: Pond): Float64 = let c = census(p); (Census.active(c) + 0.3 * Census.immature(c)) / cellCount(p)
 
-    pub def carpCrowd(p: Pond): Float64 = Int32.toFloat64(p#carp) / room(p)
+    def carpCrowd(p: Pond): Float64 = Int32.toFloat64(p#carp) / room(p)
 
     /// 陸へ逃げて、水が戻るのを待っているものも数える。
     pub def survivors(p: Pond): Float64 = Census.total(census(p)) + 0.7 * Census.total(p#ashore)
@@ -270,7 +270,7 @@ mod Pond {
     pub def isRecovered(p: Pond): Bool = List.forAll(isMet, goals(p))
 
     /// 池の回復（0〜1）。水草・在来種 7 種・透明度（2 倍に数える）の、始めから目標までの進み。
-    pub def recovery(p: Pond): Float64 =
+    def recovery(p: Pond): Float64 =
         let part = (start, goal, now) -> Num.clamp01((now - start) / Float64.max(0.0001, goal - start));
         let natives = List.foldLeft((s, n) -> s + part(Natives.startOf(room(p), n), Natives.target(room(p), n), Natives.countOf(n, p#natives)), 0.0, Natives.all());
         (part(p#startPlant, 0.35, plantCover(p)) + natives + 2.0 * part(60.0, 120.0, transparency(p))) / 10.0

@@ -1,46 +1,9 @@
 /// スキルの名前・効き目・もとになった話。
 mod SkillText {
-    use Skill.{Branch, Skill}
+    use fge::GameCatalog
+    use Skill.Skill
 
-    pub def branch(b: Branch): String = match b {
-        case Branch.Searching => "自分の手で"
-        case Branch.Trapping => "罠"
-        case Branch.Community => "地域"
-        case Branch.Research => "調べる"
-        case Branch.Restoring => "呼びもどす"
-    }
-
-    pub def name(s: Skill): String = match s {
-        case Skill.DipNetting => "たも網"
-        case Skill.SkilledNetting => "たも網の達人"
-        case Skill.NetSquad => "網の仲間"
-        case Skill.BurrowDigging => "巣穴掘り"
-        case Skill.BurrowSquad => "掘る仲間"
-        case Skill.CageTrapping => "かご罠"
-        case Skill.MoreCages => "罠をふやす"
-        case Skill.ManyCages => "罠をもっと"
-        case Skill.TrapSquad => "罠の見回り"
-        case Skill.FinerMesh => "細かい網目"
-        case Skill.TwinRooms => "2部屋の罠"
-        case Skill.SundayClass => "親子教室"
-        case Skill.DrainingTogether => "池干しと捕獲"
-        case Skill.SizeSurvey => "大きさの調査"
-        case Skill.WeedBundles => "人工水草"
-        case Skill.TrapLog => "罠ごとの記録"
-        case Skill.TrapScouts => "罠の配置換え"
-        case Skill.BurrowSurvey => "巣穴の調査"
-        case Skill.WinterLowering => "冬の水位下げ"
-        case Skill.InflowSurvey => "入る道の調査"
-        case Skill.CanalNet => "水路の網"
-        case Skill.LandSurvey => "陸の見回り"
-        case Skill.SheetFence => "波板の囲い"
-        case Skill.WeedFence => "水草の囲い"
-        case Skill.RefugeTub => "ビオトープ"
-        case Skill.Carp1 => "コイの放流"
-        case Skill.Carp2 => "コイをふやす"
-        case Skill.Carp3 => "コイをもっと"
-        case Skill.Carp4 => "コイだのみ"
-    }
+    pub def name(s: Skill): String = GameCatalog.Entry.label(s)#name
 
     pub def effect(s: Skill): String = match s {
         case Skill.DipNetting => "手づかみをやめて、たも網で探る。1回に3匹まで捕れ、稚ザリもすくえる。少し深い所にも入れる。"

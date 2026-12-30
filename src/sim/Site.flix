@@ -23,7 +23,7 @@ mod Site {
     pub type alias Chart = { site = Site, tiles = Vector[Tile], grid = Vector[Int32], terrain = Vector[Terrain], plots = List[List[Int32]], outfall = Int32 }
 
     pub def cols(): Int32 = 24
-    pub def rows(): Int32 = 16
+    def rows(): Int32 = 16
 
     pub def name(site: Site): String = match site {
         case Site.Terrace => "棚田の小さな池"
@@ -115,10 +115,8 @@ mod Site {
     /// 谷あいのため池を 1 とした広さ。在来種の目標と放流の効き目がこれに比例する。
     pub def roominess(c: Chart): Float64 = Int32.toFloat64(size(c)) / Int32.toFloat64(valleyCells())
 
-    pub def valleyCells(): Int32 =
+    def valleyCells(): Int32 =
         List.range(0, cols() * rows()) |> List.count(i -> terrainAt(Site.Valley, Int32.modulo(i, cols()), i / cols()) == Terrain.Water)
-
-    pub def squareMeters(c: Chart): Float64 = Int32.toFloat64(size(c)) * 6.25
 
     pub def plotWidth(): Int32 = 4
     pub def plotHeight(): Int32 = 3

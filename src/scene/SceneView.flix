@@ -35,7 +35,7 @@ mod SceneView {
             case None => Nil
             case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(m -> MultiMesh3d.withColors(i -> leafTint(doy, i), m), land#leaves) ::: land#fixed
         };
-        { instances = ground ::: List.map(p -> waterOf(v, p), ponds), directionalLight = Some(sunOf(l)),
+        { instances = ground ::: List.map(p -> waterOf(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p), ponds)),
           sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple,
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
@@ -105,7 +105,7 @@ mod SceneView {
 
     def pondOf(v: In, o: Place): List[Many] =
         let d = Pond.dayOf(o#e, o#p);
-        crayfish(v, o, d) ::: weeds(v, o, d) ::: traps(v, o) ::: people(v, o) ::: tools(v, o, d) ::: natives(v, o, d) ::: overlay(v, o)
+        crayfish(v, o, d) ::: weeds(v, o, d) ::: traps(v, o) ::: people(v, o) ::: tools(v, o, d) ::: natives(v, o, d)
 
     // WhyNot: 計算の 1 匹を 1 匹のまま描かない。池じゅうが赤くなって、多い所と少ない所の差が見えない。
     /// 1 マスに見せる数。
@@ -291,12 +291,15 @@ mod SceneView {
         let shade = ShaderDoc.Shade.Rgb({ r = chan(ShaderDoc.TexChan.R), g = chan(ShaderDoc.TexChan.G), b = chan(ShaderDoc.TexChan.B) });
         Scene3d.material({ name = "veil", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(0.6) }) }) |> Scene3d.withAlphaBlend(true)
 
-    def overlay(v: In, o: Place): List[Many] = match v#tint {
+    // WhyNot: MultiMesh3d で置かない。まとめ描きは半透明にならず、下の池が見えなくなる。
+    def overlay(v: In, o: Place): List[Scene3d.Instance3d] = match v#tint {
         case None => Nil
         case Some(colorOf) =>
-            let tiles = List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> (k, c)), Pond.cells(o#p)) |> List.toVector;
             let y = Float64.max(waterY(o), -0.3) + 0.06;
-            MultiMesh3d.build(v#figures#tile, Vector.length(tiles), i -> { let at = cellAt(fst(Vector.get(i, tiles)), o#p); put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0) })
-                |> MultiMesh3d.withMaterial(veil()) |> MultiMesh3d.withColors(i -> snd(Vector.get(i, tiles))) |> MultiMesh3d.withCastShadows(false) :: Nil
+            let glass = veil();
+            List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> {
+                let at = cellAt(k, o#p);
+                Scene3d.meshInstance(v#figures#tile, put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0)) |> Scene3d.withMaterial(glass) |> Scene3d.withTint(c)
+            }), Pond.cells(o#p))
     }
 }

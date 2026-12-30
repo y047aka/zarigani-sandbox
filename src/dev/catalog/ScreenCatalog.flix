@@ -1,0 +1,25 @@
+/// 画面の部品の説明。
+mod ScreenCatalog {
+    use fge::GameCatalog
+    use ScreenPart.Kind
+
+    def words(keys: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.game.json"), keys)
+
+    pub def detail(k: Kind): GameCatalog.Detail = match k {
+        case Kind.Title => GameCatalog.detail(GameCatalog.onScreen(), "表紙の題と、ゲームのひとこと。") |> GameCatalog.withFacts(words("title" :: "lead" :: Nil))
+        case Kind.StageCards => GameCatalog.detail(GameCatalog.onScreen(), "3つの池から始める所をえらぶ札。えらぶと、後ろの景色がその池に替わる。") |> GameCatalog.withFacts(words("startLabel" :: Nil))
+        case Kind.Travel => GameCatalog.detail(GameCatalog.onScreen(), "池へ向かう間、ほうっておかれた3年が早送りで流れる。") |> GameCatalog.withFacts(words("travelLabel" :: Nil))
+        case Kind.DateBoard => GameCatalog.detail(GameCatalog.onScreen(), "池の名前、日付、季節、水温と、次のスキルポイントまでの進み。水を下げている間は、その日数も出る。")
+        case Kind.SkillButton => GameCatalog.detail(GameCatalog.onScreen(), "スキルの表を開く。数字は残っているポイントで、身につけられる物があると黄色くなる。")
+        case Kind.CatchBoard => GameCatalog.detail(GameCatalog.onScreen(), "捕まえた数の合計と、12週分の棒。大きさの調査を身につけると、残っている数の推定も出る。")
+        case Kind.Notices => GameCatalog.detail(GameCatalog.onScreen(), "池で起きたことの知らせ。8日で消え、押すと説明が読める。")
+        case Kind.LayerBar => GameCatalog.detail(GameCatalog.onScreen(), "水温・深さ・水草・罠の入りやすさなどを、池の上に重ねて見る。")
+        case Kind.Controls => GameCatalog.detail(GameCatalog.onScreen(), "日の進む速さとメニューのボタン、今使えるキー。") |> GameCatalog.withFacts(words("walkHint" :: "trapHint" :: "menuHint" :: Nil))
+        case Kind.PondPlate => GameCatalog.detail(GameCatalog.onScreen(), "2つの池の名札。「+」を押すと、もう1つの池から仲間が1人移る。")
+        case Kind.StoryWindow => GameCatalog.detail(GameCatalog.onScreen(), "できごとの説明。開いている間は日が進まない。")
+        case Kind.WinterWindow => GameCatalog.detail(GameCatalog.onScreen(), "10月の中ごろに、冬の水位を決める。")
+        case Kind.SeasonWindow => GameCatalog.detail(GameCatalog.onScreen(), "季節の変わり目に、手段ごとの捕獲数と池の変わりようをまとめて見せる。")
+        case Kind.Menu => GameCatalog.detail(GameCatalog.onScreen(), "レポート・スキル・水辺・できごと・資料を、上の札で切り替える。")
+        case Kind.QuitPrompt => GameCatalog.detail(GameCatalog.onScreen(), "終わる前の確認。初めの選びは「つづける」。") |> GameCatalog.withFacts(words("quitPrompt" :: "quitYes" :: "quitNo" :: Nil))
+    }
+}

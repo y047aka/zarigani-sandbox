@@ -2,6 +2,7 @@
 mod Trap {
     use Census.{Census, Class, Build}
     use Site.Shore
+    use fge::Sort
 
     pub enum Kind with Eq, ToString { case Cage case TwinRooms }
 
@@ -37,7 +38,7 @@ mod Trap {
     pub def catchment(t: Trap): List[(Int32, Int32)] =
         let r = spec(t#kind)#reach;
         List.flatMap(dy -> List.map(dx -> (dx, dy), List.range(0 - r, r + 1)), List.range(0 - r, r + 1))
-            |> List.sortBy(d -> Int32.abs(fst(d)) + Int32.abs(snd(d)))
+            |> Sort.sortStableBy(d -> Int32.abs(fst(d)) + Int32.abs(snd(d)))
 
     /// 置き場所の良さ。岸ぎわがいちばんよく、沖は深いほど悪い。
     pub def siting(shore: Shore, depth: Float64): Float64 = match shore {
