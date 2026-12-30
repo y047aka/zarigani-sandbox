@@ -1,0 +1,6 @@
+[lock]
+version = 1
+
+[packages."github:ababup1192/flix_game_engine"."0.154.0"]
+toml    = "sha256:a65d9da49077425f22e86696e2164c9c7cfa0d47962d64dfaf9c43247ca325dd"
+fpkg    = "sha256:d537fe2891ef58e9765f7f9fda77e81939850bdf56d26177bb56985145351b4e"

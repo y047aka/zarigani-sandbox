@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "プレイヤーに見える文言。title = 表紙の題 / startLabel = 始めるボタン / moveLabel・jumpLabel・lookLabel = 画面の下に出す操作の案内 / quitPrompt・quitYes・quitNo = Esc で出る終了の確認の文言とボタン。保存するとその場で変わる。",
+  "title": "ため池よみがえり大作戦",
+  "startLabel": "Start",
+  "moveLabel": "Move",
+  "jumpLabel": "Jump",
+  "lookLabel": "Look",
+  "quitPrompt": "Quit the game?",
+  "quitYes": "Quit",
+  "quitNo": "Back"
+}
