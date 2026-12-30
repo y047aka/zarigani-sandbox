@@ -41,7 +41,7 @@ mod Panels {
         let v = s#village;
         let choice = (title, line, plan, isOpen, need) ->
             Ui.panel(Surface.Card, Ui.column(
-                Ui.text(Role.Body, title) :: Ui.text(Role.Caption, line) :: Ui.spacer() ::
+                Ui.text(Role.Custom("lead"), title) :: Ui.text(Role.Caption, line) :: Ui.spacer() ::
                 (if (isOpen) Ui.button("これにする", Press.Decide(plan)) else Ui.text(Role.Caption, need)) :: Nil) |> Ui.gap(Gap.Medium))
                 |> Ui.padding(Gap.Px(16.0)) |> Ui.width(Size.Px(304.0)) |> Ui.height(Size.Px(270.0));
         window("winter", 1000.0,
@@ -90,7 +90,7 @@ mod Panels {
             ((Ui.column(List.map(line, got)) |> Ui.gap(Gap.Small)) ::
             change("水草の広がり", Num.roundInt(100.0 * r#start#plant), Num.roundInt(100.0 * r#end#plant), "%") ::
             change("水の透明度", Num.roundInt(r#start#transparency), Num.roundInt(r#end#transparency), "cm") :: rest ::: entered) :::
-            List.map(t -> Ui.panel(Surface.Item, Ui.text(Role.Body, TroubleText.line(t))) |> Ui.padding(Gap.Small), r#troubles)) |> Ui.gap(Gap.Small)
+            List.map(t -> Ui.panel(Surface.Item, Ui.text(Role.Body, TroubleText.line(t))) |> Ui.padding(Gap.Small), r#troubles)) |> Ui.gap(Gap.Medium)
 
     // ---- メニュー ----
 

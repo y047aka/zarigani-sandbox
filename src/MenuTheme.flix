@@ -4,25 +4,28 @@ mod MenuTheme {
     use fge::UiTheme.{FaceInput, Slot}
     use fge::{Color, RawDraw, Render, Ui, UiTheme}
 
-    // WhyNot: ドット絵の書体では、字の大きさを元の大きさの整数倍から外さない。字がにじむ。
+    // WhyNot: 大きさだけで差を付けない。題・見出し・押せる物・数字は太字にして、説明の字と見分ける。
     pub def build(): UiTheme.Theme =
         let palette = UiTheme.palette({
             ground = Color.rgb8(58, 78, 52), surface = Color.rgb8(250, 244, 226),
             ink = Color.rgb8(62, 50, 40), accent = Color.rgb8(98, 156, 82) });
         // fge font display: 下の 1 行は題名の書体と大きさ。fge font add が書き替える
-        let display = { font = "default", size = 60.0 };
-        let style = (size, lines, ink) -> { font = "default", size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };
+        let display = { font = "strong", size = 58.0 };
+        let text = (font, size, lines, ink) -> { font = font, size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };
+        let plain = (size, lines, ink) -> text("default", size, lines, ink);
+        let strong = (size, lines) -> text("strong", size, lines, Slot.Ink);
         // fge font: 下の 1 行は fge font add が書き替える
-        UiTheme.customPixel("default", 10.0, palette)
-            |> UiTheme.withText(Role.Display, { font = display#font, size = display#size, lineHeight = 1.2, spacing = 0.0, isUppercase = false, ink = Slot.Ink })
-            |> UiTheme.withText(Role.Heading, style(30.0, 1.2, Slot.Ink))
-            |> UiTheme.withText(Role.Body, style(20.0, 1.35, Slot.Ink))
-            |> UiTheme.withText(Role.Caption, style(20.0, 1.25, Slot.QuietInk))
-            |> UiTheme.withText(Role.Button, style(20.0, 1.2, Slot.Ink))
-            |> UiTheme.withText(Role.Numeric, style(20.0, 1.2, Slot.Ink))
-            |> UiTheme.withText(Role.Custom("tag"), style(20.0, 1.0, Slot.Ink))
-            |> UiTheme.withText(Role.Custom("lead"), style(20.0, 1.2, Slot.Ink))
-            |> UiTheme.withText(Role.Custom("pop"), style(30.0, 1.0, Slot.Ink))
+        UiTheme.custom("default", 20.0, palette) |> UiTheme.scaledTo(720.0)
+            |> UiTheme.withText(Role.Display, { spacing = 0.02 | text(display#font, display#size, 1.2, Slot.Ink) })
+            |> UiTheme.withText(Role.Heading, strong(27.0, 1.35))
+            |> UiTheme.withText(Role.Body, plain(20.0, 1.5, Slot.Ink))
+            |> UiTheme.withText(Role.Caption, plain(18.0, 1.4, Slot.QuietInk))
+            |> UiTheme.withText(Role.Button, strong(19.0, 1.2))
+            |> UiTheme.withText(Role.Numeric, strong(20.0, 1.2))
+            |> UiTheme.withText(Role.Custom("tag"), strong(18.0, 1.0))
+            |> UiTheme.withText(Role.Custom("hint"), strong(18.0, 1.2))
+            |> UiTheme.withText(Role.Custom("lead"), strong(21.0, 1.3))
+            |> UiTheme.withText(Role.Custom("pop"), strong(28.0, 1.0))
             |> UiTheme.withGaps({ small = 6.0, medium = 12.0, large = 20.0 })
             |> UiTheme.withFace(ground, face)
 

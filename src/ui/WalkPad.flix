@@ -21,14 +21,15 @@ mod WalkPad {
     /// steer は今歩かせている向き。その向きのボタンが沈んで見える。
     pub def view(steer: Vec2.Vec2): Ui.Node[msg] =
         let isOn = d -> { let w = wayOf(d); w#x * steer#x + w#y * steer#y > 0.0 };
-        let arm = (d, mark) ->
-            Ui.panel(Surface.Button, Ui.text(Role.Heading, mark) |> Ui.textAlign(Ui.TextAlign.Center))
+        // WhyNot: 左右を ◀ ▶ の字にしない。書体に無い字は空のボタンになるので、▲ を回して向きを作る。
+        let arm = (d, turn) ->
+            Ui.panel(Surface.Button, Ui.text(Role.Heading, "▲") |> Ui.textAlign(Ui.TextAlign.Center) |> Ui.transform({ offset = Vec2.zero(), rotate = turn, scale = 1.0, opacity = 1.0 }))
                 |> Ui.variant(if (isOn(d)) Variant.Primary else Variant.Normal) |> Ui.padding(Gap.None)
                 |> Ui.width(Size.Px(side())) |> Ui.height(Size.Px(side())) |> Ui.align(Align.Center) |> Ui.justify(Ui.Justify.Center)
                 |> Ui.blockPointer |> Ui.key(keyOf(d));
-        let sides = Ui.row(arm(Dir4.Dir4.Left, "◀") :: arm(Dir4.Dir4.Right, "▶") :: Nil) |> Ui.gap(Gap.Px(side() + 2.0 * gap()));
+        let sides = Ui.row(arm(Dir4.Dir4.Left, 0.75) :: arm(Dir4.Dir4.Right, 0.25) :: Nil) |> Ui.gap(Gap.Px(side() + 2.0 * gap()));
         // WhyNot: 十字の角を素通しにしない。指が角へずれた時に、その奥の池を押した事になってしまう。
-        Ui.column(arm(Dir4.Dir4.Up, "▲") :: sides :: arm(Dir4.Dir4.Down, "▼") :: Nil)
+        Ui.column(arm(Dir4.Dir4.Up, 0.0) :: sides :: arm(Dir4.Dir4.Down, 0.5) :: Nil)
             |> Ui.gap(Gap.Px(gap())) |> Ui.align(Align.Center) |> Ui.width(Size.Px(3.0 * side() + 2.0 * gap()))
             |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.WalkPad)
 }

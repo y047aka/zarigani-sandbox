@@ -105,12 +105,17 @@ mod Hud {
         let name = if (s#layer == Layer.Bare) "池に情報を重ねる" else Layers.name(s#layer);
         Ui.column(need ::: (Ui.button(name, Press.Show(World.nextLayer(s#layer))) :: Nil)) |> Ui.gap(Gap.Small) |> NamedItems.withUiName(ScreenPart.Kind.LayerBar)
 
+    // WhyNot: Ui.keyHints にしない。説明の細い字で出るので、草の絵の上で読みにくい。
+    def hint(x: (String, String)): Node =
+        let (name, action) = x;
+        Ui.row(Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("hint"), name)) :: Ui.text(Role.Custom("hint"), action) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)
+
     def controls(h: In): Node =
         let s = h#session;
         let walk = if (Option.isEmpty(s#village#walker)) Nil else ("WASD", h#game#walkHint) :: Nil;
         let keys = if (List.exists(p -> not Map.isEmpty(p#traps), s#village#ponds)) walk ::: ("クリック", h#game#trapHint) :: Nil else walk;
         Ui.column(
-            (Ui.keyHints(keys ::: ("M", h#game#menuHint) :: Nil) |> Ui.gap(Gap.Medium)) ::
+            (Ui.row(List.map(hint, keys ::: ("M", h#game#menuHint) :: Nil)) |> Ui.gap(Gap.Medium)) ::
             Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil)
             |> Ui.gap(Gap.Small) |> Ui.align(Align.End) |> NamedItems.withUiName(ScreenPart.Kind.Controls)
 

@@ -14,7 +14,8 @@
   "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
   "glyphs": "auto",
   "fonts": [
-    {"name": "default", "path": "assets/fonts/pixelmplus10/PixelMplus10-Regular.ttf", "fontSize": 10.0, "antialias": false, "license": "assets/fonts/pixelmplus10/LICENSE_E", "licenseSha256": "907e9f5ac24cba6ce2523cd2a66d6ba143e082c685344dfa8d30ef12f67410a0", "source": "bundled:templates/game-starter/assets/PixelMplus10-Regular.ttf", "sha256": "01b5e4aea5a3bbe80463c178e7868d5a34cd75e8ed7bc4d97097ebb1a71af7c7", "reason": "同梱で日本語がそろい、本文20・見出し30・題60の整数倍でくっきり出る"}
+    {"name": "default", "path": "assets/fonts/zen-kaku-gothic-new/ZenKakuGothicNew-Regular.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/zen-kaku-gothic-new/OFL.txt", "licenseSha256": "0fac78a235c98d640cb06332eb5362c211d86fa03c011df438c35005d22ad2c7", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zenkakugothicnew/ZenKakuGothicNew-Regular.ttf", "sha256": "b840cd07a67d89cacca44249ae49aa99ee7640eb5ce623be8d8983d6aabac801", "reason": "ドット書体をやめ、すっきりした現代的なゴシックにする。標準と太字で見出しと本文を分ける"},
+    {"name": "strong", "path": "assets/fonts/zen-kaku-gothic-new/ZenKakuGothicNew-Bold.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/zen-kaku-gothic-new/OFL.txt", "licenseSha256": "0fac78a235c98d640cb06332eb5362c211d86fa03c011df438c35005d22ad2c7", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zenkakugothicnew/ZenKakuGothicNew-Bold.ttf", "sha256": "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235", "reason": "ドット書体をやめ、すっきりした現代的なゴシックにする。標準と太字で見出しと本文を分ける"}
   ],
   "sounds": [
     {"name": "se_catch", "path": "atelier/sfx/se_catch.wav", "looping": false},
@@ -31,9 +32,8 @@
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
   "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "skills", "report", "waters", "story", "winter_talk", "library", "quit"],
-  "// web": "ドット書体は 1 字 10 画素しか無いので、アトラスを縮めると字がつぶれる（fontAtlasScale は 1）。表紙で流れない曲は後から取る",
+  "// web": "表紙で流れない曲は後から取る",
   "web": {
-    "compress": {"fontAtlasScale": 1.0},
     "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",
     "keysDoc": "assets/player.keys.json",
     "virtualPad": {

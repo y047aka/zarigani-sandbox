@@ -1,3 +1,3 @@
 # クレジット
 
-- 書体 PixelMplus10 — M+ FONT LICENSE（assets/fonts/pixelmplus10/LICENSE_E）
+- 書体 Zen Kaku Gothic New — OFL-1.1（assets/fonts/zen-kaku-gothic-new/OFL.txt）
