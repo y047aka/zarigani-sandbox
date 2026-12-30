@@ -34,7 +34,7 @@ mod ScreenPart {
             case Kind.Notices => { name = "できごとの知らせ", group = "遊びの画面" }
             case Kind.WalkPad => { name = "歩くボタン", group = "遊びの画面" }
             case Kind.LayerBar => { name = "池に重ねる情報", group = "遊びの画面" }
-            case Kind.Controls => { name = "速さとメニュー", group = "遊びの画面" }
+            case Kind.Controls => { name = "操作の案内とメニュー", group = "遊びの画面" }
             case Kind.PondPlate => { name = "池の名札", group = "遊びの画面" }
             case Kind.StoryWindow => { name = "できごとの説明", group = "窓" }
             case Kind.WinterWindow => { name = "冬の話し合い", group = "窓" }

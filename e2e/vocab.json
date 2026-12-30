@@ -2,7 +2,7 @@
   "verbs": ["start", "tap", "hold", "release", "wait", "until", "drive", "expect", "mark", "run", "saveload", "reload", "request", "close", "rewind", "walk", "face", "drag", "move"],
   "settings": ["fps", "ready"],
   "options": {},
-  "roles": ["up", "down", "left", "right", "menu", "skills", "layer", "speed", "confirm", "cancel", "next"],
+  "roles": ["up", "down", "left", "right", "menu", "skills", "layer", "confirm", "cancel", "next"],
   "probes": [
     {"name": "screen", "kind": "text", "doc": "今の画面（Title・Travel・Play）"},
     {"name": "site", "kind": "text", "doc": "手入れしている池"},

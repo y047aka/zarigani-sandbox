@@ -5,7 +5,7 @@ mod KeysDoc {
     use fge::GameEngine.Key
 
     // WhyNot: record のまま外へ出さない。型検査が record を展開しないため enum で包む。
-    pub type alias Rec = { up = List[Key], down = List[Key], left = List[Key], right = List[Key], menu = List[Key], skills = List[Key], layer = List[Key], speed = List[Key] }
+    pub type alias Rec = { up = List[Key], down = List[Key], left = List[Key], right = List[Key], menu = List[Key], skills = List[Key], layer = List[Key] }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
 
@@ -17,7 +17,7 @@ mod KeysDoc {
 
     def defaultRec(): Rec =
         { up = Key.W :: Key.Up :: Nil, down = Key.S :: Key.Down :: Nil, left = Key.A :: Key.Left :: Nil, right = Key.D :: Key.Right :: Nil,
-          menu = Key.M :: Nil, skills = Key.K :: Nil, layer = Key.L :: Nil, speed = Key.F :: Nil }
+          menu = Key.M :: Nil, skills = Key.K :: Nil, layer = Key.L :: Nil }
 
     def spec(): DocSpec.Spec[Rec] =
         DocSpec.make("keys", List#{
@@ -27,7 +27,6 @@ mod KeysDoc {
             DocField.keyList("right", r -> r#right, (v, r) -> { right = v | r }) |> DocField.label("右へ歩く"),
             DocField.keyList("menu", r -> r#menu, (v, r) -> { menu = v | r }) |> DocField.label("メニューを開く・閉じる"),
             DocField.keyList("skills", r -> r#skills, (v, r) -> { skills = v | r }) |> DocField.label("スキルを開く・閉じる"),
-            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報を切り替える"),
-            DocField.keyList("speed", r -> r#speed, (v, r) -> { speed = v | r }) |> DocField.label("日の進む速さを切り替える")
+            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報を切り替える")
         })
 }

@@ -7,6 +7,5 @@ tap skills
 expect panel=yes
 tap cancel
 expect panel=no
-tap speed
 wait 3
-expect day>=11
+expect day>=6

@@ -27,7 +27,7 @@ mod RuleCatalog {
             case Kind.Walk => said("池の中を歩くと、行く先のマスを探り、いるザリガニを捕まえる。にごりや深さで見つけやすさが変わる。") |> GameCatalog.withFacts(keys("up" :: "down" :: "left" :: "right" :: Nil))
             case Kind.Haul => said("罠を押すと、中のザリガニがすべて捕獲に移る。15匹でいっぱいになると、引き上げるまで入らない。")
             case Kind.Move => said("罠をつまんで、別のマスへ運ぶ。運んでいる間は日が止まる。")
-            case Kind.Days => said("1秒で1日が進む。季節で水温が変わり、ザリガニの動きも、田んぼと木の色も変わる。") |> GameCatalog.withFacts(keys("speed" :: "menu" :: "skills" :: Nil))
+            case Kind.Days => said("1秒で1日が進む。季節で水温が変わり、ザリガニの動きも、田んぼと木の色も変わる。") |> GameCatalog.withFacts(keys("menu" :: "skills" :: Nil))
             case Kind.Overlay => said("水温や深さ、罠の入りやすさを、マスごとの色で池に重ねる。") |> GameCatalog.withFacts(keys("layer" :: Nil))
             case Kind.Light => GameCatalog.detail(GameCatalog.shot("fringe_clear"), "太陽の向きと影、空と霞、画面全体の色。季節の色はこの上に掛かる。") |> GameCatalog.withFacts(look("sunColor" :: "ambient" :: "skyTop" :: "skyHorizon" :: "skyGround" :: "fog" :: "gain" :: "sunElevation" :: "sunAzimuth" :: "sunIntensity" :: "shadowStrength" :: "shadowDistance" :: "shadowMapSize" :: "hemisphere" :: "fogNear" :: "fogFar" :: "view" :: "exposure" :: "saturation" :: "bloom" :: "vignette" :: "fxaa" :: "psx" :: Nil))
         }

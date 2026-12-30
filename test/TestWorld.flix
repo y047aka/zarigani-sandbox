@@ -24,11 +24,10 @@ mod TestWorld {
         Assert.assertEq(expected = "Play", World.screenName(w));
         Assert.assertEq(expected = Some(Some(Panel.Told(Site.Terrace, Story.Welcome(Site.Terrace)))), session(s -> List.head(s#panels), w))
 
-    /// 1 秒で 1 日。3 倍なら 3 日。
+    /// 1 秒で 1 日。
     @Test
     def testOneSecondIsOneDay(): Unit \ Assert =
-        Assert.assertEq(expected = Some(5), session(s -> s#village#day, ran(5, still(), World.step(still(), 0.05, playing(Site.Terrace)))));
-        Assert.assertEq(expected = Some(15), session(s -> s#village#day, ran(5, still(), World.step(still(), 0.05, World.press(Press.Speed, playing(Site.Terrace))))))
+        Assert.assertEq(expected = Some(5), session(s -> s#village#day, ran(5, still(), World.step(still(), 0.05, playing(Site.Terrace)))))
 
     /// 窓を開いている間は、日が進まない。
     @Test

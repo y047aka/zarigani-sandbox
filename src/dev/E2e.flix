@@ -11,7 +11,7 @@ mod E2e {
     // WhyNot: player.keys.json の既定と別のキーにしない（表の先頭のキーを押す）。
     def roles(): InputMap.Table[String] =
         (Key.W, "up") :: (Key.S, "down") :: (Key.A, "left") :: (Key.D, "right") :: (Key.M, "menu") :: (Key.K, "skills") ::
-        (Key.L, "layer") :: (Key.F, "speed") :: (Key.Enter, "confirm") :: (Key.Escape, "cancel") :: (Key.Tab, "next") :: Nil
+        (Key.L, "layer") :: (Key.Enter, "confirm") :: (Key.Escape, "cancel") :: (Key.Tab, "next") :: Nil
 
     def ask(f: World.Session -> a, none: a, w: World.World): a = World.sessionOf(w) |> Option.map(f) |> Option.getWithDefault(none)
 

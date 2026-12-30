@@ -13,7 +13,7 @@ mod World {
     pub enum Mouse with Eq, ToString { case Up case Clicked case Held case HeldOverUi }
 
     /// キーで出す指示。
-    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer case ToggleSpeed }
+    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer }
 
     pub enum Quit with Eq, ToString { case Playing case Asking case Confirmed }
 
@@ -42,7 +42,7 @@ mod World {
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
         layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
-        zoom = Float64, isFast = Bool, chosen = Skill, topic = Int32, count = Int32,
+        zoom = Float64, chosen = Skill, topic = Int32, count = Int32,
         steer = Vec2.Vec2 // キーか歩くボタンで、今歩かせている向き
     }
 
@@ -71,7 +71,6 @@ mod World {
         case Topic(Int32)
         case GoNext(Site)
         case BackToTitle
-        case Speed
         case AskQuit
         case QuitYes
         case QuitNo
@@ -155,18 +154,17 @@ mod World {
     pub def begin(v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
           layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
-          zoom = 0.0, isFast = false, chosen = Skill.DipNetting, topic = 0, count = 0, steer = Vec2.zero() }
+          zoom = 0.0, chosen = Skill.DipNetting, topic = 0, count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
         let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), steer = input#way, zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
         let s2 = if (List.isEmpty(s1#panels)) handle(input, s1) else { grip = Grip.Free | s1 };
         if (isStopped(s2)) s2
         else {
-            let days = dt * (if (s2#isFast) 3.0 else 1.0);
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
-                         notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - days | n }, s2#notices)),
-                         folk = Folk.step(s2#village, days, s2#folk) | s2 };
-            advance(days, walk(wayOf(input, aged), days, aged))
+                         notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - dt | n }, s2#notices)),
+                         folk = Folk.step(s2#village, dt, s2#folk) | s2 };
+            advance(dt, walk(wayOf(input, aged), dt, aged))
         }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
@@ -175,7 +173,6 @@ mod World {
         case (Command.OpenSkills, Nil) => { panels = Panel.Menu(Tab.Skills) :: Nil | s }
         case (Command.OpenSkills, Panel.Menu(_) :: rest) => { panels = rest | s }
         case (Command.NextLayer, Nil) => { layer = nextLayer(s#layer) | s }
-        case (Command.ToggleSpeed, Nil) => { isFast = not s#isFast | s }
         case _ => s
     }
 
@@ -312,7 +309,6 @@ mod World {
         case Press.Show(l) => { layer = l | s }
         case Press.Allot(n) => { village = Village.allot(n, s#village) | s }
         case Press.Topic(i) => { topic = i | s }
-        case Press.Speed => { isFast = not s#isFast | s }
         case _ => s
     }
 

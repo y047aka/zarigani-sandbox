@@ -20,7 +20,7 @@ mod Controls {
         { way = if (keyed#x == 0.0 and keyed#y == 0.0) padded else keyed,
           cursor = frame#cursor, mouse = mouse, wheel = frame#wheel,
           commands = when(hit(k#menu) or (App.justPressed(GameEngine.Key.Escape, frame) and not onTitle), Command.ToggleMenu)
-              ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.NextLayer) ::: when(hit(k#speed), Command.ToggleSpeed) }
+              ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.NextLayer) }
 
     pub def loadDocs(): Res.Res \ Fs.FileRead = DocRow.loadAll(Res.docRows(), Res.defaults())
 }

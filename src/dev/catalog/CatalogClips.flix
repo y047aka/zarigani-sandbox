@@ -2,7 +2,7 @@
 mod CatalogClips {
     use RuleCatalog.Kind
     use Site.Site
-    use World.{Mouse, Press}
+    use World.Mouse
     use fge::{Camera3d, GameCatalog, Vec2}
 
     pub def all(): List[GameCatalog.Clip[World.World]] = List.map(rule, List.filter(k -> k != Kind.Light, GameCatalog.Entry.all()))
@@ -29,7 +29,7 @@ mod CatalogClips {
                     let go = Float64.min(1.0, Float64.max(0.0, Int32.toFloat64(tick - 25) / 70.0));
                     { cursor = { x = from1#x + (640.0 - from1#x) * go, y = from1#y + (400.0 - from1#y) * go }, mouse = if (tick < 15) Mouse.Up else if (tick == 15) Mouse.Clicked else if (tick < 110) Mouse.Held else Mouse.Up | still() }
                 })
-            case Kind.Days => clip(4.0, () -> World.press(Press.Speed, pond(Site.Valley, 170)()), (_, _) -> still())
+            case Kind.Days => clip(4.0, pond(Site.Valley, 170), (_, _) -> still())
             case _ => clip(3.0, pond(Site.Valley, 60), (tick, _) -> { commands = if (Int32.modulo(tick, 45) == 20) World.Command.NextLayer :: Nil else Nil | still() })
         }
 }

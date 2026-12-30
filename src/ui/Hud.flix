@@ -111,7 +111,7 @@ mod Hud {
         let keys = if (List.exists(p -> not Map.isEmpty(p#traps), s#village#ponds)) walk ::: ("クリック", h#game#trapHint) :: Nil else walk;
         Ui.column(
             (Ui.keyHints(keys ::: ("M", h#game#menuHint) :: Nil) |> Ui.gap(Gap.Medium)) ::
-            (Ui.row(Ui.button(if (s#isFast) "速さ 3倍" else "速さ 1倍", Press.Speed) :: Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil) |> Ui.gap(Gap.Small)) :: Nil)
+            Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil)
             |> Ui.gap(Gap.Small) |> Ui.align(Align.End) |> NamedItems.withUiName(ScreenPart.Kind.Controls)
 
     // ---- 池の上の札 ----
