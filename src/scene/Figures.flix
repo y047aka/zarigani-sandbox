@@ -183,6 +183,6 @@ mod Figures {
 
     /// 情報を重ねるときの、1 マスぶんの札。すき間から水が見える。
     def tile(): Faces =
-        let k = 0.36;
+        let k = 0.44;
         Shapes.facing(v(0.0, 1.0, 0.0), v(-k, 0.0, -k) :: v(k, 0.0, -k) :: v(k, 0.0, k) :: v(-k, 0.0, k) :: Nil, Shapes.rgb(255, 255, 255)) :: Nil
 }

@@ -2,6 +2,7 @@
 /// 描き出しと確かめに使う場面。どれも自動で遊ぶ役（Rehearsal）が決まった日まで進めて作るので、何度作っても同じ絵になる。
 mod Shots {
     use Site.Site
+    use Story.Story
 
     // WhyNot: 場面の名前は project.json の shots（bin/fge render の使い方に出す写し。Go が JVM を起こさず読む）と assets/*.scenes.json の name にもある。足したらそちらへも足す。
     pub def names(): List[String] = List.map(fst, table())
@@ -17,5 +18,17 @@ mod Shots {
         ("valley_late", Rehearsal.playing(Site.Valley, 820)) ::
         ("fringe", Rehearsal.playing(Site.Fringe, 100)) ::
         ("fringe_clear", Rehearsal.playing(Site.Fringe, 1130)) ::
+        ("winter_pond", Rehearsal.playing(Site.Valley, 215)) ::
+        ("layer", w -> World.press(World.Press.Show(World.Layer.TrapEase), Rehearsal.playing(Site.Valley, 60, w))) ::
+        ("skills", opening(World.Panel.Menu(World.Tab.Skills), Site.Fringe, 60)) ::
+        ("report", opening(World.Panel.Season, Site.Valley, 123)) ::
+        ("waters", opening(World.Panel.Menu(World.Tab.Waters), Site.Valley, 400)) ::
+        ("story", opening(World.Panel.Told(Site.Terrace, Story.Welcome(Site.Terrace)), Site.Terrace, 0)) ::
+        ("winter_talk", opening(World.Panel.Winter, Site.Valley, 168)) ::
+        ("library", opening(World.Panel.Menu(World.Tab.Library), Site.Terrace, 10)) ::
+        ("quit", w -> World.askQuit(Rehearsal.playing(Site.Terrace, 10, w))) ::
         Nil
+
+    /// 池を進めてから、窓を開いた所。
+    def opening(panel: World.Panel, site: Site, days: Int32, w: World.World): World.World = World.press(World.Press.Open(panel), Rehearsal.playing(site, days, w))
 }

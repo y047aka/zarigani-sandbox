@@ -9,7 +9,7 @@ mod Game {
             view = Resources.view(View.frame),
             reloads = Nil
         })
-            |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, w)),
+            |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, MenuView.inputOf(w))),
                             update = (press, h) -> Resources.mapWorld((_, w) -> World.press(press, w), h) })
             |> App.withUiTheme(_ -> theme)
             |> App.withPostStack(Resources.read((res, _) -> res#post))

@@ -1,4 +1,10 @@
-# 表紙で Enter を押すと遊びへ進む。
+# 表紙で池をえらんで出発すると、3 年が早送りになり、始めの説明が開く。
+start title
 expect screen=Title
 tap confirm
-expect screen=Play
+expect screen=Travel
+until screen=Play max 20
+expect panel=yes
+expect site=Terrace
+tap confirm
+expect panel=no

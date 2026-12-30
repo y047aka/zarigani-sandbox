@@ -67,7 +67,7 @@ mod Land {
         else if (stage != 3 and Stage.isPaddy(site, at) or (site == Site.Lake and Stage.isPaddy(site, at))) (Kind.Paddy, Shapes.rgb(178, 194, 178))
         else if (at#y >= 13.9 and at#y < 14.9 and rise < 0.3) (Kind.Bed, Shapes.rgb(196, 170, 122))
         else if (h < 0.26 and Site.radiusAt(site, at#x, at#y) < 1.14 and at#y < 13.6) (Kind.Bed, Shapes.rgb(158, 134, 92))
-        else if (site == Site.Terrace and rise > 0.4 and at#y < 13.5) (Kind.Bed, Shapes.rgb(140, 116, 80))
+        else if (site == Site.Terrace and rise > 0.4 and at#y < 13.5) (Kind.Bed, Shapes.rgb(134, 124, 86))
         else (Kind.Turf, Color.mix(Shapes.rgb(150, 182, 92), Shapes.rgb(112, 152, 78), Num.clamp01(h / 4.0)))
 
     // ---- 生えている物 ----

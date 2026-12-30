@@ -7,7 +7,7 @@ mod SceneView {
     use Site.{Footing, Shore, Site}
     use Skill.Skill
     use Stage.Plot
-    use fge::{Color, Mat4, Mesh3d, MultiMesh3d, Num, Scene3d, Vec2, Vec3}
+    use fge::{Color, Mat4, Mesh3d, MultiMesh3d, Num, Scene3d, ShaderDoc, Vec2, Vec3}
 
     /// 持ち上げている罠（池・元のマス・いまの盤の点）と、置こうとしている囲いのマス。
     pub type alias Lifted = { trap = Option[(Int32, Int32, Vec2.Vec2)], plot = Option[(Int32, List[Int32])] }
@@ -285,12 +285,18 @@ mod SceneView {
 
     // ---- 重ねる情報 ----
 
+    /// 下の水とザリガニが透ける、重ねた情報の札の材質。
+    def veil(): Scene3d.Material3d =
+        let chan = c -> ShaderDoc.Field.VertexColor({ chan = c });
+        let shade = ShaderDoc.Shade.Rgb({ r = chan(ShaderDoc.TexChan.R), g = chan(ShaderDoc.TexChan.G), b = chan(ShaderDoc.TexChan.B) });
+        Scene3d.material({ name = "veil", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(0.6) }) }) |> Scene3d.withAlphaBlend(true)
+
     def overlay(v: In, o: Place): List[Many] = match v#tint {
         case None => Nil
         case Some(colorOf) =>
             let tiles = List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> (k, c)), Pond.cells(o#p)) |> List.toVector;
             let y = Float64.max(waterY(o), -0.3) + 0.06;
             MultiMesh3d.build(v#figures#tile, Vector.length(tiles), i -> { let at = cellAt(fst(Vector.get(i, tiles)), o#p); put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0) })
-                |> MultiMesh3d.withColors(i -> snd(Vector.get(i, tiles))) |> MultiMesh3d.withCastShadows(false) :: Nil
+                |> MultiMesh3d.withMaterial(veil()) |> MultiMesh3d.withColors(i -> snd(Vector.get(i, tiles))) |> MultiMesh3d.withCastShadows(false) :: Nil
     }
 }

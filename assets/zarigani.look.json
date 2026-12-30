@@ -19,7 +19,7 @@
   "skyGround": "#8c998c",
   "view": "agx",
   "exposure": 0.35,
-  "saturation": 1.22,
+  "saturation": 1.12,
   "gain": [1.05, 0.99, 0.9],
   "bloom": 0.25,
   "vignette": 0.22,

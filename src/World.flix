@@ -5,9 +5,12 @@ mod World {
     use Skill.Skill
     use Story.Story
     use Village.{Report, Told, Village}
-    use fge::{Camera3d, Num, Vec2}
+    use fge::{Camera3d, Num, Sort, Vec2, Vec3}
 
-    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, isDown = Bool, isPressed = Bool, isOverUi = Bool, wheel = Float64, commands = List[Command] }
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, wheel = Float64, commands = List[Command] }
+
+    /// 左のボタン。画面の UI の上で押した分は分ける。
+    pub enum Mouse with Eq, ToString { case Up case Clicked case Held case HeldOverUi }
 
     /// キーで出す指示。
     pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer case ToggleSpeed }
@@ -20,14 +23,14 @@ mod World {
     pub enum Layer with Eq, Order, ToString { case Bare case Recent case Total case Warmth case Depth case Plants case TrapEase case Adults case Burrows }
 
     /// 開いている間、日が進まない窓。
-    pub enum Panel with Eq {
+    pub enum Panel with Eq, ToString {
         case Menu(Tab)
         case Winter
         case Told(Site, Story)
         case Season
     }
 
-    pub enum Grip with Eq {
+    pub enum Grip with Eq, ToString {
         case Free
         case Trap(Int32, Int32)
         case Fence(Int32)
@@ -114,7 +117,7 @@ mod World {
     pub def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
 
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
-        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
+        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { target = Vec3.v3(e#target#x, e#target#y, e#target#z - 0.17 * e#distance),  yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
         case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
         case Screen.Play(s) =>
             let e = Stage.eyeOf(s#village#site);
@@ -175,7 +178,7 @@ mod World {
     pub def layers(): List[Layer] =
         Layer.Bare :: Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
 
-    def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)
+    pub def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)
 
     // ---- マウス ----
 
@@ -198,7 +201,7 @@ mod World {
 
     def handle(input: Input, s: Session): Session = match s#grip {
         case Grip.Free =>
-            if (not input#isPressed or input#isOverUi or Water.isDrained(s#village#regime)) s
+            if (input#mouse != Mouse.Clicked or Water.isDrained(s#village#regime)) s
             else match trapUnder(s) {
                 case Some((i, k)) => { grip = Grip.Trap(i, k) | s }
                 case None => match cellUnder(s) {
@@ -207,7 +210,7 @@ mod World {
                 }
             }
         case Grip.Trap(i, k) =>
-            if (input#isDown) s
+            if (input#mouse != Mouse.Up) s
             else {
                 let v = match cellUnder(s) {
                     case Some((j, dest)) => if (j == i and dest != k) Village.moveTrap(i, k, dest, s#village) else Village.haul(i, k, s#village)
@@ -216,7 +219,7 @@ mod World {
                 popped(i, s#village, { village = v, grip = Grip.Free | s })
             }
         case Grip.Fence(i) =>
-            if (input#isDown) s
+            if (input#mouse != Mouse.Up) s
             else { village = Option.flatMap(plot -> Some(Village.moveFence(i, plot, s#village)), fenceDest(i, s)) |> Option.getWithDefault(s#village), grip = Grip.Free | s }
     }
 
@@ -232,7 +235,7 @@ mod World {
     def wayOf(input: Input, s: Session): Vec2.Vec2 =
         if (input#way#x != 0.0 or input#way#y != 0.0) input#way
         else match (s#pointer, s#village#walker) {
-            case (Some((_, at)), Some(me)) if input#isDown and not input#isOverUi =>
+            case (Some((_, at)), Some(me)) if input#mouse == Mouse.Held or input#mouse == Mouse.Clicked =>
                 let (dx, dy) = (at#x - me#at#x, at#y - me#at#y);
                 if (dx * dx + dy * dy < 0.2) Vec2.zero() else { x = dx, y = dy }
             case _ => Vec2.zero()
@@ -249,7 +252,7 @@ mod World {
     def popped(i: Int32, before: Village, s: Session): Session = match (List.nth(i, before#ponds), List.nth(i, s#village#ponds)) {
         case (Some(p), Some(q)) =>
             let gains = Map.toList(q#places) |> List.map(x -> (snd(x) - Map.getWithDefault(fst(x), 0.0, p#places), fst(x)))
-                |> List.filter(x -> fst(x) >= 1.0) |> List.sort |> List.reverse |> List.take(8);
+                |> List.filter(x -> fst(x) >= 1.0) |> Sort.sortStable |> List.reverse |> List.take(8);
             { pops = List.map(x -> { pond = i, cell = snd(x), n = Num.roundInt(fst(x)), age = 0.0 }, gains) ::: s#pops | s }
         case _ => s
     }

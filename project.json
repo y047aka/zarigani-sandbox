@@ -14,14 +14,23 @@
   "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
   "glyphs": "auto",
   "fonts": [
-    {"name": "default", "path": "assets/PixelMplus10-Regular.ttf", "fontSize": 10.0}
+    {"name": "default", "path": "assets/fonts/pixelmplus10/PixelMplus10-Regular.ttf", "fontSize": 10.0, "antialias": false, "license": "assets/fonts/pixelmplus10/LICENSE_E", "licenseSha256": "907e9f5ac24cba6ce2523cd2a66d6ba143e082c685344dfa8d30ef12f67410a0", "source": "bundled:templates/game-starter/assets/PixelMplus10-Regular.ttf", "sha256": "01b5e4aea5a3bbe80463c178e7868d5a34cd75e8ed7bc4d97097ebb1a71af7c7", "reason": "通信なしで使える同梱の書体。日本語がそろっている", "provisional": true}
   ],
   "sounds": [
-    {"name": "se_blip", "path": "atelier/sfx/se_blip.wav", "looping": false},
-    {"name": "se_ok", "path": "atelier/sfx/se_ok.wav", "looping": false}
+    {"name": "se_catch", "path": "atelier/sfx/se_catch.wav", "looping": false},
+    {"name": "se_haul", "path": "atelier/sfx/se_haul.wav", "looping": false},
+    {"name": "se_put", "path": "atelier/sfx/se_put.wav", "looping": false},
+    {"name": "se_open", "path": "atelier/sfx/se_open.wav", "looping": false},
+    {"name": "se_notice", "path": "atelier/sfx/se_notice.wav", "looping": false},
+    {"name": "se_learn", "path": "atelier/sfx/se_learn.wav", "looping": false},
+    {"name": "se_season", "path": "atelier/sfx/se_season.wav", "looping": false},
+    {"name": "se_revive", "path": "atelier/sfx/se_revive.wav", "looping": false},
+    {"name": "bgm_satoyama", "path": "atelier/bgm/bgm_satoyama.wav", "looping": true},
+    {"name": "bgm_pond", "path": "atelier/bgm/bgm_pond.wav", "looping": true},
+    {"name": "bgm_winter", "path": "atelier/bgm/bgm_winter.wav", "looping": true}
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
-  "shots": ["title", "terrace", "valley", "valley_late", "fringe", "fringe_clear"],
+  "shots": ["title", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "skills", "report", "waters", "story", "winter_talk", "library", "quit"],
   "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
   "tasks": {
     "balance": {"entry": "Balance.write", "about": "自動で遊ぶ役を何年か働かせて、季節ごとの池のようすを書き出す（釣り合いの確かめ）"},

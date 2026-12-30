@@ -1,0 +1,76 @@
+// 画面の移り変わりと、窓・入力のきまり。
+mod TestWorld {
+    use Site.Site
+    use Skill.Skill
+    use Story.Story
+    use World.{Command, Mouse, Panel, Press, Session, Tab}
+    use fge::Vec2
+
+    pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, wheel = 0.0, commands = Nil }
+
+    pub def playing(site: Site): World.World = Rehearsal.playing(site, 0, World.initial())
+
+    pub def ran(seconds: Int32, input: World.Input, w: World.World): World.World = List.foldLeft((acc, _) -> World.step(input, 0.1, acc), w, List.range(0, seconds * 10))
+
+    pub def session(f: Session -> a, w: World.World): Option[a] = Option.map(f, World.sessionOf(w))
+
+    /// 出発すると 3 年の早送りを経て、説明の窓から始まる。
+    @Test
+    def testDepartLeadsToPlay(): Unit \ Assert =
+        let w = ran(12, still(), World.press(Press.Depart, World.initial()));
+        Assert.assertEq(expected = "Play", World.screenName(w));
+        Assert.assertEq(expected = Some(Some(Panel.Told(Site.Terrace, Story.Welcome(Site.Terrace)))), session(s -> List.head(s#panels), w))
+
+    /// 1 秒で 1 日。3 倍なら 3 日。
+    @Test
+    def testOneSecondIsOneDay(): Unit \ Assert =
+        Assert.assertEq(expected = Some(5), session(s -> s#village#day, ran(5, still(), World.step(still(), 0.05, playing(Site.Terrace)))));
+        Assert.assertEq(expected = Some(15), session(s -> s#village#day, ran(5, still(), World.step(still(), 0.05, World.press(Press.Speed, playing(Site.Terrace))))))
+
+    /// 窓を開いている間は、日が進まない。
+    @Test
+    def testPanelStopsTheDays(): Unit \ Assert =
+        let w = World.press(Press.Open(Panel.Menu(Tab.Skills)), playing(Site.Valley));
+        Assert.assertEq(expected = Some(0), session(s -> s#village#day, ran(4, still(), w)));
+        Assert.assertEq(expected = Some(true), session(s -> List.isEmpty(s#panels), World.press(Press.Close, w)))
+
+    /// メニューのキーは、開いて閉じる。冬の話し合いは、キーでは消えない。
+    @Test
+    def testMenuKeyToggles(): Unit \ Assert =
+        let key = { commands = Command.ToggleMenu :: Nil | still() };
+        let opened = World.step(key, 0.01, playing(Site.Valley));
+        Assert.assertEq(expected = Some(Panel.Menu(Tab.Report) :: Nil), session(s -> s#panels, opened));
+        Assert.assertEq(expected = Some(Nil), session(s -> s#panels, World.step(key, 0.01, opened)));
+        Assert.assertEq(expected = Some(Panel.Winter :: Nil), session(s -> s#panels, World.step(key, 0.01, World.press(Press.Open(Panel.Winter), playing(Site.Valley)))))
+
+    /// 右へ歩き続けると、右へ進む。
+    @Test
+    def testWalkingRight(): Unit \ Assert =
+        let x = w -> session(s -> Option.map(me -> me#at#x, s#village#walker) |> Option.getWithDefault(0.0), w) |> Option.getWithDefault(0.0);
+        let w = playing(Site.Terrace);
+        Assert.assertTrue(x(ran(2, { way = { x = 1.0, y = 0.0 } | still() }, w)) > x(w) + 1.0)
+
+    /// 習得は、窓を開いたままでもできる。
+    @Test
+    def testLearnInMenu(): Unit \ Assert =
+        let w = World.press(Press.Learn(Skill.MoreCages), World.mapSession(s -> { village = { brought = 60 | s#village } | s }, playing(Site.Valley)));
+        Assert.assertEq(expected = Some(true), session(s -> Set.memberOf(Skill.MoreCages, s#village#known), w))
+
+    /// 終了の確認は、取り消せる。
+    @Test
+    def testQuitCanBeCancelled(): Unit \ Assert =
+        let asked = World.askQuit(World.initial());
+        Assert.assertTrue(World.isAskingQuit(asked));
+        Assert.assertFalse(World.isQuitting(World.press(Press.QuitNo, asked)));
+        Assert.assertTrue(World.isQuitting(World.press(Press.QuitYes, asked)))
+
+    /// 次の池へは、身につけたスキルを持っていける。
+    @Test
+    def testSkillsAreCarriedOn(): Unit \ Assert =
+        let w = World.mapSession(s -> { village = { known = Set#{Skill.DipNetting}, brought = 9 | s#village } | s }, playing(Site.Terrace));
+        let trip = match World.press(Press.GoNext(Site.Valley), w)#screen {
+            case World.Screen.Travel(t) => Some((t#site, Set.memberOf(Skill.DipNetting, t#known), t#points))
+            case _ => None
+        };
+        Assert.assertEq(expected = Some((Site.Valley, true, 9)), trip)
+}

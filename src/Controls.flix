@@ -1,5 +1,5 @@
 mod Controls {
-    use World.Command
+    use World.{Command, Mouse}
     use fge::{App, GameEngine}
 
     // WhyNot: Esc を割り当ての Doc に載せない。OS の決まりに合わせた固定のキー。
@@ -14,8 +14,9 @@ mod Controls {
         let hit = ks -> List.exists(key -> App.justPressed(key, frame), ks);
         let axis = (minus, plus) -> (if (plus) 1.0 else 0.0) - (if (minus) 1.0 else 0.0);
         let when = (cond, c) -> if (cond) c :: Nil else Nil;
+        let mouse = if (not frame#mouseDown) Mouse.Up else if (not List.isEmpty(frame#uiUnderCursor)) Mouse.HeldOverUi else if (frame#mouseClicked) Mouse.Clicked else Mouse.Held;
         { way = { x = axis(held(k#left), held(k#right)), y = axis(held(k#up), held(k#down)) },
-          cursor = frame#cursor, isDown = frame#mouseDown, isPressed = frame#mouseClicked, isOverUi = not List.isEmpty(frame#uiUnderCursor), wheel = frame#wheel,
+          cursor = frame#cursor, mouse = mouse, wheel = frame#wheel,
           commands = when(hit(k#menu) or (App.justPressed(GameEngine.Key.Escape, frame) and not onTitle), Command.ToggleMenu)
               ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.NextLayer) ::: when(hit(k#speed), Command.ToggleSpeed) }
 

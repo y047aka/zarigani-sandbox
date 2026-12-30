@@ -22,7 +22,7 @@ mod LookDoc {
           shadowStrength = 0.85, shadowDistance = 60.0, shadowMapSize = 2048,
           ambient = Color.rgb(0.435, 0.478, 0.580), hemisphere = 0.25, fogNear = 16.0, fogFar = 62.0, fog = Color.rgb(0.80, 0.88, 0.97),
           skyTop = Color.rgb(0.28, 0.50, 0.86), skyHorizon = Color.rgb(0.78, 0.88, 0.98), skyGround = Color.rgb(0.55, 0.60, 0.55),
-          view = PostStack.ViewTransform.AgX, exposure = 0.35, saturation = 1.22, gain = Color.rgb(1.05, 0.99, 0.9), bloom = 0.25, vignette = 0.22, fxaa = true,
+          view = PostStack.ViewTransform.AgX, exposure = 0.35, saturation = 1.12, gain = Color.rgb(1.05, 0.99, 0.9), bloom = 0.25, vignette = 0.22, fxaa = true,
           psx = false }
 
     def spec(): DocSpec.Spec[Rec] =
