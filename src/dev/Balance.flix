@@ -43,13 +43,7 @@ mod Balance {
     def play(p: Plan, v0: Village): Unit \ IO =
         let days = 365 * (Village.years(p#site) + 1);
         discard List.foldLeft((v, _) -> {
-            let v1 = if (p#isWalking) wander(4, v) else v;
-            let v2 = match List.find(s -> not Set.memberOf(s, v1#known), p#wish) {
-                case Some(s) => fst(Village.tryLearn(s, v1))
-                case None => v1
-            };
-            let v3 = if (v2#isWinterPlan) fst(Village.decideWinter(p#winter, v2)) else v2;
-            let (v4, told, report) = Village.step(v3);
+            let (v4, told, report) = day(p, v);
             List.forEach(t -> if (Story.isEnding(t#story)) println("   ★ ${Cal.fullText(v4#day)} ${t#story}") else (), told);
             match report {
                 case None => ()
@@ -57,6 +51,19 @@ mod Balance {
             };
             v4
         }, v0, List.range(0, days))
+
+    /// 自動で遊ぶ役の 1 日。
+    pub def day(p: Plan, v: Village): (Village, List[Village.Told], Option[Village.Report]) =
+        let v1 = if (p#isWalking) wander(4, v) else v;
+        let v2 = match List.find(s -> not Set.memberOf(s, v1#known), p#wish) {
+            case Some(s) => fst(Village.tryLearn(s, v1))
+            case None => v1
+        };
+        Village.step(if (v2#isWinterPlan) fst(Village.decideWinter(p#winter, v2)) else v2)
+
+    /// その池でいちばん手を尽くす役。
+    pub def bestPlan(site: Site): Plan =
+        List.filter(p -> p#site == site, plans()) |> List.last |> Option.getWithDefault({ name = "何もしない", site = site, isWalking = false, wish = Nil, winter = Winter.KeepWater })
 
     def lineOf(r: Village.Report, v: Village): String =
         let ponds = List.map(p -> {

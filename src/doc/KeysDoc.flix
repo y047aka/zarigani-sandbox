@@ -5,15 +5,7 @@ mod KeysDoc {
     use fge::GameEngine.Key
 
     // WhyNot: record のまま外へ出さない。型検査が record を展開しないため enum で包む。
-    pub type alias Rec = {
-        forward = List[Key],
-        back = List[Key],
-        left = List[Key],
-        right = List[Key],
-        turnLeft = List[Key],
-        turnRight = List[Key],
-        jump = List[Key]
-    }
+    pub type alias Rec = { up = List[Key], down = List[Key], left = List[Key], right = List[Key], menu = List[Key], skills = List[Key], layer = List[Key], speed = List[Key] }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
 
@@ -24,17 +16,18 @@ mod KeysDoc {
     pub def defaults(): Doc = Doc.Doc(defaultRec())
 
     def defaultRec(): Rec =
-        { forward = Key.W :: Key.Up :: Nil, back = Key.S :: Key.Down :: Nil, left = Key.A :: Nil, right = Key.D :: Nil,
-          turnLeft = Key.Q :: Key.Left :: Nil, turnRight = Key.E :: Key.Right :: Nil, jump = Key.Space :: Nil }
+        { up = Key.W :: Key.Up :: Nil, down = Key.S :: Key.Down :: Nil, left = Key.A :: Key.Left :: Nil, right = Key.D :: Key.Right :: Nil,
+          menu = Key.M :: Nil, skills = Key.K :: Nil, layer = Key.L :: Nil, speed = Key.F :: Nil }
 
     def spec(): DocSpec.Spec[Rec] =
         DocSpec.make("keys", List#{
-            DocField.keyList("forward", r -> r#forward, (v, r) -> { forward = v | r }) |> DocField.label("前へ歩く"),
-            DocField.keyList("back", r -> r#back, (v, r) -> { back = v | r }) |> DocField.label("後ろへ歩く"),
+            DocField.keyList("up", r -> r#up, (v, r) -> { up = v | r }) |> DocField.label("奥へ歩く"),
+            DocField.keyList("down", r -> r#down, (v, r) -> { down = v | r }) |> DocField.label("手前へ歩く"),
             DocField.keyList("left", r -> r#left, (v, r) -> { left = v | r }) |> DocField.label("左へ歩く"),
             DocField.keyList("right", r -> r#right, (v, r) -> { right = v | r }) |> DocField.label("右へ歩く"),
-            DocField.keyList("turnLeft", r -> r#turnLeft, (v, r) -> { turnLeft = v | r }) |> DocField.label("カメラを左へ回す"),
-            DocField.keyList("turnRight", r -> r#turnRight, (v, r) -> { turnRight = v | r }) |> DocField.label("カメラを右へ回す"),
-            DocField.keyList("jump", r -> r#jump, (v, r) -> { jump = v | r }) |> DocField.label("ジャンプ")
+            DocField.keyList("menu", r -> r#menu, (v, r) -> { menu = v | r }) |> DocField.label("メニューを開く・閉じる"),
+            DocField.keyList("skills", r -> r#skills, (v, r) -> { skills = v | r }) |> DocField.label("スキルを開く・閉じる"),
+            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報を切り替える"),
+            DocField.keyList("speed", r -> r#speed, (v, r) -> { speed = v | r }) |> DocField.label("日の進む速さを切り替える")
         })
 }

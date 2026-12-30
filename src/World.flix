@@ -1,147 +1,332 @@
-// WhyNot: 向きの決まりを engine のカメラと変えない。yaw・heading は 0 で +Z・増えると +X へ回る。pitch は正で見下ろす。
+/// 遊びの状態と、入力から次の状態を作る規則。
 mod World {
+    use Pond.Pond
+    use Site.Site
+    use Skill.Skill
+    use Story.Story
+    use Village.{Report, Told, Village}
+    use fge::{Camera3d, Num, Vec2}
 
-    use Plugin.{ThirdPerson, Occlusion}
-    use fge::{CharacterBody3d, Num, Vec2, Vec3}
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, isDown = Bool, isPressed = Bool, isOverUi = Bool, wheel = Float64, commands = List[Command] }
 
-    pub type alias Input = { jump = Bool, forward = Float64, strafe = Float64, turn = Float64, look = Vec2.Vec2 }
+    /// キーで出す指示。
+    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer case ToggleSpeed }
 
-    pub enum Quit with Eq, ToString {
-        case Playing
-        case Asking
-        case Confirmed
+    pub enum Quit with Eq, ToString { case Playing case Asking case Confirmed }
+
+    pub enum Tab with Eq, Order, ToString { case Report case Skills case Waters case Events case Library }
+
+    /// 池の上に重ねて見せる情報。
+    pub enum Layer with Eq, Order, ToString { case Bare case Recent case Total case Warmth case Depth case Plants case TrapEase case Adults case Burrows }
+
+    /// 開いている間、日が進まない窓。
+    pub enum Panel with Eq {
+        case Menu(Tab)
+        case Winter
+        case Told(Site, Story)
+        case Season
     }
 
-    pub enum Press with Eq, ToString {
-        case Start
+    pub enum Grip with Eq {
+        case Free
+        case Trap(Int32, Int32)
+        case Fence(Int32)
+    }
+
+    pub type alias Notice = { told = Told, left = Float64, id = Int32 }
+    pub type alias Pop = { pond = Int32, cell = Int32, n = Int32, age = Float64 }
+
+    pub type alias Session = {
+        village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
+        layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
+        zoom = Float64, isFast = Bool, chosen = Skill, topic = Int32, count = Int32
+    }
+
+    /// 3 年ほうっておいた池を作りながら、池へ向かう場面。
+    pub type alias Trip = { site = Site, known = Set[Skill], points = Int32, day = Int32, ponds = List[Pond] }
+
+    pub enum Screen {
+        case Title(Village)
+        case Travel(Trip)
+        case Play(Session)
+    }
+
+    pub type alias World = { t = Float64, screen = Screen, quit = Quit }
+
+    /// 画面の UI で押した物。
+    pub enum Press {
+        case Pick(Site)
+        case Depart
+        case Open(Panel)
+        case Close
+        case Choose(Skill)
+        case Learn(Skill)
+        case Decide(Water.Winter)
+        case Show(Layer)
+        case Allot(Int32)
+        case Topic(Int32)
+        case GoNext(Site)
+        case BackToTitle
+        case Speed
+        case AskQuit
         case QuitYes
         case QuitNo
     }
 
-    pub enum Screen {
-        case Title
-        case Play(Session)
-    }
-
-    pub type alias Session = {
-        motion = ThirdPerson.State,
-        yaw = Float64,
-        pitch = Float64,
-        visibility = Occlusion.State,
-        captured = Bool
-    }
-
-    // WhyNot: t と quit を Screen の payload に入れない。どの画面でも使う。
-    /// 遊びの状態。t は積み上げた秒。
-    pub type alias World = {
-        t = Float64,
-        screen = Screen,
-        quit = Quit
-    }
-
-    pub type alias Pov = { visibility = Occlusion.State, feet = Vec3.Vec3, heading = Float64, yaw = Float64, pitch = Float64, steps = Float64, walking = Bool }
-
     // WhyNot: 片方だけ変えない。project.json の designWidth・designHeight と同じ値でないと、盤と窓がずれる。
-    def designWidth(): Int32 = 480
-    def designHeight(): Int32 = 300
-    pub def width(): Float64 = Int32.toFloat64(designWidth())
-    pub def height(): Float64 = Int32.toFloat64(designHeight())
+    pub def width(): Float64 = 1280.0
+    pub def height(): Float64 = 720.0
+    pub def size(): Vec2.Vec2 = { x = width(), y = height() }
 
-    def rad(): Float64 = Num.pi() / 180.0
+    pub def initial(): World = { t = 0.0, screen = Screen.Title(preview(Site.Terrace)), quit = Quit.Playing }
 
-    pub def initial(): World = { t = 0.0, screen = Screen.Title, quit = Quit.Playing }
+    /// 表紙に見せる、手入れを始める前の池。
+    def preview(site: Site): Village =
+        Village.open(site, List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)), Set#{}, 0)
 
-    // WhyNot: 場所が読めない時も動く既定の点を持つ — 無いと落ちる所に立って、Doc を直すまで何も見えない。
-    def spawnOf(res: Res.Res): Vec3.Vec3 =
-        Map.get("start", PlacesDoc.placesOf(res#places)) |> Option.map(p -> p#at) |> Option.getWithDefault(Vec3.v3(0.0, res#level#startY, -2.6))
+    pub def depart(site: Site, known: Set[Skill], points: Int32, w: World): World =
+        { screen = Screen.Travel({ site = site, known = known, points = points, day = 0, ponds = List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)) }) | w }
 
-    def standing(res: Res.Res, feet: Vec3.Vec3, yaw: Float64): Session =
-        { visibility = Occlusion.initial(), motion = ThirdPerson.stateAt(feet, yaw), yaw = yaw, pitch = Res.walkOf(res)#pitchStartDeg * rad(), captured = false }
+    // ---- 読む ----
 
-    pub def begin(res: Res.Res, w: World): World = match w#screen {
-        case Screen.Title   => { screen = Screen.Play(standing(res, spawnOf(res), Res.walkOf(res)#yawStartDeg * rad())) | w }
-        case Screen.Play(_) => w
+    pub def villageOf(w: World): Village = match w#screen {
+        case Screen.Title(v) => v
+        case Screen.Travel(t) => { day = t#day, ponds = t#ponds | preview(t#site) }
+        case Screen.Play(s) => s#village
     }
 
-    pub def placeAt(res: Res.Res, feet: Vec3.Vec3, yaw: Float64, w: World): World =
-        { screen = Screen.Play(standing(res, feet, yaw)) | w }
-
-    pub def isTitle(w: World): Bool = match w#screen {
-        case Screen.Title   => true
-        case Screen.Play(_) => false
+    pub def sessionOf(w: World): Option[Session] = match w#screen {
+        case Screen.Play(s) => Some(s)
+        case _ => None
     }
 
     pub def screenName(w: World): String = match w#screen {
-        case Screen.Title   => "Title"
+        case Screen.Title(_) => "Title"
+        case Screen.Travel(_) => "Travel"
         case Screen.Play(_) => "Play"
     }
 
-    def sessionOf(w: World): Option[Session] = match w#screen {
-        case Screen.Title         => None
-        case Screen.Play(session) => Some(session)
+    pub def isStopped(s: Session): Bool = not List.isEmpty(s#panels) or (match s#grip {
+        case Grip.Free => false
+        case _ => true
+    })
+
+    pub def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
+
+    pub def eyeOf(w: World): Stage.Eye = match w#screen {
+        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
+        case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
+        case Screen.Play(s) =>
+            let e = Stage.eyeOf(s#village#site);
+            match s#village#walker {
+                case Some(me) if s#zoom > 0.0 => Stage.closer(Stage.toWorld(Stage.plotOf(s#village#site), me#at, 0.0), s#zoom, e)
+                case _ => e
+            }
     }
 
-    def mapSession(f: Session -> Session, w: World): World = match w#screen {
-        case Screen.Title         => w
-        case Screen.Play(session) => { screen = Screen.Play(f(session)) | w }
+    pub def cameraOf(w: World): Camera3d.Camera3d = Stage.cameraOf(eyeOf(w))
+
+    // ---- 進める ----
+
+    pub def step(input: Input, dt: Float64, w0: World): World =
+        let w = { t = w0#t + dt | w0 };
+        if (w#quit != Quit.Playing) w
+        else match w#screen {
+            case Screen.Title(_) => w
+            case Screen.Travel(t) => travel(t, w)
+            case Screen.Play(s) => { screen = Screen.Play(play(input, dt, cameraOf(w), s)) | w }
+        }
+
+    def daysPerFrame(): Int32 = 12
+
+    def travel(t: Trip, w: World): World =
+        let last = Int32.min(Pond.spinUpDays(), t#day + daysPerFrame());
+        let ponds = List.map(p -> List.foldLeft((q, d) -> Pond.neglect(d, q), p, List.range(t#day + 1, last + 1)), t#ponds);
+        if (last < Pond.spinUpDays()) { screen = Screen.Travel({ day = last, ponds = ponds | t }) | w }
+        else { screen = Screen.Play(begin(Village.open(t#site, ponds, t#known, t#points))) | w }
+
+    pub def begin(v: Village): Session =
+        { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
+          layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
+          zoom = 0.0, isFast = false, chosen = Skill.DipNetting, topic = 0, count = 0 }
+
+    def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
+        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
+        let s2 = if (List.isEmpty(s1#panels)) handle(input, s1) else { grip = Grip.Free | s1 };
+        if (isStopped(s2)) s2
+        else {
+            let days = dt * (if (s2#isFast) 3.0 else 1.0);
+            let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
+                         notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - days | n }, s2#notices)),
+                         folk = Folk.step(s2#village, days, s2#folk) | s2 };
+            advance(days, walk(wayOf(input, aged), days, aged))
+        }
+
+    def obey(c: Command, s: Session): Session = match (c, s#panels) {
+        case (Command.ToggleMenu, Nil) => { panels = Panel.Menu(Tab.Report) :: Nil | s }
+        case (Command.ToggleMenu, Panel.Menu(_) :: rest) => { panels = rest | s }
+        case (Command.OpenSkills, Nil) => { panels = Panel.Menu(Tab.Skills) :: Nil | s }
+        case (Command.OpenSkills, Panel.Menu(_) :: rest) => { panels = rest | s }
+        case (Command.NextLayer, Nil) => { layer = nextLayer(s#layer) | s }
+        case (Command.ToggleSpeed, Nil) => { isFast = not s#isFast | s }
+        case _ => s
     }
 
-    def recOr(res: Res.Res, w: World): Session =
-        sessionOf(w) |> Option.getWithDefault({ yaw = Stage.titleYaw(w#t) | standing(res, spawnOf(res), 0.12 * w#t + 2.2) })
+    pub def layers(): List[Layer] =
+        Layer.Bare :: Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
 
-    pub def povOf(res: Res.Res, w: World): Pov =
-        let s = recOr(res, w);
-        { visibility = s#visibility, feet = s#motion#body#feet, heading = s#motion#heading, yaw = s#yaw, pitch = s#pitch, steps = s#motion#groundDistance / Res.walkOf(res)#stride, walking = s#motion#moving }
+    def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)
 
-    pub def feetOf(w: World): Option[Vec3.Vec3] = sessionOf(w) |> Option.map(s -> s#motion#body#feet)
+    // ---- マウス ----
 
-    pub def isOnFloor(w: World): Bool =
-        sessionOf(w) |> Option.map(s -> CharacterBody3d.isOnFloor(s#motion#body)) |> Option.getWithDefault(false)
+    def pointed(cam: Camera3d.Camera3d, cursor: Vec2.Vec2, v: Village): Option[(Int32, Vec2.Vec2)] =
+        List.zip(List.range(0, List.length(v#ponds)), plots(v))
+            |> List.filterMap(x -> { let (i, plot) = x; Stage.pointAt(plot, cam, size(), cursor) |> Option.map(at -> (i, at)) })
+            |> List.find(x -> { let (_, at) = x; at#x > -1.0 and at#x < 24.0 and at#y > (if (List.length(v#ponds) == 1) -4.0 else 0.0 - 0.8) and at#y < 15.0 })
 
-    pub def yawOf(w: World): Float64 = sessionOf(w) |> Option.map(s -> s#yaw) |> Option.getWithDefault(0.0)
+    def cellUnder(s: Session): Option[(Int32, Int32)] = s#pointer |> Option.flatMap(x -> {
+        let (i, at) = x;
+        List.nth(i, s#village#ponds) |> Option.flatMap(p -> Walker.cellNear(at, p#chart)) |> Option.map(k -> (i, k))
+    })
 
-    pub def captureMouse(w: World): World = mapSession(s -> { captured = true | s }, w)
+    def trapUnder(s: Session): Option[(Int32, Int32)] = s#pointer |> Option.flatMap(x -> {
+        let (i, at) = x;
+        List.nth(i, s#village#ponds) |> Option.flatMap(p ->
+            List.map(k -> { let t = Site.tile(k, p#chart); let (dx, dy) = (Int32.toFloat64(t#x) - at#x, Int32.toFloat64(t#y) - at#y); (dx * dx + dy * dy, k) }, Set.toList(Map.keysOf(p#traps)))
+                |> List.minimum |> Option.filter(n -> fst(n) < 0.8) |> Option.map(n -> (i, snd(n))))
+    })
 
-    pub def releaseMouse(w: World): World = mapSession(s -> { captured = false | s }, w)
-
-    pub def isCaptured(w: World): Bool = sessionOf(w) |> Option.map(s -> s#captured) |> Option.getWithDefault(false)
-
-    pub def wantsMouseCapture(w: World): Bool = isCaptured(w) and w#quit == Quit.Playing
-
-    def walked(res: Res.Res, input: Input, dt: Float64, s: Session): Session =
-        let wk = Res.walkOf(res);
-        let yaw = s#yaw + input#turn * wk#turnDegPerSec * rad() * dt + input#look#x * wk#mouseDegPerPx * rad();
-        let pitch = Num.clamp(wk#pitchMinDeg * rad(), wk#pitchMaxDeg * rad(), s#pitch + input#look#y * wk#mouseDegPerPx * rad());
-        let axes = { forward = input#forward, strafe = input#strafe, jump = input#jump, yaw = yaw };
-        let cfg = { body = CharacterBody3d.settings(wk#radius, wk#height), speed = wk#speed, turnRate = wk#turnRate | ThirdPerson.settings() };
-        let motion = ThirdPerson.step(res#level#world, cfg, axes, dt, s#motion);
-        let feet = motion#body#feet;
-        let target = Vec3.v3(feet#x, feet#y + wk#targetHeight, feet#z);
-        let visibility = Occlusion.step(res#level#objects, res#level#walls, target, yaw, pitch, wk#distance, dt, s#visibility);
-        { visibility = visibility, motion = motion, yaw = yaw, pitch = pitch | s }
-
-    /// 入力と経過時間から次の状態を作る（純粋）。
-    pub def step(res: Res.Res, input: Input, dt: Float64, w: World): World =
-        let advanced = { t = w#t + dt | w };
-        if (w#quit != Quit.Playing) advanced
-        else mapSession(s -> walked(res, input, dt, s), advanced)
-
-    pub def askQuit(w: World): World =
-        if (w#quit == Quit.Playing) { quit = Quit.Asking | w } else w
-
-    pub def answerQuit(yes: Bool, w: World): World =
-        if (w#quit != Quit.Asking) w
-        else if (yes) { quit = Quit.Confirmed | w }
-        else { quit = Quit.Playing | w }
-
-    /// 画面の UI（MenuView）で押した物を受ける。
-    pub def press(res: Res.Res, p: Press, w: World): World = match p {
-        case Press.Start   => captureMouse(begin(res, w))
-        case Press.QuitYes => answerQuit(true, w)
-        case Press.QuitNo  => answerQuit(false, w)
+    def handle(input: Input, s: Session): Session = match s#grip {
+        case Grip.Free =>
+            if (not input#isPressed or input#isOverUi or Water.isDrained(s#village#regime)) s
+            else match trapUnder(s) {
+                case Some((i, k)) => { grip = Grip.Trap(i, k) | s }
+                case None => match cellUnder(s) {
+                    case Some((i, k)) if Option.exists(p -> List.memberOf(k, p#fence), List.nth(i, s#village#ponds)) => { grip = Grip.Fence(i) | s }
+                    case _ => s
+                }
+            }
+        case Grip.Trap(i, k) =>
+            if (input#isDown) s
+            else {
+                let v = match cellUnder(s) {
+                    case Some((j, dest)) => if (j == i and dest != k) Village.moveTrap(i, k, dest, s#village) else Village.haul(i, k, s#village)
+                    case None => s#village
+                };
+                popped(i, s#village, { village = v, grip = Grip.Free | s })
+            }
+        case Grip.Fence(i) =>
+            if (input#isDown) s
+            else { village = Option.flatMap(plot -> Some(Village.moveFence(i, plot, s#village)), fenceDest(i, s)) |> Option.getWithDefault(s#village), grip = Grip.Free | s }
     }
 
+    /// 囲いを離すと置かれる浅場。
+    pub def fenceDest(i: Int32, s: Session): Option[List[Int32]] = match (s#pointer, List.nth(i, s#village#ponds)) {
+        case (Some((j, at)), Some(p)) if i == j => Work.plotNear(at#x, at#y, p)
+        case _ => None
+    }
+
+    // ---- 歩く・日が進む ----
+
+    /// キーが先。キーを押していなければ、押したままのマウスの方へ歩く。
+    def wayOf(input: Input, s: Session): Vec2.Vec2 =
+        if (input#way#x != 0.0 or input#way#y != 0.0) input#way
+        else match (s#pointer, s#village#walker) {
+            case (Some((_, at)), Some(me)) if input#isDown and not input#isOverUi =>
+                let (dx, dy) = (at#x - me#at#x, at#y - me#at#y);
+                if (dx * dx + dy * dy < 0.2) Vec2.zero() else { x = dx, y = dy }
+            case _ => Vec2.zero()
+        }
+
+    def walk(way: Vec2.Vec2, days: Float64, s: Session): Session =
+        let (v, got) = Village.walk(way, days, s#village);
+        match got {
+            case Some((k, n)) if n >= 1.0 => { village = v, pops = { pond = 0, cell = k, n = Num.roundInt(n), age = 0.0 } :: s#pops | s }
+            case _ => { village = v | s }
+        }
+
+    /// 池 i で、前より捕れた分の数を、その場所に浮かべる。
+    def popped(i: Int32, before: Village, s: Session): Session = match (List.nth(i, before#ponds), List.nth(i, s#village#ponds)) {
+        case (Some(p), Some(q)) =>
+            let gains = Map.toList(q#places) |> List.map(x -> (snd(x) - Map.getWithDefault(fst(x), 0.0, p#places), fst(x)))
+                |> List.filter(x -> fst(x) >= 1.0) |> List.sort |> List.reverse |> List.take(8);
+            { pops = List.map(x -> { pond = i, cell = snd(x), n = Num.roundInt(fst(x)), age = 0.0 }, gains) ::: s#pops | s }
+        case _ => s
+    }
+
+    def advance(days: Float64, s: Session): Session =
+        let v = { clock = s#village#clock + days | s#village };
+        if (v#clock < 1.0) { village = v | s }
+        else {
+            let (next, told, report) = Village.step({ clock = v#clock - 1.0 | v });
+            let popular = List.foldLeft((acc, i) -> popped(i, v, acc), { village = next | s }, List.range(0, List.length(next#ponds)));
+            absorb(told, report, popular)
+        }
+
+    /// 起きた出来事を、知らせ・記録・窓に振り分ける。
+    pub def absorb(told: List[Told], report: Option[Report], s: Session): Session =
+        let (endings, news) = List.partition(t -> Story.isEnding(t#story), told);
+        let noted = { events = List.map(t -> (s#village#day, t), told) ::: s#events, count = s#count + List.length(told),
+                      notices = List.take(3, List.mapWithIndex((i, t) -> { told = t, left = 8.0, id = s#count + i }, news) ::: s#notices) | s };
+        let windows = List.map(t -> Panel.Told(t#site, t#story), endings)
+            ::: (if (Option.nonEmpty(report)) Panel.Season :: Nil else Nil)
+            ::: (if (s#village#isWinterPlan and not List.memberOf(Panel.Winter, s#panels)) Panel.Winter :: Nil else Nil);
+        { panels = s#panels ::: windows, report = if (Option.nonEmpty(report)) report else s#report | noted }
+
+    // ---- 窓とボタン ----
+
+    /// 手入れを終えて次の池へ移れるか。目標に届くか、最後の季節のレポートが出たら移れる。
+    pub def nextSite(s: Session): Option[Site] =
+        if (s#village#isDone or Option.exists(r -> r#isFinal, s#report) or Cal.yearOf(s#village#day) > Village.years(s#village#site)) Village.nextStage(s#village#site) else None
+
+    pub def press(p: Press, w: World): World = match p {
+        case Press.Pick(site) => { screen = Screen.Title(preview(site)) | w }
+        case Press.Depart => let site = (villageOf(w))#site; depart(site, Skill.starting(site), Skill.costOf(Skill.starting(site)), w)
+        case Press.GoNext(site) => match sessionOf(w) {
+            case None => w
+            case Some(s) => let (known, points) = Village.kit(s#village); depart(site, known, points, w)
+        }
+        case Press.BackToTitle => { screen = Screen.Title(preview((villageOf(w))#site)) | w }
+        case Press.AskQuit => askQuit(w)
+        case Press.QuitYes => if (w#quit == Quit.Asking) { quit = Quit.Confirmed | w } else w
+        case Press.QuitNo => if (w#quit == Quit.Asking) { quit = Quit.Playing | w } else w
+        case _ => match w#screen {
+            case Screen.Play(s) => { screen = Screen.Play(tap(p, s)) | w }
+            case _ => w
+        }
+    }
+
+    def tap(p: Press, s: Session): Session = match p {
+        case Press.Open(panel) => { panels = panel :: closeMenu(s#panels) | s }
+        case Press.Close => close(s)
+        case Press.Choose(k) => { chosen = k | s }
+        case Press.Learn(k) => let (v, told) = Village.tryLearn(k, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, { village = v | s })
+        case Press.Decide(plan) => let (v, told) = Village.decideWinter(plan, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, close({ village = v | s }))
+        case Press.Show(l) => { layer = l | s }
+        case Press.Allot(n) => { village = Village.allot(n, s#village) | s }
+        case Press.Topic(i) => { topic = i | s }
+        case Press.Speed => { isFast = not s#isFast | s }
+        case _ => s
+    }
+
+    def closeMenu(ps: List[Panel]): List[Panel] = match ps {
+        case Panel.Menu(_) :: rest => rest
+        case _ => ps
+    }
+
+    // WhyNot: 冬の話し合いを Esc で消さない。閉じただけなら「水を下げない」と決めたことにして、次の冬まで聞かない。
+    def close(s: Session): Session = match s#panels {
+        case Panel.Winter :: rest => { panels = rest, village = { isWinterPlan = false | s#village } | s }
+        case _ :: rest => { panels = rest | s }
+        case Nil => s
+    }
+
+    pub def askQuit(w: World): World = if (w#quit == Quit.Playing) { quit = Quit.Asking | w } else w
     pub def isAskingQuit(w: World): Bool = w#quit == Quit.Asking
-
     pub def isQuitting(w: World): Bool = w#quit == Quit.Confirmed
+
+    pub def mapSession(f: Session -> Session, w: World): World = match w#screen {
+        case Screen.Play(s) => { screen = Screen.Play(f(s)) | w }
+        case _ => w
+    }
 }

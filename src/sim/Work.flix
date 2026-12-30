@@ -113,7 +113,7 @@ mod Work {
 
     def isAlone(k: Int32, traps: Map[Int32, Trap], p: Pond): Bool = not List.exists(n -> Map.memberOf(n, traps), Site.tile(k, p#chart)#near)
 
-    def sitingAt(k: Int32, d: Day): Float64 = match Field.footingAt(k, d) {
+    pub def sitingAt(k: Int32, d: Day): Float64 = match Field.footingAt(k, d) {
         case Footing.Exposed => 0.0
         case Footing.Submerged(depth) => Trap.siting(Vector.get(k, d#tiles)#shore, depth)
     }
@@ -229,15 +229,19 @@ mod Work {
         if (not Pond.knows(Skill.NetSquad, e)) p
         else {
             let d = Pond.dayOf(e, p);
-            let spots = List.filter(k -> match Field.footingAt(k, d) {
-                case Footing.Submerged(depth) => depth < 0.4
-                case Footing.Exposed => false
-            }, Pond.cells(p));
-            match List.nth(Int32.modulo(e#day * 11, Int32.max(1, List.length(spots))), spots) {
+            match clubSpot(d, e) {
                 case None => p
                 case Some(k) => search(Means.ByClub, handTool(e), k, d, e, p)
             }
         }
+
+    /// 網を持った仲間が、その日に探る浅場。
+    pub def clubSpot(d: Day, e: Env): Option[Int32] =
+        let spots = List.filter(k -> match Field.footingAt(k, d) {
+            case Footing.Submerged(depth) => depth < 0.4
+            case Footing.Exposed => false
+        }, Site.cells(d#chart));
+        List.nth(Int32.modulo(e#day * 11, Int32.max(1, List.length(spots))), spots)
 
     /// 人工水草を沈めておく、岸ぎわのマス。
     pub def bundleSpots(e: Env, p: Pond): List[Int32] =
@@ -278,10 +282,13 @@ mod Work {
         if (not Pond.knows(Skill.BurrowSquad, e)) p
         else {
             let d = Pond.dayOf(e, p);
-            List.filter(k -> isDiggable(k, d) and burrowedAt(k, d, p) >= 0.05, Pond.cells(p))
-                |> List.map(k -> (burrowedAt(k, d, p) * ease(k, p), k)) |> List.maximum
-                |> Option.map(best -> search(Means.ByDigging, Tool.Spade, snd(best), d, e, p)) |> Option.getWithDefault(p)
+            digSpot(d, p) |> Option.map(k -> search(Means.ByDigging, Tool.Spade, k, d, e, p)) |> Option.getWithDefault(p)
         }
+
+    /// 掘れば、いちばん多く出てきそうなマス。
+    pub def digSpot(d: Day, p: Pond): Option[Int32] =
+        List.filter(k -> isDiggable(k, d) and burrowedAt(k, d, p) >= 0.05, Pond.cells(p))
+            |> List.map(k -> (burrowedAt(k, d, p) * ease(k, p), k)) |> List.maximum |> Option.map(snd)
 
     pub def isClassDay(e: Env): Bool =
         Pond.knows(Skill.SundayClass, e) and Cal.isWeekStart(e#day) and Cal.within(151, 272, Cal.doyOf(e#day)) and not Water.isDrained(e#regime)

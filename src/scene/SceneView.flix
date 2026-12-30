@@ -1,0 +1,296 @@
+// WhyNot: World を読まない。View が写した In だけを受ける。
+/// 池の様子から、1 コマぶんの 3D の場面を組む。
+mod SceneView {
+    use Folk.Role
+    use Pond.{Env, Pond}
+    use Shapes.scatter
+    use Site.{Footing, Shore, Site}
+    use Skill.Skill
+    use Stage.Plot
+    use fge::{Color, Mat4, Mesh3d, MultiMesh3d, Num, Scene3d, Vec2, Vec3}
+
+    /// 持ち上げている罠（池・元のマス・いまの盤の点）と、置こうとしている囲いのマス。
+    pub type alias Lifted = { trap = Option[(Int32, Int32, Vec2.Vec2)], plot = Option[(Int32, List[Int32])] }
+
+    pub type alias In = {
+        t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, tint = Option[(Int32, Int32) -> Option[Color]],
+        eye = Stage.Eye, look = LookDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
+    }
+
+    type alias Mesh = Mesh3d.Mesh3d
+    type alias Many = MultiMesh3d.MultiMesh3d
+
+    pub def sceneOf(v: In): Scene3d.Scene3dCmd =
+        let l = v#look;
+        let doy = Cal.doyOf(v#village#day);
+        let sky = seasonSky(doy, l);
+        let ponds = List.mapWithIndex((i, p) -> { i = i, p = p, plot = Stage.plotOf(Pond.site(p)), e = Village.envOf(i, v#village) }, v#village#ponds);
+        let ground = match v#land {
+            case None => Nil
+            case Some(land) =>
+                Scene3d.withTint(turfTint(doy), Scene3d.meshInstance(land#turf, Mat4.identity())) :: Scene3d.meshInstance(land#bed, Mat4.identity())
+                    :: Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.identity())) :: Nil
+        };
+        let plants = match v#land {
+            case None => Nil
+            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(m -> MultiMesh3d.withColors(i -> leafTint(doy, i), m), land#leaves) ::: land#fixed
+        };
+        { instances = ground ::: List.map(p -> waterOf(v, p), ponds), directionalLight = Some(sunOf(l)),
+          multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p), ponds)),
+          sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple,
+          environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
+          | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
+
+    // WhyNot: 太陽の向きと取り違えない。travel は光の進む向き（太陽の向きの逆）。
+    def sunDirection(l: LookDoc.Rec): Vec3.Vec3 =
+        let el = l#sunElevation * Num.pi() / 180.0;
+        let az = l#sunAzimuth * Num.pi() / 180.0;
+        Vec3.v3(0.0 - Num.cos(el) * Num.sin(az), 0.0 - Num.sin(el), Num.cos(el) * Num.cos(az))
+
+    def sunOf(l: LookDoc.Rec): Scene3d.DirectionalLight =
+        { intensity = l#sunIntensity, color = l#sunColor,
+          shadow = if (l#shadowMapSize <= 0) None
+                   else Some({ mapSize = l#shadowMapSize, strength = l#shadowStrength, pcfRadius = 2, distance = l#shadowDistance, bias = 0.03, normalBias = 1.2 | Scene3d.directionalShadow() })
+          | Scene3d.directionalLight(sunDirection(l)) }
+
+    // ---- 季節の色 ----
+
+    /// 1 年の 4 つの時期の色を、なめらかにつなぐ。日は 4 月下旬・7 月・11 月上旬・1 月下旬。
+    def seasonal(doy: Int32, spring: Color, summer: Color, autumn: Color, winter: Color): Color =
+        let keys = (25, winter) :: (110, spring) :: (195, summer) :: (265, summer) :: (312, autumn) :: (350, winter) :: (390, winter) :: Nil;
+        let d = if (doy < 25) doy + 365 else doy;
+        List.zip(keys, List.drop(1, keys)) |> List.find(x -> d <= fst(snd(x)))
+            |> Option.map(x -> { let ((a, ca), (b, cb)) = x; Color.mix(ca, cb, Num.clamp01(Int32.toFloat64(d - a) / Int32.toFloat64(b - a))) })
+            |> Option.getWithDefault(winter)
+
+    def turfTint(doy: Int32): Color = seasonal(doy, Color.rgb(1.0, 1.0, 0.92), Color.rgb(0.82, 0.96, 0.78), Color.rgb(1.22, 0.98, 0.66), Color.rgb(1.28, 1.08, 0.94))
+
+    def paddyTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.50, 0.78, 0.98), Color.rgb(0.52, 0.80, 0.50), Color.rgb(0.98, 0.78, 0.44), Color.rgb(0.80, 0.64, 0.50))
+
+    /// 田植えの若い緑から、秋の黄金色、冬の刈り株へ。
+    def riceTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.82, 1.08, 0.62), Color.rgb(0.62, 0.95, 0.48), Color.rgb(1.45, 1.05, 0.42), Color.rgb(0.95, 0.76, 0.62))
+
+    def leafTint(doy: Int32, i: Int32): Color =
+        let warm = scatter(i, 21);
+        let autumn = if (warm < 0.45) Color.rgb(2.0, 0.92, 0.42) else if (warm < 0.75) Color.rgb(2.05, 1.32, 0.5) else Color.rgb(1.15, 1.0, 0.8);
+        Shapes.shadeAny(0.92 + 0.16 * scatter(i, 5), seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), autumn, Color.rgb(1.35, 1.0, 1.05)))
+
+    def seasonSky(doy: Int32, l: LookDoc.Rec): Color = Color.mix(l#skyHorizon, seasonal(doy, Color.rgb(0.98, 0.92, 0.90), Color.rgb(0.80, 0.92, 1.0), Color.rgb(1.0, 0.90, 0.76), Color.rgb(0.88, 0.92, 0.98)), 0.6)
+
+    // ---- 池 ----
+
+    type alias Place = { i = Int32, p = Pond, plot = Plot, e = Env }
+
+    def waterY(o: Place): Float64 = Stage.waterHeight(Pond.drawdown(o#e, o#p))
+
+    def waterOf(v: In, o: Place): Scene3d.Instance3d =
+        let sheet = Map.get(Pond.site(o#p), v#waters#sheets) |> Option.getWithDefault(v#figures#pad);
+        Scene3d.meshInstance(sheet, Mat4.translate(Vec3.v3(0.0, o#plot#lift + waterY(o), 0.0)))
+            |> Scene3d.withMaterial(Waters.materialAt(o#p#turbidity, v#waters)) |> Scene3d.withInstanceCastShadows(false)
+
+    def many(mesh: Mesh, at: List[Mat4.Mat4]): Many =
+        let rows = List.toVector(at);
+        MultiMesh3d.build(mesh, Vector.length(rows), i -> Vector.get(i, rows))
+
+    def put(o: Place, at: Vec2.Vec2, y: Float64, yaw: Float64, k: Float64): Mat4.Mat4 =
+        Mat4.trs(Stage.toWorld(o#plot, at, y), Vec3.v3(0.0, yaw, 0.0), Vec3.v3(k, k, k))
+
+    /// 盤の向きを、場面の向き（ラジアン）に直す。
+    def yawOf(h: Vec2.Vec2): Float64 = Num.atan2(h#x, 0.0 - h#y)
+
+    def cellAt(k: Int32, p: Pond): Vec2.Vec2 = let t = Site.tile(k, p#chart); { x = Int32.toFloat64(t#x), y = Int32.toFloat64(t#y) }
+
+    /// その点の池底（水より深ければ、水面のすぐ下）。
+    def floorAt(o: Place, at: Vec2.Vec2, dip: Float64): Float64 = Float64.max(Stage.groundAt(Pond.site(o#p), at), waterY(o) - dip)
+
+    def pondOf(v: In, o: Place): List[Many] =
+        let d = Pond.dayOf(o#e, o#p);
+        crayfish(v, o, d) ::: weeds(v, o, d) ::: traps(v, o) ::: people(v, o) ::: tools(v, o, d) ::: natives(v, o, d) ::: overlay(v, o)
+
+    // WhyNot: 計算の 1 匹を 1 匹のまま描かない。池じゅうが赤くなって、多い所と少ない所の差が見えない。
+    /// 1 マスに見せる数。
+    def shown(n: Float64, most: Int32, seed: Float64): Int32 =
+        Int32.min(most, Num.floorInt(Num.sqrt(n) * 0.5 + 0.8 * seed))
+
+    def crayfish(v: In, o: Place, d: Field.Day): List[Many] =
+        let swarm = (most, countOf, k) -> {
+            let warm = Crayfish.activity(Vector.get(k, d#warmth));
+            let n = if (warm < 0.08) 0 else shown(countOf(Vector.get(k, o#p#patches)#cray) * warm, most, scatter(k, 31));
+            List.map(i -> {
+                let (a, b, c) = (scatter(k, i * 7 + most), scatter(k, i * 7 + most + 1), scatter(k, i * 7 + most + 2));
+                let turn = v#t * (0.12 + 0.25 * a) * warm * (if (b < 0.5) 1.0 else -1.0) + Num.tau() * c;
+                let r = 0.12 + 0.3 * b;
+                let base = cellAt(k, o#p);
+                let at = { x = base#x + 0.55 * (a - 0.5) + r * Num.sin(turn), y = base#y + 0.55 * (c - 0.5) - r * Num.cos(turn) };
+                (at, turn + (if (b < 0.5) Num.pi() / 2.0 else 0.0 - Num.pi() / 2.0), a)
+            }, List.range(0, n))
+        };
+        let adults = List.flatMap(swarm(2, Census.active), Pond.cells(o#p));
+        let small = List.flatMap(swarm(2, c -> 0.35 * Census.immature(c)), Pond.cells(o#p));
+        many(v#figures#adult, List.map(x -> { let (at, yaw, k) = x; put(o, at, floorAt(o, at, 0.22), yaw, 0.52 + 0.2 * k) }, adults))
+            :: many(v#figures#young, List.map(x -> { let (at, yaw, k) = x; put(o, at, floorAt(o, at, 0.12), yaw, 0.3 + 0.14 * k) }, small)) :: Nil
+
+    def weeds(v: In, o: Place, d: Field.Day): List[Many] =
+        let spots = List.flatMap(k -> {
+            let plant = Vector.get(k, o#p#patches)#plant;
+            let n = if (plant < 0.04) 0 else 1 + Num.floorInt(plant * 3.6);
+            List.map(i -> {
+                let base = cellAt(k, o#p);
+                ({ x = base#x + 0.9 * (scatter(k, i + 50) - 0.5), y = base#y + 0.9 * (scatter(k, i + 60) - 0.5) }, plant, k, i)
+            }, List.range(0, n))
+        }, Pond.cells(o#p));
+        let stems = List.map(x -> { let (at, plant, k, i) = x; put(o, at, floorAt(o, at, 0.75), Num.tau() * scatter(i, k), 0.55 + 0.75 * plant) }, spots);
+        let isWarm = Cal.waterTemperature(o#e#day) > 14.0;
+        let floating = List.filter(x -> { let (_, plant, k, i) = x; isWarm and i == 0 and plant > 0.3 and Field.isWet(k, d) and scatter(k, 77) < plant }, spots);
+        many(v#figures#weed, stems) :: many(v#figures#pad, List.map(x -> { let (at, plant, k, _) = x; put(o, at, waterY(o) + 0.03, Num.tau() * scatter(k, 9), 0.6 + 0.6 * plant) }, floating)) :: Nil
+
+    // ---- 罠と道具 ----
+
+    def traps(v: In, o: Place): List[Many] =
+        if (Water.isDrained(o#e#regime)) Nil
+        else {
+            let at = Map.toList(o#p#traps) |> List.map(x -> match v#lifted#trap {
+                case Some((i, k, hand)) if i == o#i and k == fst(x) => (hand, 0.55, k)
+                case _ => (cellAt(fst(x), o#p), 0.0, fst(x))
+            });
+            many(v#figures#cage, List.map(x -> { let (p, up, k) = x; put(o, p, (if (up > 0.0) waterY(o) + up else floorAt(o, p, 0.42)), Num.tau() * scatter(k, 3), 1.0) }, at))
+                :: many(v#figures#float, List.map(x -> { let (p, up, k) = x; put(o, { x = p#x + 0.3, y = p#y + 0.2 }, waterY(o) + up + 0.03 * Num.sin(v#t * 1.6 + Int32.toFloat64(k)), 0.0, 1.0) }, at)) :: Nil
+        }
+
+    /// 囲い（4×3 マス）のまわりの杭と網。
+    def fenceOf(v: In, o: Place, plot: List[Int32], up: Float64): List[Many] = match List.head(plot) {
+        case None => Nil
+        case Some(k) =>
+            let c = cellAt(k, o#p);
+            let (w, h) = (Int32.toFloat64(Site.plotWidth()), Int32.toFloat64(Site.plotHeight()));
+            let along = List.map(i -> (c#x + Int32.toFloat64(i), c#y - 0.5, 0.0), List.range(0, Site.plotWidth()))
+                ::: List.map(i -> (c#x + Int32.toFloat64(i), c#y + h - 0.5, 0.0), List.range(0, Site.plotWidth()))
+                ::: List.map(i -> (c#x - 0.5, c#y + Int32.toFloat64(i), Num.pi() / 2.0), List.range(0, Site.plotHeight()))
+                ::: List.map(i -> (c#x + w - 0.5, c#y + Int32.toFloat64(i), Num.pi() / 2.0), List.range(0, Site.plotHeight()));
+            let base = Float64.max(waterY(o), Stage.waterHeight(0.35)) + up;
+            let posts = List.map(x -> { let (px, py, yaw) = x; if (yaw == 0.0) ({ x = px - 0.5, y = py }: Vec2.Vec2) else { x = px, y = py + 0.5 } }, along)
+                ::: ({ x = c#x + w - 0.5, y = c#y - 0.5 } :: { x = c#x + w - 0.5, y = c#y + h - 0.5 } :: Nil);
+            many(v#figures#stake, List.map(p -> put(o, p, base - 0.25, 0.0, 1.0), posts))
+                :: many(v#figures#mesh, List.map(x -> { let (px, py, yaw) = x; put(o, { x = px, y = py }, base - 0.2, yaw, 1.0) }, along)) :: Nil
+    }
+
+    def tools(v: In, o: Place, d: Field.Day): List[Many] =
+        let has = s -> Pond.knows(s, o#e);
+        let fence = fenceOf(v, o, o#p#fence, 0.0) ::: (match v#lifted#plot {
+            case Some((i, plot)) if i == o#i => fenceOf(v, o, plot, 0.5)
+            case _ => Nil
+        });
+        let bundles = if (Water.isDrained(o#e#regime)) Nil else List.map(k -> { let at = cellAt(k, o#p); put(o, { x = at#x - 0.2, y = at#y - 0.15 }, floorAt(o, at, 0.45), 0.0, 1.0) }, Work.bundleSpots(o#e, o#p));
+        let tubs = if (not has(Skill.RefugeTub)) Nil
+            else List.map(dx -> { let at = { x = 11.0 + dx, y = 14.6 }; put(o, at, Stage.groundAt(Pond.site(o#p), at), dx, 1.0) }, 0.0 :: 1.3 :: Nil);
+        // 巣穴の調査を習得すると、岸の巣穴が見える
+        let holes = if (not has(Skill.BurrowSurvey)) Nil
+            else List.flatMap(k -> {
+                let n = Work.burrowedAt(k, d, o#p);
+                if (Site.tile(k, o#p#chart)#shore == Shore.Offshore) Nil
+                else List.map(i -> { let c = cellAt(k, o#p); let at = { x = c#x + 0.7 * (scatter(k, i) - 0.5), y = c#y + 0.7 * (scatter(k, i + 9) - 0.5) }; put(o, at, Float64.max(Stage.groundAt(Pond.site(o#p), at), waterY(o) - 0.05), 0.0, 0.8) }, List.range(0, shown(n, 3, 0.0)))
+            }, Pond.cells(o#p));
+        // 水を下げている間だけ、池のまわりに波板を立てる
+        let isLow = match o#e#regime { case Water.Regime.Full => false case _ => true };
+        let boards = if (not has(Skill.SheetFence) or not isLow) Nil else rim(o);
+        let canal = if (Pond.site(o#p) == Site.Fringe) channel(v, o) else Nil;
+        fence ::: (many(v#figures#bundle, bundles) :: many(v#figures#tub, tubs) :: many(v#figures#hole, holes) :: many(v#figures#board, boards) :: canal)
+
+    def rim(o: Place): List[Mat4.Mat4] =
+        let edge = List.filter(k -> Site.tile(k, o#p#chart)#shore == Shore.Natural, Pond.cells(o#p));
+        List.flatMap(k -> {
+            let t = Site.tile(k, o#p#chart);
+            let c = cellAt(k, o#p);
+            let isLand = (dx, dy) -> Site.terrainOf(t#x + dx, t#y + dy, o#p#chart) == Site.Terrain.Land;
+            let side = (dx, dy, yaw) -> if (isLand(dx, dy)) {
+                let at = { x = c#x + 0.62 * Int32.toFloat64(dx), y = c#y + 0.62 * Int32.toFloat64(dy) };
+                put(o, at, Stage.groundAt(Pond.site(o#p), at), yaw, 1.0) :: Nil
+            } else Nil;
+            side(0, -1, 0.0) ::: side(-1, 0, Num.pi() / 2.0) ::: side(1, 0, Num.pi() / 2.0)
+        }, edge)
+
+    /// 水路を上るザリガニと、入り口の手前の網。
+    def channel(v: In, o: Place): List[Many] =
+        let climbing = match o#p#canal {
+            case None => Nil
+            case Some(way) => List.take(24, way#climbers) |> List.map(c -> {
+                let at = Land.ditchAt(Num.lerp(c#was, c#at, v#village#clock));
+                Mat4.trs(Vec3.v3(at#x + 0.5 * (scatter(c#id, 1) - 0.5), at#y + 0.5, at#z), Vec3.v3(0.0, 0.2 * Num.sin(v#t * 5.0 + Int32.toFloat64(c#id)), 0.0), Vec3.v3(0.5, 0.5, 0.5))
+            })
+        };
+        let gate = if (Pond.knows(Skill.CanalNet, o#e)) { let at = Land.ditchAt(Canal.netAt()); Mat4.trs(Vec3.v3(at#x, at#y + 0.4, at#z), Vec3.v3(0.0, 0.0, 0.0), Vec3.v3(1.2, 1.1, 1.0)) :: Nil } else Nil;
+        many(v#figures#adult, climbing) :: many(v#figures#mesh, gate) :: Nil
+
+    // ---- 人 ----
+
+    def people(v: In, o: Place): List[Many] =
+        let me = match v#village#walker {
+            case Some(w) if o#i == 0 => { role = Role.Me, id = 1, pond = 0, at = w#at, goal = w#at, heading = w#heading, isMoving = w#isMoving } :: Nil
+            case _ => Nil
+        };
+        let here = me ::: List.filter(f -> f#pond == o#i, v#folk);
+        let pose = (f: Folk.Person) -> {
+            let step = v#t * 9.0 + Int32.toFloat64(f#id);
+            let bob = if (f#isMoving) 0.06 * Float64.abs(Num.sin(step)) else 0.012 * Num.sin(v#t * 2.0 + Int32.toFloat64(f#id));
+            let size = if (f#role == Role.Child) 0.8 else 1.08;
+            Mat4.trs(Stage.toWorld(o#plot, f#at, floorAt(o, f#at, 0.42) + bob), Vec3.v3(0.0, yawOf(f#heading), if (f#isMoving) 0.07 * Num.sin(step) else 0.0), Vec3.v3(size, size, size))
+        };
+        let of = role -> List.filter(f -> f#role == role, here);
+        let bodies = List.map(role -> many(Map.getWithDefault(role, v#figures#adult, v#figures#people), List.map(pose, of(role))), Role.Me :: Role.Netter :: Role.Digger :: Role.Child :: Role.Elder :: Nil);
+        // 手に持つ物。動いていないときは、すくう・掘る動きをくり返す
+        let swing = (f: Folk.Person) -> match (f#role, v#village#walker) {
+            case (Role.Me, Some(w)) => if (w#sinceSwing < 0.5) Num.sin(w#sinceSwing / 0.5 * Num.pi()) else 0.0
+            case _ => if (f#isMoving) 0.0 else 0.5 + 0.5 * Num.sin(v#t * 3.5 + Int32.toFloat64(f#id))
+        };
+        let hand = (f: Folk.Person) -> {
+            let yaw = yawOf(f#heading);
+            let p = Stage.toWorld(o#plot, f#at, floorAt(o, f#at, 0.42) + 0.58);
+            let s = swing(f);
+            Mat4.trs(Vec3.v3(p#x + 0.18 * Num.cos(yaw) + 0.25 * Num.sin(yaw), p#y, p#z - 0.18 * Num.sin(yaw) + 0.25 * Num.cos(yaw)), Vec3.v3(-0.95 + 1.45 * s, yaw + 0.25 - 0.4 * s, 0.0), Vec3.v3(1.0, 1.0, 1.0))
+        };
+        let hasNet = f -> f#role == Role.Netter or f#role == Role.Child or (f#role == Role.Me and Pond.knows(Skill.DipNetting, o#e));
+        bodies ::: (many(v#figures#net, List.map(hand, List.filter(hasNet, here))) :: many(v#figures#spade, List.map(hand, of(Role.Digger))) :: Nil)
+
+    // ---- 在来の生きもの ----
+
+    def natives(v: In, o: Place, d: Field.Day): List[Many] =
+        let share = n -> Natives.countOf(n, o#p#natives) / Float64.max(1.0, Natives.target(Pond.room(o#p), n));
+        let warm = Cal.waterTemperature(o#e#day);
+        let deep = List.filter(k -> Site.tile(k, o#p#chart)#depth - d#drawdown > 0.25, Pond.cells(o#p)) |> List.toVector;
+        let swim = (n, salt, pace) -> if (Vector.isEmpty(deep)) Nil else List.map(i -> {
+            let c = cellAt(Vector.get(Num.floorInt(scatter(i / 4, salt) * Int32.toFloat64(Vector.length(deep) - 1)), deep), o#p);
+            let a = v#t * pace * (0.7 + 0.5 * scatter(i / 4, salt + 1)) + 0.5 * Int32.toFloat64(Int32.modulo(i, 4)) + Num.tau() * scatter(i / 4, salt + 2);
+            let r = 0.45 + 0.12 * Int32.toFloat64(Int32.modulo(i, 4));
+            ({ x = c#x + r * Num.sin(a), y = c#y - r * Num.cos(a) }, a + Num.pi() / 2.0)
+        }, List.range(0, n));
+        let quick = Num.clamp(0.1, 1.0, warm / 24.0);
+        let fish = swim(Num.floorInt(Float64.min(1.5, share(Natives.Native.Medaka)) * 28.0 * Num.sqrt(Pond.room(o#p))), 100, 0.7 * quick);
+        let carp = swim(o#p#carp * 2, 140, 0.3 * quick);
+        let doy = Cal.doyOf(o#e#day);
+        let flying = if (doy < 140 or doy > 290) 0 else Num.floorInt(Float64.min(1.5, share(Natives.Native.Dragonfly)) * 12.0 * Num.sqrt(Pond.room(o#p)));
+        let hover = List.map(i -> {
+            let c = cellAt(Num.floorInt(scatter(i, 160) * Int32.toFloat64(Site.size(o#p#chart) - 1)), o#p);
+            let a = v#t * (0.5 + 0.4 * scatter(i, 161)) + Num.tau() * scatter(i, 162);
+            put(o, { x = c#x + 1.5 * Num.sin(a), y = c#y + 0.9 * Num.sin(2.0 * a) }, 1.0 + 0.5 * scatter(i, 163) + 0.12 * Num.sin(3.0 * a), a, 1.0)
+        }, List.range(0, flying));
+        // サギは、水を下げた冬の浅瀬に来る
+        let shallows = List.filter(k -> match Field.footingAt(k, d) { case Footing.Submerged(depth) => depth < 0.3 case Footing.Exposed => false }, Pond.cells(o#p));
+        let birds = if (not Water.drawsEgrets(o#e#regime)) Nil
+            else List.filterMap(i -> List.nth(Int32.modulo((o#e#day / 5 + 1) * (i * 13 + 5), Int32.max(1, List.length(shallows))), shallows) |> Option.map(k -> { let at = cellAt(k, o#p); put(o, at, floorAt(o, at, 0.3), Num.tau() * scatter(k, i), 1.15) }), List.range(0, 4));
+        many(v#figures#fish, List.map(x -> { let (at, yaw) = x; put(o, at, floorAt(o, at, 0.08) + 0.02, yaw, 0.34) }, fish))
+            :: many(v#figures#carp, List.map(x -> { let (at, yaw) = x; put(o, at, floorAt(o, at, 0.1) + 0.02, yaw, 0.95) }, everyOther(carp)))
+            :: many(v#figures#dragonfly, hover) :: many(v#figures#egret, birds) :: Nil
+
+    def everyOther(xs: List[a]): List[a] = List.mapWithIndex((i, x) -> (i, x), xs) |> List.filter(p -> Int32.modulo(fst(p), 2) == 0) |> List.map(snd)
+
+    // ---- 重ねる情報 ----
+
+    def overlay(v: In, o: Place): List[Many] = match v#tint {
+        case None => Nil
+        case Some(colorOf) =>
+            let tiles = List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> (k, c)), Pond.cells(o#p)) |> List.toVector;
+            let y = Float64.max(waterY(o), -0.3) + 0.06;
+            MultiMesh3d.build(v#figures#tile, Vector.length(tiles), i -> { let at = cellAt(fst(Vector.get(i, tiles)), o#p); put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0) })
+                |> MultiMesh3d.withColors(i -> snd(Vector.get(i, tiles))) |> MultiMesh3d.withCastShadows(false) :: Nil
+    }
+}

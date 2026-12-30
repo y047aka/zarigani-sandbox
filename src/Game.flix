@@ -9,13 +9,12 @@ mod Game {
             view = Resources.view(View.frame),
             reloads = Nil
         })
-            |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, MenuView.inputOf(w))),
-                            update = (press, h) -> Resources.mapWorld((res, w) -> World.press(res, press, w), h) })
+            |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, w)),
+                            update = (press, h) -> Resources.mapWorld((_, w) -> World.press(press, w), h) })
             |> App.withUiTheme(_ -> theme)
             |> App.withPostStack(Resources.read((res, _) -> res#post))
             |> App.withDocTable(DocRow.toDocTable(Res.docRows()))
             |> App.withAudio(ws -> Sound.cueNames({ before = ws#before#world, after = ws#after#world }))
             |> App.withSustained(Resources.read((_, w) -> Sound.sustainOf(w)))
-            |> App.withMouseCapture(Resources.read((_, w) -> World.wantsMouseCapture(w)))
             |> DevHooks.attach
 }
