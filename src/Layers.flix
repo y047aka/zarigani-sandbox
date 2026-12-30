@@ -18,7 +18,7 @@ mod Layers {
         case Layer.Burrows => "巣穴"
     }
 
-    /// 調べる技がまだ無くて見られないとき、要るスキル。
+    /// 調査をまだ習得していなくて見られないとき、要るスキル。
     pub def needs(l: Layer): Option[Skill] = match l {
         case Layer.Adults => Some(Skill.SizeSurvey)
         case Layer.Burrows => Some(Skill.BurrowSurvey)

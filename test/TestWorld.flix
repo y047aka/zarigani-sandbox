@@ -66,7 +66,7 @@ mod TestWorld {
         Assert.assertFalse(World.isQuitting(World.press(Press.QuitNo, asked)));
         Assert.assertTrue(World.isQuitting(World.press(Press.QuitYes, asked)))
 
-    /// 次の池へは、身につけたスキルを持っていける。
+    /// 次の池へは、習得したスキルを持っていける。
     @Test
     def testSkillsAreCarriedOn(): Unit \ Assert =
         let w = World.mapSession(s -> { village = { known = Set#{Skill.DipNetting}, brought = 9 | s#village } | s }, playing(Site.Terrace));

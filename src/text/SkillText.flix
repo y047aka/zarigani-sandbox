@@ -5,6 +5,36 @@ mod SkillText {
 
     pub def name(s: Skill): String = GameCatalog.Entry.label(s)#name
 
+    /// せまい札に入れる名前。言葉の切れ目で 2 行に分ける。
+    pub def shortName(s: Skill): List[String] = match s {
+        case Skill.BurrowSquad => "巣穴掘りを" :: "任せる" :: Nil
+        case Skill.MoreCages => "罠を増やす" :: "I" :: Nil
+        case Skill.ManyCages => "罠を増やす" :: "II" :: Nil
+        case Skill.SundayClass => "日曜の" :: "親子教室" :: Nil
+        case Skill.DrainingTogether => "池干しと" :: "捕獲" :: Nil
+        case Skill.SizeSurvey => "大きさを" :: "測る調査" :: Nil
+        case Skill.TrapLog => "罠ごとの" :: "記録" :: Nil
+        case Skill.WinterLowering => "冬の" :: "水位下げ" :: Nil
+        case Skill.InflowSurvey => "入ってくる" :: "道の調査" :: Nil
+        case Skill.LandSurvey => "陸の移動の" :: "調査" :: Nil
+        case Skill.RefugeTub => "避難" :: "ビオトープ" :: Nil
+        case Skill.CarpRelease => "コイの放流" :: "I" :: Nil
+        case Skill.MoreCarp => "コイの放流" :: "II" :: Nil
+        case Skill.ManyCarp => "コイの放流" :: "III" :: Nil
+        case Skill.CrowdedCarp => "コイの放流" :: "IV" :: Nil
+        case _ => name(s) :: Nil
+    }
+
+    /// 習得のボタンの言葉と、済んだ後の言葉。carp は池にいるコイの数。
+    pub def deed(s: Skill): String = if (isBuilt(s)) "作る" else if (Skill.carpOf(s) > 0) "放す" else "習得"
+
+    pub def done(carp: Int32, s: Skill): String =
+        if (isBuilt(s)) "作りました"
+        else if (Skill.carpOf(s) == 0) "習得ずみ"
+        else if (carp > 0) "池のコイ ${carp}匹" else "いまはいません"
+
+    def isBuilt(s: Skill): Bool = s == Skill.WeedFence or s == Skill.RefugeTub
+
     pub def effect(s: Skill): String = match s {
         case Skill.DipNetting => "手づかみをやめて、たも網で探る。1回に3匹まで捕れ、稚ザリもすくえる。少し深い所にも入れる。"
         case Skill.SkilledNetting => "網さばきが上達し、1回に6匹まで捕れる。"
@@ -31,7 +61,7 @@ mod SkillText {
         case Skill.SheetFence => "水を下げるとき、池のまわりを波板で囲い、陸へ逃げるザリガニを内側で捕る。"
         case Skill.WeedFence => "浅場の1か所を細かい網で囲い、水草の苗を植える。食べられずに育ち、池じゅうへ広がるもとになる。つまむと運べる。"
         case Skill.RefugeTub => "池のそばに水草の容器を2つ置く。春から夏に、ヤゴとミズカマキリが少しずつ増える。"
-        case Skill.Carp1 => "コイを放す。大きさを問わずザリガニを食べる。ただし水生昆虫や貝も食べ、水をにごらせる。取りのぞけるのは池干しのときだけ。"
+        case Skill.CarpRelease => "コイを放す。大きさを問わずザリガニを食べる。ただし水生昆虫や貝も食べ、水をにごらせる。取りのぞけるのは池干しのときだけ。"
         case _ => "コイをさらに放す。食べる量がふえるぶん、水のにごりと、水草や虫への害も大きくなる。"
     }
 

@@ -30,9 +30,9 @@ mod Hud {
         let date = Ui.panel(Surface.Window, Ui.column(
             Ui.text(Role.Caption, "${StoryText.siteName(v#site)}　${Cal.yearOf(v#day)}年目") ::
             (Ui.row(Ui.text(Role.Heading, Cal.dayText(v#day)) :: Ui.text(Role.Body, "${Cal.seasonName(Cal.seasonOf(v#day))}　水温${Num.roundInt(Cal.waterTemperature(v#day))}℃") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) ::
-            (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の●まで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
+            (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の1ポイントまで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
             water) |> Ui.gap(Gap.Small));
-        let skill = Ui.button(if (points > 0) "スキル　●${points}" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
+        let skill = Ui.button(if (points > 0) "スキル　${points}ポイント" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
             |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Normal);
         Ui.column(
             (date |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
@@ -99,7 +99,7 @@ mod Hud {
                 (Ui.row(Ui.text(Role.Caption, low) :: (Ui.row(List.map(chip, List.range(0, 8))) |> Ui.gap(Gap.None)) :: Ui.text(Role.Caption, high) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) :: Nil
             };
         let need = match Layers.needs(s#layer) {
-            case Some(k) if not Layers.isOpen(s#layer, s#village) => Ui.text(Role.Caption, "「${SkillText.name(k)}」を身につけると見える") :: Nil
+            case Some(k) if not Layers.isOpen(s#layer, s#village) => Ui.text(Role.Caption, "「${SkillText.name(k)}」を習得すると見える") :: Nil
             case _ => legend
         };
         let name = if (s#layer == Layer.Bare) "池に情報を重ねる" else Layers.name(s#layer);

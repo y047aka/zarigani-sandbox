@@ -118,7 +118,8 @@ mod SceneView {
             let n = if (warm < 0.08) 0 else shown(countOf(Vector.get(k, o#p#patches)#cray) * warm, most, scatter(k, 31));
             List.map(i -> {
                 let (a, b, c) = (scatter(k, i * 7 + most), scatter(k, i * 7 + most + 1), scatter(k, i * 7 + most + 2));
-                let turn = v#t * (0.12 + 0.25 * a) * warm * (if (b < 0.5) 1.0 else -1.0) + Num.tau() * c;
+                // WhyNot: 速さに水温を掛けない。t が大きいほど、日が変わるたびに居場所が大きく飛ぶ。寒い間は、じっとさせる。
+                let turn = (if (warm > 0.3) v#t else 0.0) * (0.12 + 0.2 * a) * (if (b < 0.5) 1.0 else -1.0) + Num.tau() * c;
                 let r = 0.12 + 0.3 * b;
                 let base = cellAt(k, o#p);
                 let at = { x = base#x + 0.55 * (a - 0.5) + r * Num.sin(turn), y = base#y + 0.55 * (c - 0.5) - r * Num.cos(turn) };
@@ -153,7 +154,10 @@ mod SceneView {
                 case Some((i, k, hand)) if i == o#i and k == fst(x) => (hand, 0.55, k)
                 case _ => (cellAt(fst(x), o#p), 0.0, fst(x))
             });
-            many(v#figures#cage, List.map(x -> { let (p, up, k) = x; put(o, p, (if (up > 0.0) waterY(o) + up else floorAt(o, p, 0.42)), Num.tau() * scatter(k, 3), 1.0) }, at))
+            // 見回りの仲間がそばに立っている罠は、ゆっくり上げて下ろす
+            let lifts = List.filterMap(f -> if (f#role == Role.Elder and f#pond == o#i) Option.map(k -> (k, Folk.lift(f)), f#cell) else None, v#folk) |> List.toMap;
+            let raised = k -> Map.getWithDefault(k, 0.0, lifts);
+            many(v#figures#cage, List.map(x -> { let (p, up, k) = x; put(o, p, (if (up > 0.0) waterY(o) + up else floorAt(o, p, 0.42) + raised(k)), Num.tau() * scatter(k, 3), 1.0) }, at))
                 :: many(v#figures#float, List.map(x -> { let (p, up, k) = x; put(o, { x = p#x + 0.3, y = p#y + 0.2 }, waterY(o) + up + 0.03 * Num.sin(v#t * 1.6 + Int32.toFloat64(k)), 0.0, 1.0) }, at)) :: Nil
         }
 
@@ -215,7 +219,7 @@ mod SceneView {
             case None => Nil
             case Some(way) => List.take(24, way#climbers) |> List.map(c -> {
                 let at = Land.ditchAt(Num.lerp(c#was, c#at, v#village#clock));
-                Mat4.trs(Vec3.v3(at#x + 0.5 * (scatter(c#id, 1) - 0.5), at#y + 0.5, at#z), Vec3.v3(0.0, 0.2 * Num.sin(v#t * 5.0 + Int32.toFloat64(c#id)), 0.0), Vec3.v3(0.5, 0.5, 0.5))
+                Mat4.trs(Vec3.v3(at#x + 0.5 * (scatter(c#id, 1) - 0.5), at#y + 0.5, at#z), Vec3.v3(0.0, 0.3 * Num.sin(v#t * 2.2 + Int32.toFloat64(c#id)), 0.0), Vec3.v3(0.5, 0.5, 0.5))
             })
         };
         let gate = if (Pond.knows(Skill.CanalNet, o#e)) { let at = Land.ditchAt(Canal.netAt()); Mat4.trs(Vec3.v3(at#x, at#y + 0.4, at#z), Vec3.v3(0.0, 0.0, 0.0), Vec3.v3(1.2, 1.1, 1.0)) :: Nil } else Nil;
@@ -225,12 +229,12 @@ mod SceneView {
 
     def people(v: In, o: Place): List[Many] =
         let me = match v#village#walker {
-            case Some(w) if o#i == 0 => { role = Role.Me, id = 1, pond = 0, at = w#at, goal = w#at, heading = w#heading, isMoving = w#isMoving } :: Nil
+            case Some(w) if o#i == 0 => { role = Role.Me, id = 1, pond = 0, at = w#at, goal = w#at, heading = w#heading, isMoving = w#isMoving, cell = None, stay = 0.0 } :: Nil
             case _ => Nil
         };
         let here = me ::: List.filter(f -> f#pond == o#i, v#folk);
         let pose = (f: Folk.Person) -> {
-            let step = v#t * 9.0 + Int32.toFloat64(f#id);
+            let step = v#t * (if (f#role == Role.Me) 3.5 else 5.0) + Int32.toFloat64(f#id);
             let bob = if (f#isMoving) 0.06 * Float64.abs(Num.sin(step)) else 0.012 * Num.sin(v#t * 2.0 + Int32.toFloat64(f#id));
             let size = if (f#role == Role.Child) 0.8 else 1.08;
             Mat4.trs(Stage.toWorld(o#plot, f#at, floorAt(o, f#at, 0.42) + bob), Vec3.v3(0.0, yawOf(f#heading), if (f#isMoving) 0.07 * Num.sin(step) else 0.0), Vec3.v3(size, size, size))
@@ -240,7 +244,7 @@ mod SceneView {
         // 手に持つ物。動いていないときは、すくう・掘る動きをくり返す
         let swing = (f: Folk.Person) -> match (f#role, v#village#walker) {
             case (Role.Me, Some(w)) => if (w#sinceSwing < 0.5) Num.sin(w#sinceSwing / 0.5 * Num.pi()) else 0.0
-            case _ => if (f#isMoving) 0.0 else 0.5 + 0.5 * Num.sin(v#t * 3.5 + Int32.toFloat64(f#id))
+            case _ => if (f#isMoving) 0.0 else 0.5 + 0.5 * Num.sin(v#t * 2.2 + Int32.toFloat64(f#id))
         };
         let hand = (f: Folk.Person) -> {
             let yaw = yawOf(f#heading);
@@ -255,7 +259,6 @@ mod SceneView {
 
     def natives(v: In, o: Place, d: Field.Day): List[Many] =
         let share = n -> Natives.countOf(n, o#p#natives) / Float64.max(1.0, Natives.target(Pond.room(o#p), n));
-        let warm = Cal.waterTemperature(o#e#day);
         let deep = List.filter(k -> Site.tile(k, o#p#chart)#depth - d#drawdown > 0.25, Pond.cells(o#p)) |> List.toVector;
         let swim = (n, salt, pace) -> if (Vector.isEmpty(deep)) Nil else List.map(i -> {
             let c = cellAt(Vector.get(Num.floorInt(scatter(i / 4, salt) * Int32.toFloat64(Vector.length(deep) - 1)), deep), o#p);
@@ -263,9 +266,8 @@ mod SceneView {
             let r = 0.45 + 0.12 * Int32.toFloat64(Int32.modulo(i, 4));
             ({ x = c#x + r * Num.sin(a), y = c#y - r * Num.cos(a) }, a + Num.pi() / 2.0)
         }, List.range(0, n));
-        let quick = Num.clamp(0.1, 1.0, warm / 24.0);
-        let fish = swim(Num.floorInt(Float64.min(1.5, share(Natives.Native.Medaka)) * 28.0 * Num.sqrt(Pond.room(o#p))), 100, 0.7 * quick);
-        let carp = swim(o#p#carp * 2, 140, 0.3 * quick);
+        let fish = swim(Num.floorInt(Float64.min(1.5, share(Natives.Native.Medaka)) * 28.0 * Num.sqrt(Pond.room(o#p))), 100, 0.45);
+        let carp = swim(o#p#carp * 2, 140, 0.22);
         let doy = Cal.doyOf(o#e#day);
         let flying = if (doy < 140 or doy > 290) 0 else Num.floorInt(Float64.min(1.5, share(Natives.Native.Dragonfly)) * 12.0 * Num.sqrt(Pond.room(o#p)));
         let hover = List.map(i -> {
@@ -274,9 +276,9 @@ mod SceneView {
             put(o, { x = c#x + 1.5 * Num.sin(a), y = c#y + 0.9 * Num.sin(2.0 * a) }, 1.0 + 0.5 * scatter(i, 163) + 0.12 * Num.sin(3.0 * a), a, 1.0)
         }, List.range(0, flying));
         // サギは、水を下げた冬の浅瀬に来る
-        let shallows = List.filter(k -> match Field.footingAt(k, d) { case Footing.Submerged(depth) => depth < 0.3 case Footing.Exposed => false }, Pond.cells(o#p));
+        let shallows = List.filter(k -> match Field.footingAt(k, d) { case Footing.Submerged(depth) => depth < 0.3 case Footing.Exposed => false }, Pond.cells(o#p)) |> List.toVector;
         let birds = if (not Water.drawsEgrets(o#e#regime)) Nil
-            else List.filterMap(i -> List.nth(Int32.modulo((o#e#day / 5 + 1) * (i * 13 + 5), Int32.max(1, List.length(shallows))), shallows) |> Option.map(k -> { let at = cellAt(k, o#p); put(o, at, floorAt(o, at, 0.3), Num.tau() * scatter(k, i), 1.15) }), List.range(0, 4));
+            else List.filterMap(i -> Vector.nth(Int32.modulo((o#e#day / 12 + 1) * (i * 13 + 5), Int32.max(1, Vector.length(shallows))), shallows) |> Option.map(k -> { let at = cellAt(k, o#p); put(o, at, floorAt(o, at, 0.3), Num.tau() * scatter(k, i), 1.15) }), List.range(0, 4));
         many(v#figures#fish, List.map(x -> { let (at, yaw) = x; put(o, at, floorAt(o, at, 0.08) + 0.02, yaw, 0.34) }, fish))
             :: many(v#figures#carp, List.map(x -> { let (at, yaw) = x; put(o, at, floorAt(o, at, 0.1) + 0.02, yaw, 0.95) }, everyOther(carp)))
             :: many(v#figures#dragonfly, hover) :: many(v#figures#egret, birds) :: Nil
