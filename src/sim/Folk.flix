@@ -19,9 +19,9 @@ mod Folk {
     /// 1 秒に歩くマスの数。
     pub def pace(): Float64 = 0.6
     /// 1 か所ではたらく秒。
-    pub def stint(): Float64 = 6.3
+    def stint(): Float64 = 6.3
     /// 罠 1 個のそばに立ち止まる秒。
-    pub def haulTime(): Float64 = 3.6
+    def haulTime(): Float64 = 3.6
 
     def stayOf(r: Role): Float64 = if (r == Role.Elder) haulTime() else stint()
 

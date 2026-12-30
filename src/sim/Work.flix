@@ -237,7 +237,7 @@ mod Work {
         }
 
     /// 網を持った仲間が、その日に探る浅場。
-    pub def clubSpot(d: Day, e: Env): Option[Int32] =
+    def clubSpot(d: Day, e: Env): Option[Int32] =
         let spots = List.filter(k -> match Field.footingAt(k, d) {
             case Footing.Submerged(depth) => depth < 0.4
             case Footing.Exposed => false

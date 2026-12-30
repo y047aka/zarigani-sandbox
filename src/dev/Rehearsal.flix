@@ -19,4 +19,18 @@ mod Rehearsal {
             { panels = Nil | next }
         }, s0, List.range(0, days));
         { screen = World.Screen.Play({ folk = Folk.step(s#village, 0.0, Nil) | s }) | w }
+
+    /// 仲間の歩き方の記録。crews は居合わせた顔ぶれ、fastest は 1 秒あたりの速さの最大、states は役ごとの「歩いているか」。
+    pub type alias Shift = { crews = Set[List[Folk.Role]], fastest = Float64, states = Map[Folk.Role, Set[Bool]] }
+
+    /// 仲間に任せるスキルをどれも習得した谷あいの池で、同じ日のまま seconds 秒はたらかせて、0.1 秒ごとに見る。
+    pub def shift(seconds: Int32): Shift =
+        let dt = 0.1;
+        let known = Set#{Skill.Skill.DipNetting, Skill.Skill.NetSquad, Skill.Skill.BurrowDigging, Skill.Skill.BurrowSquad, Skill.Skill.CageTrapping, Skill.Skill.TrapSquad};
+        let v = Village.open(Site.Valley, Pond.untended(Site.chart(Site.Valley), 7) :: Nil, known, Skill.costOf(known));
+        let frames = List.scanLeft((folk, _) -> Folk.step(v, dt, folk), Folk.step(v, 0.0, Nil), List.range(0, seconds * 10));
+        let paces = List.zip(frames, List.drop(1, frames)) |> List.flatMap(x -> List.zipWith((a, b) -> Folk.far(Folk.between(a#at, b#at)) / dt, fst(x), snd(x)));
+        { crews = List.map(List.map(f -> f#role), frames) |> List.toSet,
+          fastest = List.foldLeft(Float64.max, 0.0, paces),
+          states = List.foldLeft((m, f) -> Map.insertWith(Set.union, f#role, Set#{f#isMoving}, m), Map.empty(), List.flatten(frames)) }
 }
