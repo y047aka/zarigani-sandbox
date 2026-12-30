@@ -51,6 +51,11 @@ World・Doc・入力の型を変更したら関連テストも更新し、`bin/f
 | `bgm_pond` | 春から秋の池 | 昼の仕事。104 BPM。はずむカリンバと、木を打つ軽い拍子 |
 | `bgm_winter` | 11 月の中ごろから 1 月の中ごろ | 水の引いた池。66 BPM。同じ動機を短調で、長い響きの鐘 |
 
+## ブラウザ版
+
+- `_JAVA_OPTIONS=-Xmx11g bin/fge export-web .`（出力は `build/web`）。Flix のコンパイラが、既定のメモリ（機械の 1/4）では 16GB の機械で足りなくなる。
+- ドット書体の字がつぶれるので、`web.compress.fontAtlasScale` は 1 のままにする。
+
 ## 動画を撮る
 
 - 撮りたい状況を flow の `start <名前> key=value`（登録は `App.withStarts`）か `start shot:<場面>` で組み、撮る区間を `mark in_<名前>` ～ `mark out_<名前>` で囲んで `bin/fge video e2e/<名前>.flow`（→ `debug/video/`）。表紙から `wait` で歩いて行かない。見本は `e2e/tape.flow`。

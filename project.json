@@ -31,6 +31,11 @@
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
   "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "skills", "report", "waters", "story", "winter_talk", "library", "quit"],
+  "// web": "ドット書体は 1 字 10 画素しか無いので、アトラスを縮めると字がつぶれる（fontAtlasScale は 1）。表紙で流れない曲は後から取る",
+  "web": {
+    "compress": {"fontAtlasScale": 1.0},
+    "deferred": ["atelier/bgm/bgm_pond.wav", "atelier/bgm/bgm_winter.wav"]
+  },
   "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
   "tasks": {
     "balance": {"entry": "Balance.write", "about": "自動で遊ぶ役を何年か働かせて、季節ごとの池のようすを書き出す（釣り合いの確かめ）"},
