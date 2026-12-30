@@ -1,0 +1,12 @@
+# 左下の歩くボタンを、指かマウスで押している間だけ歩く。離すと止まる。
+start pond site=terrace days=0
+hold 182,606 1.5
+expect x>12
+hold 46,606 2.5
+expect x<12
+hold 114,674 1
+wait 1
+hold 114,538 1
+hold 182,606 1.5
+expect caught>=1
+expect panel=no

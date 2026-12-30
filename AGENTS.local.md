@@ -1,0 +1,64 @@
+# このゲーム固有の設計原則
+
+## 変更時の確認
+
+World・Doc・入力の型を変更したら関連テストも更新し、`bin/fge check` を実行する。
+
+## 状態の置き場
+
+- 場面の値は場面の enum（`World.Screen` の case の payload）の中に・Doc と描く元は `Res` に。World の一番上の欄に足していかない。
+
+## Doc の欄（値は直書きせず Doc へ。1 つの Doc = src/doc/XxxDoc.flix）
+
+- 形は `GameDoc.flix` と同じ: `Rec = { 欄 = 型 }` を `enum Doc(Rec)` で包み、`spec()` で欄を宣言する（`file`・`defaults` も同じファイル）。
+- 欄 1 つ: `DocField.float("heroSpeed", r -> r#heroSpeed, (v, r) -> { heroSpeed = v | r }) |> DocField.range(0.0, 600.0) |> DocField.label("主人公の速さ") |> DocField.group("tuning")`。
+  種類は `float`・`int`・`text`・`textList`・`bool`・`hex`（Color）・`choice`。並べるのは `DocSpec.make("名前", List#{ 欄… })`。色は `DocSpec.colorOf(spec, rec, key): Option[Color]`。
+- Doc を足す手順: `bin/fge doc new <名前> 'key:型[=既定][[min,max]][@ラベル]'…`（src/doc/<Name>Doc.flix と src/Res.flix の 3 行を書く）→ `bin/fge task doc-schema`（JSON と schema）。choice・record は書かれた Doc に手で足す。
+
+## このゲームの画風
+
+- **初夏の里山の、昼の低ポリの箱庭。** 池を斜め上から見下ろす。形はコードの多角形（`Shapes`）で作り、角ごとに色を少しずつ変えて、ベタ 1 色の広い面を作らない。
+- **主役は水の色。** 泥の茶色（ザリガニだらけ）から、青緑に澄んで底と水草が見える水（回復）へ。`Waters` が 12 段で持つ。画面を見ただけで、池の良し悪しが分かること。
+- ザリガニの赤は、画面でここだけの色。UI の強い赤や、赤い花・屋根を足さない。
+- 季節は、田んぼ・木・光の色で見せる。太陽・空・霞・後処理は `assets/zarigani.look.json`。
+- UI は生成りの札に、こげ茶の字。書体は PixelMplus10（元の大きさが 10 なので、20・30・60 だけを使う）。**「〜」と「—」はこの書体に無い**ので、文言に使わない。
+
+## 池の計算（src/sim）
+
+- 1 秒 = 1 日。`Village.step` が 1 日を進め、絵や UI を知らない。同じ手順なら同じ結果になる（乱数は `Dice`）。
+- 数値を変えたら `bin/fge task balance` で、「何もしない・罠だけ・組み合わせ」の 3 通りの行く末を見る。ねらいは、
+  棚田 = 組み合わせて 3 年ほどで根絶、谷 = 罠だけでは星 1 つ、里 = 仲間の分け方で差が出ること。罠だけで勝てる値にしない。
+- 絵は `src/scene`（池・人・水・地形）、文は `src/text`、画面の部品は `src/ui`。`src/sim` からは呼ばない。
+
+## 画面の移り変わり
+
+- `World.Screen` は 表紙（`Title`）→ 早送りの 3 年（`Travel`）→ 池の仕事（`Play`）。窓は `Session.panels` に重ねる。窓が 1 つでも開いていれば、日は進まない。
+- 押せる物は `World.Press` に、キーは `Controls` と `assets/player.keys.json` に足す。
+- 冬の話し合い（`Panel.Winter`）は、答えるまで閉じない。
+
+## 絵を確かめる
+
+- `bin/fge render <場面名>` の PNG を見る。場面は `src/dev/Shots.flix`。画面の無い所では `xvfb-run -a` を付け、`LC_ALL=C.UTF-8` にする（日本語の名前のファイルを作るため）。
+- カタログ（`src/dev/catalog/`）は `bin/fge catalog build`。部品は `ScreenPart`、ルールは `RuleCatalog`、生きものと道具は `ThingCatalog`、スキルは `Skill` 自身が名前を持つ。
+
+## このゲームの BGM
+
+3 曲とも `art/sound.snd.star` に書いてある。主題の動機は「レ・ミ・ラ・ファ#」で、全部の曲がこの 4 音から始まる。
+
+| 曲 | 場面 | 気分・速さ・楽器 |
+|---|---|---|
+| `bgm_satoyama` | 表紙・池へ向かう道 | 朝の里山。80 BPM。間を置いて鳴るガラスの鐘と、遠いカリンバ |
+| `bgm_pond` | 春から秋の池 | 昼の仕事。104 BPM。はずむカリンバと、木を打つ軽い拍子 |
+| `bgm_winter` | 11 月の中ごろから 1 月の中ごろ | 水の引いた池。66 BPM。同じ動機を短調で、長い響きの鐘 |
+
+## ブラウザ版
+
+- `_JAVA_OPTIONS=-Xmx11g bin/fge export-web .`（出力は `build/web`）。Flix のコンパイラが、既定のメモリ（機械の 1/4）では 16GB の機械で足りなくなる。
+- 歩くボタンは `src/ui/WalkPad.flix` が描く。指の当たりは `project.json` の `web.virtualPad` で、同じ所・同じ大きさに重ねる（片方だけ動かさない）。指の確かめは、頁を `?fge=touch` で開く。
+- ドット書体の字がつぶれるので、`web.compress.fontAtlasScale` は 1 のままにする。
+
+## 動画を撮る
+
+- 撮りたい状況を flow の `start <名前> key=value`（登録は `App.withStarts`）か `start shot:<場面>` で組み、撮る区間を `mark in_<名前>` ～ `mark out_<名前>` で囲んで `bin/fge video e2e/<名前>.flow`（→ `debug/video/`）。表紙から `wait` で歩いて行かない。見本は `e2e/tape.flow`。
+- 始まりから先でどうしても待つ所だけ `until <問い> max <秒>`（問いが無ければ `src/dev/E2e.flix` に足す）。`in_<名前>@4` は時間の流れそのものを縮めて見せたい区間だけ。
+- 撮る前に `bin/fge flow check e2e/<名前>.flow`（JVM なし）、通る確認は `bin/fge flow run`。

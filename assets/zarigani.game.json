@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "note": "プレイヤーに見える短い文言（title = 表紙の題 / lead = 表紙の題の下の一言 / startLabel = 始めるボタン / walkHint = 操作の案内: 歩く / trapHint = 操作の案内: 罠 / menuHint = 操作の案内: メニュー / travelLabel = 池へ向かう場面の文言 / quitPrompt = 終了の確認の文言 / quitYes = 終了するボタン / quitNo = 遊びへ戻るボタン）。長い解説は src/text/ にある。保存するとその場で変わる。",
+  "title": "ため池よみがえり大作戦",
+  "lead": "ザリガニに占められた池へ、生きものを呼びもどす",
+  "startLabel": "この池へ行く",
+  "walkHint": "歩く",
+  "trapHint": "罠を引き上げる・運ぶ",
+  "menuHint": "メニュー",
+  "travelLabel": "3年ほうっておかれた池へ向かっています",
+  "quitPrompt": "ゲームを終わりますか？　記録は残りません。",
+  "quitYes": "終わる",
+  "quitNo": "つづける"
+}

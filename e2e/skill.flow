@@ -1,0 +1,11 @@
+# メニューの窓を開け閉めしながら、日が進むことを確かめる。
+start pond site=valley days=0
+expect day=0
+wait 3.2
+expect day>=3
+tap skills
+expect panel=yes
+tap cancel
+expect panel=no
+wait 3
+expect day>=6

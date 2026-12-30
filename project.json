@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "agentDocs": { "topics": ["all"] },
+  "plugins": [],
+  "title": "ため池よみがえり大作戦",
+  "designWidth": 1280,
+  "designHeight": 720,
+  "windowWidth": 1280,
+  "windowHeight": 720,
+  "windowScale": 1,
+  "clearColor": {"r": 0.70, "g": 0.80, "b": 0.95},
+  "maxDeltaTime": 0.05,
+  "textures": [],
+  "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
+  "glyphs": "auto",
+  "fonts": [
+    {"name": "default", "path": "assets/fonts/pixelmplus10/PixelMplus10-Regular.ttf", "fontSize": 10.0, "antialias": false, "license": "assets/fonts/pixelmplus10/LICENSE_E", "licenseSha256": "907e9f5ac24cba6ce2523cd2a66d6ba143e082c685344dfa8d30ef12f67410a0", "source": "bundled:templates/game-starter/assets/PixelMplus10-Regular.ttf", "sha256": "01b5e4aea5a3bbe80463c178e7868d5a34cd75e8ed7bc4d97097ebb1a71af7c7", "reason": "同梱で日本語がそろい、本文20・見出し30・題60の整数倍でくっきり出る"}
+  ],
+  "sounds": [
+    {"name": "se_catch", "path": "atelier/sfx/se_catch.wav", "looping": false},
+    {"name": "se_haul", "path": "atelier/sfx/se_haul.wav", "looping": false},
+    {"name": "se_put", "path": "atelier/sfx/se_put.wav", "looping": false},
+    {"name": "se_open", "path": "atelier/sfx/se_open.wav", "looping": false},
+    {"name": "se_notice", "path": "atelier/sfx/se_notice.wav", "looping": false},
+    {"name": "se_learn", "path": "atelier/sfx/se_learn.wav", "looping": false},
+    {"name": "se_season", "path": "atelier/sfx/se_season.wav", "looping": false},
+    {"name": "se_revive", "path": "atelier/sfx/se_revive.wav", "looping": false},
+    {"name": "bgm_satoyama", "path": "atelier/bgm/bgm_satoyama.wav", "looping": true},
+    {"name": "bgm_pond", "path": "atelier/bgm/bgm_pond.wav", "looping": true},
+    {"name": "bgm_winter", "path": "atelier/bgm/bgm_winter.wav", "looping": true}
+  ],
+  "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
+  "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "skills", "report", "waters", "story", "winter_talk", "library", "quit"],
+  "// web": "ドット書体は 1 字 10 画素しか無いので、アトラスを縮めると字がつぶれる（fontAtlasScale は 1）。表紙で流れない曲は後から取る",
+  "web": {
+    "compress": {"fontAtlasScale": 1.0},
+    "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",
+    "keysDoc": "assets/player.keys.json",
+    "virtualPad": {
+      "buttons": [
+        {"label": "上", "action": "up", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 182}, "visible": false},
+        {"label": "左", "action": "left", "size": 64, "anchor": "BottomLeft", "offset": {"x": 46, "y": 114}, "visible": false},
+        {"label": "右", "action": "right", "size": 64, "anchor": "BottomLeft", "offset": {"x": 182, "y": 114}, "visible": false},
+        {"label": "下", "action": "down", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 46}, "visible": false}
+      ],
+      "presets": {
+        "off": {"buttons": [{"label": "", "action": "up", "size": 2, "anchor": "BottomLeft", "offset": {"x": 1, "y": 1}, "visible": false}]}
+      }
+    },
+    "deferred": ["atelier/bgm/bgm_pond.wav", "atelier/bgm/bgm_winter.wav"]
+  },
+  "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
+  "tasks": {
+    "balance": {"entry": "Balance.write", "about": "自動で遊ぶ役を何年か働かせて、季節ごとの池のようすを書き出す（釣り合いの確かめ）"},
+    "doc-schema": {"entry": "DocSchemas.write", "about": "欄の宣言（DocSpec）で読む Doc の schema（assets/*.schema.json）を spec の出力で書き直す"},
+    "catalog": {"entry": "CatalogBook.write", "about": "ゲームのカタログ（部品・ルール・敵・道具の名前と絵）を書く。流すのは bin/fge catalog build"}
+  },
+  "// precommit": "pre-commit で流す物の名前（tasks の名前か engine の検査の名前）",
+  "precommit": ["lint-flixlint"],
+  "editor": {
+    "live": {
+      "gameKeys": [],
+      "events": {
+        "move:start": { "icon": "▶", "label": "移動入力開始" },
+        "move:stop": { "icon": "■", "label": "移動入力終了" }
+      },
+      "objects": {
+        "stage": { "label": "画面上の位置" },
+        "sprite": { "label": "スプライト" },
+        "text": { "label": "HUD / テキスト" }
+      }
+    },
+    "resources": [
+      {
+        "id": "game",
+        "pattern": "assets/zarigani.game.json",
+        "title": "文言",
+        "schema": "assets/game.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "look",
+        "pattern": "assets/zarigani.look.json",
+        "title": "昼の見た目（太陽と影・空と霞・ポストプロセス）",
+        "schema": "assets/look.schema.json",
+        "role": "material"
+      },
+      {
+        "id": "keys",
+        "pattern": "assets/player.keys.json",
+        "title": "キー割り当て（どのキーで動かすか）",
+        "schema": "assets/keys.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "scenes",
+        "pattern": "assets/*.scenes.json",
+        "title": "場面の説明（ギャラリーに出る題と一言）",
+        "schema": "assets/scenes.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "project",
+        "pattern": "project.json",
+        "schema": "project.schema.json",
+        "title": "ゲームの題・画面",
+        "role": "tuning"
+      }
+    ]
+  }
+}

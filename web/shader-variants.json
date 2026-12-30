@@ -1,0 +1,82 @@
+{
+  "materialShapes": [
+    {
+      "blend": true,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": false,
+      "normalMap": false,
+      "readsTextures": false,
+      "screenReflections": false,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": false,
+      "uv": false
+    },
+    {
+      "blend": false,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": false,
+      "normalMap": false,
+      "readsTextures": false,
+      "screenReflections": false,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": false,
+      "uv": false
+    },
+    {
+      "blend": true,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": false,
+      "normalMap": false,
+      "readsTextures": false,
+      "screenReflections": false,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": false,
+      "uv": true
+    },
+    {
+      "blend": false,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": true,
+      "normalLayers": true,
+      "normalMap": true,
+      "opaqueCopy": true,
+      "readsTextures": false,
+      "screenReflections": true,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": true,
+      "uv": true
+    },
+    {
+      "blend": false,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": true,
+      "normalLayers": true,
+      "normalMap": true,
+      "opaqueCopy": true,
+      "readsTextures": false,
+      "screenReflections": false,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": true,
+      "uv": true
+    }
+  ],
+  "variants": [
+    ""
+  ],
+  "version": 1
+}

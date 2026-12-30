@@ -1,0 +1,39 @@
+// WhyNot: 描き出しの物（HeadlessRender・HeadlessFont・java.io）を引かない — Game.app から engine_tools へつながり、ブラウザ版で組めなくなる。
+/// 描き出しと確かめに使う場面。どれも自動で遊ぶ役（Rehearsal）が決まった日まで進めて作るので、何度作っても同じ絵になる。
+mod Shots {
+    use Site.Site
+    use Story.Story
+    use fge::Vec2
+
+    // WhyNot: 場面の名前は project.json の shots（bin/fge render の使い方に出す写し。Go が JVM を起こさず読む）と assets/*.scenes.json の name にもある。足したらそちらへも足す。
+    pub def names(): List[String] = List.map(fst, table())
+
+    pub def worldOf(name: String, _res: Res.Res): Option[World.World] =
+        List.find(p -> fst(p) == name, table()) |> Option.map(p -> { let (_, f) = p; f({ t = 2.0 | World.initial() }) })
+
+    // WhyNot: 各場面は World を組む関数のまま持つ。SHOT で 1 枚だけ生成するときに、選ばれなかった場面を組まない。
+    def table(): List[(String, World.World -> World.World)] =
+        ("title", w -> w) ::
+        ("travel", w -> List.foldLeft((acc, _) -> World.step(idle(), 0.1, acc), World.press(World.Press.Depart, w), List.range(0, 35))) ::
+        ("terrace", Rehearsal.playing(Site.Terrace, 40)) ::
+        ("valley", Rehearsal.playing(Site.Valley, 75)) ::
+        ("valley_late", Rehearsal.playing(Site.Valley, 820)) ::
+        ("fringe", Rehearsal.playing(Site.Fringe, 100)) ::
+        ("fringe_clear", Rehearsal.playing(Site.Fringe, 1130)) ::
+        ("winter_pond", Rehearsal.playing(Site.Valley, 215)) ::
+        ("layer", w -> World.press(World.Press.Show(World.Layer.TrapEase), Rehearsal.playing(Site.Valley, 60, w))) ::
+        ("skills", opening(World.Panel.Menu(World.Tab.Skills), Site.Fringe, 60)) ::
+        ("report", opening(World.Panel.Season, Site.Valley, 123)) ::
+        ("waters", opening(World.Panel.Menu(World.Tab.Waters), Site.Valley, 400)) ::
+        ("story", opening(World.Panel.Told(Site.Terrace, Story.Welcome(Site.Terrace)), Site.Terrace, 0)) ::
+        ("winter_talk", opening(World.Panel.Winter, Site.Valley, 168)) ::
+        ("library", opening(World.Panel.Menu(World.Tab.Library), Site.Terrace, 10)) ::
+        ("quit", w -> World.askQuit(Rehearsal.playing(Site.Terrace, 10, w))) ::
+        Nil
+
+    /// 何も押していない入力。
+    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, wheel = 0.0, commands = Nil }
+
+    /// 池を進めてから、窓を開いた所。
+    def opening(panel: World.Panel, site: Site, days: Int32, w: World.World): World.World = World.press(World.Press.Open(panel), Rehearsal.playing(site, days, w))
+}

@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "title": "場面の説明",
+  "note": "描き出しの場面（make render SHOT=<name>・make render-all）の説明。name は Shots.names() の名前とそろえる。ここを直すと Studio のギャラリーのカードの題と一言が変わる（絵そのものは変わらない）。",
+  "rows": [
+    {
+      "name": "title",
+      "title": "表紙",
+      "desc": "池をえらぶ3枚の札と、えらんだ池の景色。",
+      "tags": []
+    },
+    {
+      "name": "travel",
+      "title": "池へ向かう",
+      "desc": "3年ほうっておかれた池が、早送りで流れる。",
+      "tags": []
+    },
+    {
+      "name": "terrace",
+      "title": "棚田の小さな池",
+      "desc": "始めて40日。ひとりで歩いて捕る。",
+      "tags": []
+    },
+    {
+      "name": "valley",
+      "title": "谷あいのため池",
+      "desc": "始めて75日。にごった水とたくさんのザリガニ。",
+      "tags": [
+        "顔"
+      ]
+    },
+    {
+      "name": "valley_late",
+      "title": "よみがえる谷の池",
+      "desc": "手入れを続けて3年目の夏。",
+      "tags": []
+    },
+    {
+      "name": "fringe",
+      "title": "2つの池",
+      "desc": "里はずれの池と下の大きな池。",
+      "tags": []
+    },
+    {
+      "name": "fringe_clear",
+      "title": "澄んだ2つの池",
+      "desc": "4年目の初夏。",
+      "tags": []
+    },
+    {
+      "name": "winter_pond",
+      "title": "水を下げた冬",
+      "desc": "サギの来た冬の池。",
+      "tags": []
+    },
+    {
+      "name": "layer",
+      "title": "情報を重ねる",
+      "desc": "罠の入りやすさを重ねた池。",
+      "tags": []
+    },
+    {
+      "name": "skills",
+      "title": "スキルの表",
+      "desc": "枝分かれの表と、選んだスキルの説明。",
+      "tags": []
+    },
+    {
+      "name": "report",
+      "title": "季節のレポート",
+      "desc": "季節の変わり目に出る窓。",
+      "tags": []
+    },
+    {
+      "name": "waters",
+      "title": "水辺",
+      "desc": "回復の目標と生きもの。",
+      "tags": []
+    },
+    {
+      "name": "story",
+      "title": "できごとの説明",
+      "desc": "始めの説明の窓。",
+      "tags": []
+    },
+    {
+      "name": "winter_talk",
+      "title": "冬の話し合い",
+      "desc": "冬の水位を決める窓。",
+      "tags": []
+    },
+    {
+      "name": "library",
+      "title": "資料",
+      "desc": "調べものの要点。",
+      "tags": []
+    },
+    {
+      "name": "quit",
+      "title": "終了の確認",
+      "desc": "終わる前の確認。",
+      "tags": []
+    }
+  ]
+}

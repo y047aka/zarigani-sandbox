@@ -1,0 +1,27 @@
+# 紹介の動画。4 つの場面を、それぞれの始まりから撮る。
+fps 30
+start title
+mark title
+mark in_title
+wait 3
+mark out_title
+start pond site=terrace days=20
+mark terrace
+mark in_terrace
+hold right 2
+hold up 1
+hold left 3
+hold down 1
+hold right 2
+mark out_terrace
+start pond site=valley days=60
+mark valley
+mark in_valley
+hold left 3
+hold up 2
+mark out_valley
+start pond site=fringe days=1130
+mark fringe
+mark in_fringe
+wait 5
+mark out_fringe
