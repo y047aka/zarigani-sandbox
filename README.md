@@ -48,7 +48,7 @@
 | `src/scene` | 3D の池と里山 |
 | `src/ui`・`src/text` | 画面の部品と文言 |
 | `src/dev` | 描き出し・動作の確かめ・カタログ |
-| `art/sound.snd.star` | 曲と効果音の台本 |
+| `art/sound.py` | 曲と効果音。`python3 art/sound.py` で作り直す（numpy が要る） |
 
 ```sh
 bin/fge check          # 型検査
