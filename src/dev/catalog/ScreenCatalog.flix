@@ -13,6 +13,7 @@ mod ScreenCatalog {
         case Kind.SkillButton => GameCatalog.detail(GameCatalog.onScreen(), "スキルの表を開く。数字は残っているポイントで、身につけられる物があると黄色くなる。")
         case Kind.CatchBoard => GameCatalog.detail(GameCatalog.onScreen(), "捕まえた数の合計と、12週分の棒。大きさの調査を身につけると、残っている数の推定も出る。")
         case Kind.Notices => GameCatalog.detail(GameCatalog.onScreen(), "池で起きたことの知らせ。8日で消え、押すと説明が読める。")
+        case Kind.WalkPad => GameCatalog.detail(GameCatalog.onScreen(), "タブレット向けの、上下左右のボタン。押している間だけ歩く。歩く人のいない里の池では出ない。")
         case Kind.LayerBar => GameCatalog.detail(GameCatalog.onScreen(), "水温・深さ・水草・罠の入りやすさなどを、池の上に重ねて見る。")
         case Kind.Controls => GameCatalog.detail(GameCatalog.onScreen(), "日の進む速さとメニューのボタン、今使えるキー。") |> GameCatalog.withFacts(words("walkHint" :: "trapHint" :: "menuHint" :: Nil))
         case Kind.PondPlate => GameCatalog.detail(GameCatalog.onScreen(), "2つの池の名札。「+」を押すと、もう1つの池から仲間が1人移る。")

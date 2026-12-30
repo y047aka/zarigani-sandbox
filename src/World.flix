@@ -42,7 +42,8 @@ mod World {
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
         layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
-        zoom = Float64, isFast = Bool, chosen = Skill, topic = Int32, count = Int32
+        zoom = Float64, isFast = Bool, chosen = Skill, topic = Int32, count = Int32,
+        steer = Vec2.Vec2 // キーか歩くボタンで、今歩かせている向き
     }
 
     /// 3 年ほうっておいた池を作りながら、池へ向かう場面。
@@ -109,6 +110,9 @@ mod World {
         case Screen.Play(_) => "Play"
     }
 
+    /// 歩くボタンを押せる場面か（池にいて、窓も終了の確認も出ていない）。
+    pub def isWalkable(w: World): Bool = w#quit == Quit.Playing and Option.exists(s -> List.isEmpty(s#panels) and not Option.isEmpty(s#village#walker), sessionOf(w))
+
     def isStopped(s: Session): Bool = not List.isEmpty(s#panels) or (match s#grip {
         case Grip.Free => false
         case _ => true
@@ -151,10 +155,10 @@ mod World {
     pub def begin(v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
           layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
-          zoom = 0.0, isFast = false, chosen = Skill.DipNetting, topic = 0, count = 0 }
+          zoom = 0.0, isFast = false, chosen = Skill.DipNetting, topic = 0, count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
-        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
+        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), steer = input#way, zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
         let s2 = if (List.isEmpty(s1#panels)) handle(input, s1) else { grip = Grip.Free | s1 };
         if (isStopped(s2)) s2
         else {

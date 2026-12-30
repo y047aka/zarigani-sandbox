@@ -54,6 +54,7 @@ World・Doc・入力の型を変更したら関連テストも更新し、`bin/f
 ## ブラウザ版
 
 - `_JAVA_OPTIONS=-Xmx11g bin/fge export-web .`（出力は `build/web`）。Flix のコンパイラが、既定のメモリ（機械の 1/4）では 16GB の機械で足りなくなる。
+- 歩くボタンは `src/ui/WalkPad.flix` が描く。指の当たりは `project.json` の `web.virtualPad` で、同じ所・同じ大きさに重ねる（片方だけ動かさない）。指の確かめは、頁を `?fge=touch` で開く。
 - ドット書体の字がつぶれるので、`web.compress.fontAtlasScale` は 1 のままにする。
 
 ## 動画を撮る

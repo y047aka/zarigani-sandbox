@@ -69,7 +69,7 @@ mod Stage {
 
     pub def eyeOf(site: Site): Eye = match Skill.stage(site) {
         case 1 => { target = Vec3.v3(0.0, 0.2, -3.4), distance = 20.0, pitch = 0.74, yaw = 0.0 }
-        case 2 => { target = Vec3.v3(0.0, 0.0, -0.6), distance = 33.0, pitch = 0.80, yaw = 0.0 }
+        case 2 => { target = Vec3.v3(-1.0, 0.0, -2.4), distance = 33.5, pitch = 0.80, yaw = 0.0 }
         case _ => { target = Vec3.v3(0.0, 0.0, 5.2), distance = 47.0, pitch = 0.82, yaw = 0.0 }
     }
 

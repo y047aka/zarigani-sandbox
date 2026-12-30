@@ -57,6 +57,22 @@
       "thinSheet": false,
       "transmissionFresnel": true,
       "uv": true
+    },
+    {
+      "blend": false,
+      "cutout": false,
+      "doubleSided": false,
+      "lightmap": false,
+      "metallicRoughness": true,
+      "normalLayers": true,
+      "normalMap": true,
+      "opaqueCopy": true,
+      "readsTextures": false,
+      "screenReflections": false,
+      "skinned": false,
+      "thinSheet": false,
+      "transmissionFresnel": true,
+      "uv": true
     }
   ],
   "variants": [

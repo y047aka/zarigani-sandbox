@@ -17,7 +17,7 @@ mod Hud {
         (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
             (catches(s) |> Ui.anchor(Align.End, Align.Start)) ::
             (notices(s) |> Ui.anchor(Align.Center, Align.Start)) ::
-            (layerBar(s) |> Ui.anchor(Align.Start, Align.End)) ::
+            (Ui.row(walkPad(s) ::: layerBar(s) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.End) |> Ui.anchor(Align.Start, Align.End)) ::
             (controls(h) |> Ui.anchor(Align.End, Align.End)) :: Nil
 
     // ---- 左上：日付とスキル ----
@@ -87,6 +87,9 @@ mod Hud {
             |> Ui.gap(Gap.Small) |> Ui.align(Align.Center) |> NamedItems.withUiName(ScreenPart.Kind.Notices)
 
     // ---- 下：重ねる情報と操作 ----
+
+    /// 歩く人のいる池でだけ出す。
+    def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(s#steer), s#village#walker) |> Option.toList
 
     def layerBar(s: Session): Node =
         let legend = if (s#layer == Layer.Bare) Nil

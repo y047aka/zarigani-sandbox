@@ -1,11 +1,11 @@
 // ブラウザ版の入口（bin/fge export-web だけが組む。src の外に置くのは、デスクトップの make check / make test の木に入れないため）。
-// Main と同じ Game.app を、開発の道具なし（App.DevTools.none）でブラウザの handler 一式（WebLayer・WebFs）の上に走らせる。
+// Main と同じ Game.app を、WebLayer.devTools（歩くボタンの指の当たりを場面で替える口と、URL の始まりの指定だけ。開発の道具は動かない）でブラウザの handler 一式（WebLayer・WebFs）の上に走らせる。
 mod WebMain {
     use fge::{App, Resources, WebFs, WebLayer}
 
     pub def main(): Unit \ IO =
         run {
-            App.launchWithDevTools(App.DevTools.none(), Game.app(Controls.loadDocs())
+            App.launchWithDevTools(WebLayer.devTools(), Game.app(Controls.loadDocs())
                 // WhyNot: Esc ですぐ終了にしない — デスクトップと同じく終了の確認（World.askQuit）で「はい」を選んだ時だけ終わる。
                 |> App.withCloseRequest(Resources.mapWorld((_, w) -> World.askQuit(w)))
                 |> App.quitWhen((_, h) -> Resources.read((_, w) -> World.isQuitting(w), h)))

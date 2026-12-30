@@ -10,6 +10,7 @@ mod ScreenPart {
         case SkillButton
         case CatchBoard
         case Notices
+        case WalkPad
         case LayerBar
         case Controls
         case PondPlate
@@ -22,7 +23,7 @@ mod ScreenPart {
 
     instance GameCatalog.Entry[Kind] {
         pub def section(_: Kind): String = "画面の部品"
-        pub def all(): List[Kind] = List#{Kind.Title, Kind.StageCards, Kind.Travel, Kind.DateBoard, Kind.SkillButton, Kind.CatchBoard, Kind.Notices, Kind.LayerBar, Kind.Controls, Kind.PondPlate, Kind.StoryWindow, Kind.WinterWindow, Kind.SeasonWindow, Kind.Menu, Kind.QuitPrompt}
+        pub def all(): List[Kind] = List#{Kind.Title, Kind.StageCards, Kind.Travel, Kind.DateBoard, Kind.SkillButton, Kind.CatchBoard, Kind.Notices, Kind.WalkPad, Kind.LayerBar, Kind.Controls, Kind.PondPlate, Kind.StoryWindow, Kind.WinterWindow, Kind.SeasonWindow, Kind.Menu, Kind.QuitPrompt}
         pub def label(k: Kind): GameCatalog.Label = match k {
             case Kind.Title => { name = "題", group = "表紙" }
             case Kind.StageCards => { name = "池をえらぶ札", group = "表紙" }
@@ -31,6 +32,7 @@ mod ScreenPart {
             case Kind.SkillButton => { name = "スキルのボタン", group = "遊びの画面" }
             case Kind.CatchBoard => { name = "捕獲の記録", group = "遊びの画面" }
             case Kind.Notices => { name = "できごとの知らせ", group = "遊びの画面" }
+            case Kind.WalkPad => { name = "歩くボタン", group = "遊びの画面" }
             case Kind.LayerBar => { name = "池に重ねる情報", group = "遊びの画面" }
             case Kind.Controls => { name = "速さとメニュー", group = "遊びの画面" }
             case Kind.PondPlate => { name = "池の名札", group = "遊びの画面" }

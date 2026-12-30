@@ -34,6 +34,19 @@
   "// web": "ドット書体は 1 字 10 画素しか無いので、アトラスを縮めると字がつぶれる（fontAtlasScale は 1）。表紙で流れない曲は後から取る",
   "web": {
     "compress": {"fontAtlasScale": 1.0},
+    "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",
+    "keysDoc": "assets/player.keys.json",
+    "virtualPad": {
+      "buttons": [
+        {"label": "上", "action": "up", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 182}, "visible": false},
+        {"label": "左", "action": "left", "size": 64, "anchor": "BottomLeft", "offset": {"x": 46, "y": 114}, "visible": false},
+        {"label": "右", "action": "right", "size": 64, "anchor": "BottomLeft", "offset": {"x": 182, "y": 114}, "visible": false},
+        {"label": "下", "action": "down", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 46}, "visible": false}
+      ],
+      "presets": {
+        "off": {"buttons": [{"label": "", "action": "up", "size": 2, "anchor": "BottomLeft", "offset": {"x": 1, "y": 1}, "visible": false}]}
+      }
+    },
     "deferred": ["atelier/bgm/bgm_pond.wav", "atelier/bgm/bgm_winter.wav"]
   },
   "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
