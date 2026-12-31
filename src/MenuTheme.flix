@@ -14,7 +14,7 @@ mod MenuTheme {
 
     // WhyNot: 大きさだけで差を付けない。題・見出し・押せる物・数字は太字にして、説明の字と見分ける。
     pub def build(inks: Map[String, Color]): UiTheme.Theme =
-        let palette = UiTheme.palette({ ground = Color.rgb8(44, 66, 48), surface = white(), ink = Color.rgb8(50, 62, 55), accent = green() })
+        let palette = UiTheme.palette({ ground = Color.rgb8(44, 66, 48), surface = white(), ink = Color.rgb8(34, 46, 40), accent = green() })
             |> UiTheme.withColor(Slot.Card, Color.rgb8(247, 250, 247))
             |> UiTheme.withColor(Slot.Item, Color.rgb8(242, 246, 242))
             |> UiTheme.withColor(Slot.Button, Color.rgb8(228, 236, 230))
@@ -22,7 +22,7 @@ mod MenuTheme {
             // エンジンは、選んでいる面にこの色を 3 割の濃さで重ねる
             |> UiTheme.withColor(Slot.Accent, Color.rgb8(120, 200, 150))
             |> UiTheme.withColor(Slot.Fill, green())
-            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(70, 82, 75));
+            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(44, 56, 49));
         // fge font display: 下の 1 行は題名の書体と大きさ。fge font add が書き替える
         let display = { font = "strong", size = 58.0 };
         let text = (font, size, lines, ink) -> { font = font, size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };
@@ -68,11 +68,11 @@ mod MenuTheme {
             case Variant.Primary => green()
             case Variant.Danger => Color.rgb8(196, 62, 48)
             case Variant.Quiet => Color.mix(plain, white(), 0.55)
-            // 後ろがいちばん暗い所でも字が読める色を選ばせる
-            case Variant.Custom("glass") => Glass.darkest(glassOf(f))
+            // 後ろが森でも字が読める色を選ばせる
+            case Variant.Custom("glass") => Glass.overForest(glassOf(f))
             case Variant.Custom("learned") => Color.rgb8(184, 224, 197)
             case Variant.Custom("later") => Color.mix(plain, white(), 0.8)
-            case Variant.Custom("notice") => Glass.darkest(glassOf(f))
+            case Variant.Custom("notice") => Glass.overForest(glassOf(f))
             case Variant.Custom("tag") => white()
             case Variant.Custom("value") => white()
             // WhyNot: 赤にしない。強い赤は、池のザリガニだけの色
@@ -124,15 +124,15 @@ mod MenuTheme {
     def glassOf(f: FaceInput): Glass.Look =
         let isHud = isGlass(f#variant);
         let press = if (f#flags#pressed) 0.2 else 0.0;
-        { white = (if (isHud) 0.7 else 0.84) + press, round = roundOf(f), picked = f#flags#selected }
+        { white = (if (isHud) 0.43 else 0.54) + press, depth = if (isHud) 0.6 else 0.5, hue = if (isHud) 0.6 else 0.55, round = roundOf(f), picked = f#flags#selected }
 
     /// 押せる物や枠の地。ガラスの上に、白か緑がかった黒を薄く重ねる。
     def inset(f: FaceInput): Option[(Color, Float64)] =
         let flags = f#flags;
         if (f#variant != Variant.Normal or flags#selected or flags#pressed or flags#disabled) None
         else match f#surface {
-            case Surface.Button => Some((white(), 0.62))
-            case Surface.Item => Some((white(), 0.38))
+            case Surface.Button => Some((white(), 0.5))
+            case Surface.Item => Some((white(), 0.26))
             case Surface.Track => Some((Color.rgb8(20, 50, 32), 0.14))
             case _ => None
         }

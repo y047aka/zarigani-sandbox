@@ -1,12 +1,12 @@
 /// すりガラスの面。後ろの 3D の画面を、ぼかして透かす。
 mod Glass {
-    use fge::{Color, PostStack, Rect2, Render, ShaderDoc, Vec2}
+    use fge::{Color, Num, PostStack, Rect2, Render, ShaderDoc, Vec2}
     use fge::PostStack.{CustomAt, CustomPass, Read}
     use fge::ShaderDoc.{Axis, BinOp, Field, FilterMode, Shade, TexChan, UnOp}
 
-    /// ガラスの濃さ。white = 白を混ぜる割合（大きいほど後ろが見えない）・round = 角の丸み・
+    /// ガラスの塗り方。white = 後ろが真っ黒な所の明るさ・depth = 後ろの明暗を通す強さ・hue = 後ろの色あいを通す強さ・round = 角の丸み・
     /// picked = 選んでいる印の緑のふちを付けるか。
-    pub type alias Look = { white = Float64, round = Float64, picked = Bool }
+    pub type alias Look = { white = Float64, depth = Float64, hue = Float64, round = Float64, picked = Bool }
 
     // ---- 画面をぼかした絵 ----
 
@@ -24,8 +24,10 @@ mod Glass {
         let blur = radius -> (src, chan) -> Field.Sampler({ filter = FilterMode.Linear, of = Field.TexBlur({ name = src, chan = chan,
             radius = { x = radius / screen()#x, y = radius / screen()#y }, taps = 32, amount = Field.Const(1.0) }) });
         let copy = (src, chan) -> Field.Tex({ name = src, chan = chan });
-        pass("glass_wide", PostStack.postName(), 0.25, blur(30.0)) ::
-            pass(softName(), "glass_wide", 0.25, blur(18.0)) ::
+        // 1 回でぼかすと点が見えるので、2 回に分ける。
+        // WhyNot: これより大きくぼかさない。木の明暗まで消えて 1 色になり、ぼけて見えず、ただの板に見える。
+        pass("glass_near", PostStack.postName(), 0.25, blur(12.0)) ::
+            pass(softName(), "glass_near", 0.25, blur(16.0)) ::
             pass("glass_clear", PostStack.postName(), 1.0, copy) :: Nil
 
     // ---- 面 ----
@@ -61,17 +63,21 @@ mod Glass {
             v = bin(BinOp.Div, plus(param("top"), px(Axis.V)), num(screen()#y)),
             of = Field.Sampler({ filter = FilterMode.Linear, of = Field.Tex({ name = softName(), chan = chan }) }) });
         let gray = plus(times(ref("br"), num(0.3)), plus(times(ref("bg"), num(0.59)), times(ref("bb"), num(0.11))));
-        // 後ろの色を少し鮮やかにしてから白を混ぜる。白だけを混ぜると、くすんだ灰色に見える
-        let vivid = name -> Field.Un({ op = UnOp.Sat, of = plus(ref("gray"), times(minus(ref(name), ref("gray")), num(1.2))) });
         let tone = (name, mark) -> {
-            let milky = plus(times(vivid(name), minus(num(1.0), param("white"))), param("white"));
-            let lit = plus(milky, times(ref("rim"), minus(num(1.0), milky)));
+            // 明るさを底上げして字を読みやすくし、明暗の差と色あいは残す。白を混ぜるだけだと、差まで薄れて板に見える
+            let milky = plus(plus(times(ref("gray"), param("depth")), param("white")), times(minus(ref(name), ref("gray")), param("hue")));
+            let clear = Field.Un({ op = UnOp.Sat, of = milky });
+            let lit = plus(clear, times(ref("light"), minus(num(1.0), clear)));
             plus(times(lit, minus(num(1.0), ref("mark"))), times(num(mark), ref("mark")))
         };
         // ふちの内側の細い光。上と左上が明るい
         let rim = times(times(step(-2.2, -0.8, ref("edge")), num(0.9)), minus(num(1.0), times(Field.Uv({ axis = Axis.V }), num(0.55))));
+        // ガラスの厚み。ふちへ寄るほど、少し白む
+        let thick = times(square(step(-20.0, 0.0, ref("edge"))), num(0.16));
+        // 左上から差す、ゆるい光
+        let sheen = times(square(minus(num(1.0), times(plus(Field.Uv({ axis = Axis.U }), Field.Uv({ axis = Axis.V })), num(0.75)))), num(0.14));
         { name = "glass_pane", cycleRate = 0.0,
-          bindings = ("sx", side(Axis.U)) :: ("sy", side(Axis.V)) :: ("edge", edge) :: ("inside", minus(num(1.0), step(-0.5, 0.5, ref("edge")))) :: ("rim", rim) :: ("mark", times(param("picked"), step(-3.6, -2.6, ref("edge")))) ::
+          bindings = ("sx", side(Axis.U)) :: ("sy", side(Axis.V)) :: ("edge", edge) :: ("inside", minus(num(1.0), step(-0.5, 0.5, ref("edge")))) :: ("light", bin(BinOp.Max, rim, plus(thick, sheen))) :: ("mark", times(param("picked"), step(-3.6, -2.6, ref("edge")))) ::
             ("br", behind(TexChan.R)) :: ("bg", behind(TexChan.G)) :: ("bb", behind(TexChan.B)) :: ("gray", gray) :: Nil,
           out = ShaderDoc.Out.Fill({ shade = Shade.Rgb({ r = tone("br", 28.0 / 255.0), g = tone("bg", 128.0 / 255.0), b = tone("bb", 76.0 / 255.0) }),
             alpha = ref("inside") }) }
@@ -83,8 +89,13 @@ mod Glass {
         let at = { x = rect#position#x - out, y = rect#position#y - out };
         let size = { x = rect#size#x + 2.0 * out, y = rect#size#y + 2.0 * out };
         Render.shaderFill(spec(), { position = at, size = size }, 0.0, 0)
-            |> Render.withShaderParams(Map#{ "left" => at#x, "top" => at#y, "round" => look#round, "white" => look#white, "picked" => if (look#picked) 1.0 else 0.0 })
+            |> Render.withShaderParams(Map#{ "left" => at#x, "top" => at#y, "round" => look#round, "white" => look#white, "depth" => look#depth, "hue" => look#hue, "picked" => if (look#picked) 1.0 else 0.0 })
 
-    /// 白を混ぜた後、いちばん暗い所の色。字の読みやすさを確かめるのに使う。
-    pub def darkest(look: Look): Color = Color.mix(Color.rgb8(40, 56, 24), Color.rgb8(255, 255, 255), look#white)
+    /// 森の上に置いた時の、ガラスの色。字の読みやすさを確かめるのに使う。
+    // 森の色は、描き出した場面の HUD のまわりで測った平均
+    pub def overForest(look: Look): Color =
+        let (r, g, b) = (80.0, 115.0, 20.0);
+        let gray = 0.3 * r + 0.59 * g + 0.11 * b;
+        let tone = c -> Num.roundInt(Num.clamp(0.0, 255.0, gray * look#depth + 255.0 * look#white + (c - gray) * look#hue));
+        Color.rgb8(tone(r), tone(g), tone(b))
 }
