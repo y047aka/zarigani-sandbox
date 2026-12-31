@@ -98,11 +98,11 @@ mod MenuTheme {
         case _ => board(inks, f)
     }
 
-    /// 歩くスティックの丸。台は後ろの池が透け、つまみは濃い。
+    /// 歩くスティックの丸。台はほかの面と同じガラスで、つまみは一段明るい。
     def disc(name: String, f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;
-        let (color, edge, alpha) = if (name == "knob") (white(), Color.rgb8(200, 214, 204), 0.95) else (white(), white(), 0.4);
-        { at = f#rect#position, item = RawDraw.box(size, color, 0) |> Render.rounded(Float64.min(size#x, size#y) / 2.0) |> Render.outline(edge, 3.0) |> Render.fade(alpha) } :: Nil
+        let (light, depth, hue) = if (name == "knob") (0.76, 0.24, 0.2) else (0.43, 0.6, 0.6);
+        Glass.pane({ white = light, depth = depth, hue = hue, round = Float64.min(size#x, size#y) / 2.0, picked = false }, f#rect) :: Nil
 
     /// 角の丸み。大きい面ほど丸く、小さい札は両端を丸める。
     def roundOf(f: FaceInput): Float64 =
