@@ -17,12 +17,11 @@ mod ScreenCatalog {
         case Kind.LayerButton => GameCatalog.detail(GameCatalog.onScreen(), "池に重ねる情報の一覧を開く。重ねている間は黄色くなる。")
         case Kind.LayerList => GameCatalog.detail(GameCatalog.onScreen(), "捕獲・水温・水深・水草・罠の入りやすさなどから、池に重ねる1つを選ぶ。成体と巣穴の数は、調査のスキルを習得すると選べる。")
         case Kind.LayerLegend => GameCatalog.detail(GameCatalog.onScreen(), "色と値の対応と、読み方。池のマスを指すと、そのマスの値が池の上に出る。")
-        case Kind.Controls => GameCatalog.detail(GameCatalog.onScreen(), "今使えるキーと、メニューのボタン。") |> GameCatalog.withFacts(words("walkHint" :: "trapHint" :: "menuHint" :: Nil))
         case Kind.PondPlate => GameCatalog.detail(GameCatalog.onScreen(), "2つの池の名札。「+」を押すと、もう1つの池から仲間が1人移る。")
         case Kind.StoryWindow => GameCatalog.detail(GameCatalog.onScreen(), "できごとの説明。開いている間は日が進まない。")
         case Kind.WinterWindow => GameCatalog.detail(GameCatalog.onScreen(), "10月の中ごろに、冬の水位を決める。")
         case Kind.SeasonWindow => GameCatalog.detail(GameCatalog.onScreen(), "季節の変わり目に、池の変わりようの表と、捕獲のグラフ（大きさごと・手段ごと）を見せる。終わった季節の分は、メニューの「レポート」で読み返せる。")
-        case Kind.Menu => GameCatalog.detail(GameCatalog.onScreen(), "レポート・スキル・水辺・できごと・資料を、上の札で切り替える。")
+        case Kind.Menu => GameCatalog.detail(GameCatalog.onScreen(), "レポート・スキル・水辺・できごと・資料を、上の札で切り替える。M キーか「スキル」のボタンで開く。")
         case Kind.QuitPrompt => GameCatalog.detail(GameCatalog.onScreen(), "終わる前の確認。初めの選びは「つづける」。") |> GameCatalog.withFacts(words("quitPrompt" :: "quitYes" :: "quitNo" :: Nil))
     }
 }

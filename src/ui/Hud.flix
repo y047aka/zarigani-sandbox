@@ -10,15 +10,14 @@ mod Hud {
 
     type alias Node = Ui.Node[Press]
 
-    pub type alias In = { session = Session, camera = Camera3d.Camera3d, game = GameDoc.Rec }
+    pub type alias In = { session = Session, camera = Camera3d.Camera3d }
 
     pub def view(h: In): List[Node] =
         let s = h#session;
         (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
             (catches(s) |> Ui.anchor(Align.End, Align.Start)) ::
             (notices(s) |> Ui.anchor(Align.Center, Align.Start)) ::
-            (Ui.row(walkPad(s)) |> Ui.anchor(Align.Start, Align.End)) ::
-            (controls(h) |> Ui.anchor(Align.End, Align.End)) :: Nil
+            (Ui.row(walkPad(s)) |> Ui.anchor(Align.Start, Align.End)) :: Nil
 
     // ---- 左上：日付とスキル ----
 
@@ -141,20 +140,6 @@ mod Hud {
             node <- over(h#camera, Stage.toWorld(Stage.plotOf(Pond.site(p)), cellPoint(k, p), if (Map.memberOf(k, p#traps)) 1.9 else 0.8), { x = wideOf(line) / 2.0, y = 24.0 }, tag("value", line, wideOf(line)) |> Ui.width(Size.Px(wideOf(line))))
         ) yield node |> Ui.key(Ui.Key.Item("value", i));
         Option.toList(label)
-
-    // WhyNot: Ui.keyHints にしない。説明の細い字で出るので、草の絵の上で読みにくい。
-    def hint(x: (String, String)): Node =
-        let (name, action) = x;
-        Ui.row(Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("hint"), name)) :: Ui.text(Role.Custom("hint"), action) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)
-
-    def controls(h: In): Node =
-        let s = h#session;
-        let walk = if (Option.isEmpty(s#village#walker)) Nil else ("WASD", h#game#walkHint) :: Nil;
-        let keys = if (List.exists(p -> not Map.isEmpty(p#traps), s#village#ponds)) walk ::: ("クリック", h#game#trapHint) :: Nil else walk;
-        Ui.column(
-            (Ui.row(List.map(hint, keys ::: ("M", h#game#menuHint) :: Nil)) |> Ui.gap(Gap.Medium)) ::
-            Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil)
-            |> Ui.gap(Gap.Small) |> Ui.align(Align.End) |> NamedItems.withUiName(ScreenPart.Kind.Controls)
 
     // ---- 池の上の札 ----
 

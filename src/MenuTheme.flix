@@ -23,7 +23,6 @@ mod MenuTheme {
             |> UiTheme.withText(Role.Button, strong(19.0, 1.2))
             |> UiTheme.withText(Role.Numeric, strong(20.0, 1.2))
             |> UiTheme.withText(Role.Custom("tag"), strong(18.0, 1.0))
-            |> UiTheme.withText(Role.Custom("hint"), strong(18.0, 1.2))
             |> UiTheme.withText(Role.Custom("skill"), strong(16.5, 1.15))
             |> UiTheme.withText(Role.Custom("cost"), strong(14.0, 1.0))
             |> UiTheme.withText(Role.Custom("axis"), plain(15.0, 1.2, Slot.QuietInk))
