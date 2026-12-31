@@ -1,3 +1,4 @@
 # クレジット
 
-- 書体 Zen Kaku Gothic New — OFL-1.1（assets/fonts/zen-kaku-gothic-new/OFL.txt）
+- 書体 IBM Plex Sans JP — OFL-1.1（assets/fonts/ibm-plex-sans-jp/OFL.txt）
+- 書体 IBM Plex Sans JP Medium — OFL-1.1（assets/fonts/ibmplexsansjp-medium/OFL.txt）

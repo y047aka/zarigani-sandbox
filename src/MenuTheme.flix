@@ -14,7 +14,7 @@ mod MenuTheme {
 
     // WhyNot: 大きさだけで差を付けない。題・見出し・押せる物・数字は太字にして、説明の字と見分ける。
     pub def build(inks: Map[String, Color]): UiTheme.Theme =
-        let palette = UiTheme.palette({ ground = Color.rgb8(44, 66, 48), surface = white(), ink = Color.rgb8(30, 41, 36), accent = green() })
+        let palette = UiTheme.palette({ ground = Color.rgb8(44, 66, 48), surface = white(), ink = Color.rgb8(50, 62, 55), accent = green() })
             |> UiTheme.withColor(Slot.Card, Color.rgb8(247, 250, 247))
             |> UiTheme.withColor(Slot.Item, Color.rgb8(242, 246, 242))
             |> UiTheme.withColor(Slot.Button, Color.rgb8(228, 236, 230))
@@ -22,7 +22,7 @@ mod MenuTheme {
             // エンジンは、選んでいる面にこの色を 3 割の濃さで重ねる
             |> UiTheme.withColor(Slot.Accent, Color.rgb8(120, 200, 150))
             |> UiTheme.withColor(Slot.Fill, green())
-            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(40, 53, 46));
+            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(70, 82, 75));
         // fge font display: 下の 1 行は題名の書体と大きさ。fge font add が書き替える
         let display = { font = "strong", size = 58.0 };
         let text = (font, size, lines, ink) -> { font = font, size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };

@@ -211,7 +211,7 @@ mod Hud {
             let entering = if (isUpper and Set.memberOf(Skill.InflowSurvey, v#known)) Ui.text(Role.Caption, "水路から ${Option.map(w -> w#entered, p#canal) |> Option.getWithDefault(0)}匹") :: Nil else Nil;
             let plate = Ui.panel(Surface.Card, Ui.column(
                 (Ui.row(Ui.text(Role.Body, StoryText.siteName(site)) :: Ui.text(Role.Body, "仲間${here}人") ::
-                    (Ui.button("+", Press.Allot(next)) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.blockPointer;
+                    (Ui.button("+", Press.Allot(next)) |> Ui.minWidth(44.0) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.blockPointer;
             let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 4.0, y = 16.5 } else { x = 1.0, y = 5.0 }, 1.0);
             over(h#camera, at, { x = 300.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList
         }
