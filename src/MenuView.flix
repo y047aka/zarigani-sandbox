@@ -1,7 +1,7 @@
 /// 画面の UI をまとめる。選び・決定・戻るはキー・マウスのどちらでもエンジンが受ける。
 mod MenuView {
     use World.Screen
-    use fge::{Camera3d, NamedItems, Ui}
+    use fge::{Camera3d, Ui}
 
     pub type alias In = { screen = Screen, isAskingQuit = Bool, camera = Camera3d.Camera3d }
 
@@ -19,6 +19,6 @@ mod MenuView {
             case Screen.Travel(t) => TitleView.travel(t, g)
             case Screen.Play(s) => Hud.view({ session = s, camera = w#camera }) ::: (List.head(s#panels) |> Option.map(p -> Panels.view(p, s)) |> Option.toList)
         };
-        let quit = if (w#isAskingQuit) Ui.confirm({ question = g#quitPrompt, yes = (g#quitYes, World.Press.QuitYes), no = (g#quitNo, World.Press.QuitNo) }) |> NamedItems.withUiName(ScreenPart.Kind.QuitPrompt) :: Nil else Nil;
+        let quit = if (w#isAskingQuit) Panels.askQuit(g) :: Nil else Nil;
         Ui.stack((Ui.stack(labels) |> Ui.fill) :: (Ui.stack(nodes ::: quit) |> Ui.padding(Ui.Gap.Px(Hud.margin())) |> Ui.fill) :: Nil) |> Ui.fill
 }

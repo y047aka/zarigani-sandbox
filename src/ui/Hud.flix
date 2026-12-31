@@ -33,10 +33,10 @@ mod Hud {
             Ui.text(Role.Caption, "${StoryText.siteName(v#site)}　${Cal.yearOf(v#day)}年目") ::
             (Ui.row(Ui.text(Role.Heading, Cal.dayText(v#day)) :: Ui.text(Role.Body, "${Cal.seasonName(Cal.seasonOf(v#day))}　水温${Num.roundInt(Cal.waterTemperature(v#day))}℃") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) ::
             (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の1ポイントまで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
-            water) |> Ui.gap(Gap.Small));
+            water) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0));
         let skill = Ui.button(if (points > 0) "スキル　${points}ポイント" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
-            |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Normal);
-        let info = Ui.button("情報", Press.ChooseLayer(not s#isChoosingLayer)) |> Ui.selected(s#layer != Layer.Bare or s#isChoosingLayer);
+            |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Custom("glass"));
+        let info = Ui.button("情報", Press.ChooseLayer(not s#isChoosingLayer)) |> Ui.variant(Variant.Custom("glass")) |> Ui.selected(s#layer != Layer.Bare or s#isChoosingLayer);
         Ui.column(
             (date |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
             (Ui.row((skill |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: (info |> NamedItems.withUiName(ScreenPart.Kind.LayerButton)) :: Nil) |> Ui.gap(Gap.Small)) ::
@@ -58,7 +58,7 @@ mod Hud {
         Ui.panel(Surface.Window, Ui.column(
             (Ui.row(Ui.text(Role.Caption, "捕獲") :: Ui.text(Role.Heading, "${Num.roundInt(Village.caught(v))}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium) |> Ui.justify(Ui.Justify.SpaceBetween)) ::
             bars(weeks) ::
-            Ui.text(Role.Caption, "この1週間　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0))
+            Ui.text(Role.Caption, "この1週間　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0))
             |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.CatchBoard)
 
     // WhyNot: 推定を 1 匹の位まで出さない。数え切ったように見えてしまう。
@@ -114,7 +114,7 @@ mod Hud {
         let off = if (s#layer == Layer.Bare) Nil else (Ui.button("ふつうの表示にもどす", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil;
         Ui.panel(Surface.Window, Ui.column(
             (Ui.wrapRow(List.filterMap(item, Layers.all())) |> Ui.gap(Gap.Small) |> Ui.width(Size.Px(2.0 * wide + 6.0))) :: off) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch))
-            |> Ui.padding(Gap.Medium) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerList)
+            |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerList)
 
     /// 色の帯と、両端と中ほどの値、読み方。
     def legend(s: Session): Node =
@@ -126,7 +126,7 @@ mod Hud {
             (Ui.row(List.map(chip, List.range(0, Layers.steps()))) |> Ui.gap(Gap.None)) ::
             Ui.row(mark(scale#low, Ui.TextAlign.Start) :: mark(scale#mid, Ui.TextAlign.Center) :: mark(scale#high, Ui.TextAlign.End) :: Nil) ::
             Ui.text(Role.Custom("axis"), Layers.note(s#layer)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch) |> Ui.width(Size.Px(10.0 * Int32.toFloat64(Layers.steps()))))
-            |> Ui.padding(Gap.Medium) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
+            |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
 
     // WhyNot: 字の幅ちょうどに詰めない。ブラウザ版は、どの字も全角の幅とみなして並べるので、詰めると値が 2 行に折れる。
     /// 値の札の幅。

@@ -4,11 +4,25 @@ mod MenuTheme {
     use fge::UiTheme.{FaceInput, Slot}
     use fge::{Color, RawDraw, Render, Ui, UiTheme}
 
+    def white(): Color = Color.rgb8(255, 255, 255)
+
+    /// 目立たせる色はこの緑 1 色。白い字を載せても読める濃さ。
+    def green(): Color = Color.rgb8(28, 128, 76)
+
+    /// 選んでいる物の、うすい緑。
+    def tint(): Color = Color.rgb8(208, 235, 217)
+
     // WhyNot: 大きさだけで差を付けない。題・見出し・押せる物・数字は太字にして、説明の字と見分ける。
     pub def build(inks: Map[String, Color]): UiTheme.Theme =
-        let palette = UiTheme.palette({
-            ground = Color.rgb8(58, 78, 52), surface = Color.rgb8(250, 244, 226),
-            ink = Color.rgb8(62, 50, 40), accent = Color.rgb8(98, 156, 82) });
+        let palette = UiTheme.palette({ ground = Color.rgb8(44, 66, 48), surface = white(), ink = Color.rgb8(30, 41, 36), accent = green() })
+            |> UiTheme.withColor(Slot.Card, Color.rgb8(247, 250, 247))
+            |> UiTheme.withColor(Slot.Item, Color.rgb8(242, 246, 242))
+            |> UiTheme.withColor(Slot.Button, Color.rgb8(228, 236, 230))
+            |> UiTheme.withColor(Slot.Track, Color.rgb8(218, 227, 220))
+            // エンジンは、選んでいる面にこの色を 3 割の濃さで重ねる
+            |> UiTheme.withColor(Slot.Accent, Color.rgb8(120, 200, 150))
+            |> UiTheme.withColor(Slot.Fill, green())
+            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(88, 102, 94));
         // fge font display: 下の 1 行は題名の書体と大きさ。fge font add が書き替える
         let display = { font = "strong", size = 58.0 };
         let text = (font, size, lines, ink) -> { font = font, size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };
@@ -30,6 +44,7 @@ mod MenuTheme {
             |> UiTheme.withText(Role.Custom("pop"), strong(28.0, 1.0))
             |> UiTheme.withGaps({ small = 6.0, medium = 12.0, large = 20.0 })
             |> UiTheme.withFace(ground(inks), face(inks, Map.empty()))
+            |> UiTheme.withMark(ring)
 
     /// グラフの面の絵を、いま出している分だけ加えたテーマ。
     pub def withCharts(inks: Map[String, Color], charts: List[Chart.Chart], theme: UiTheme.Theme): UiTheme.Theme =
@@ -50,27 +65,29 @@ mod MenuTheme {
             case _ => Slot.Button
         }, p);
         let kind = match f#variant {
-            case Variant.Primary => Color.rgb8(246, 196, 92)
-            case Variant.Danger => Color.rgb8(228, 130, 104)
-            case Variant.Quiet => Color.mix(plain, UiTheme.colorOf(Slot.Window, p), 0.6)
-            case Variant.Custom("learned") => Color.rgb8(168, 208, 138)
-            case Variant.Custom("later") => Color.mix(plain, UiTheme.colorOf(Slot.Window, p), 0.82)
-            case Variant.Custom("notice") => Color.rgb8(255, 250, 236)
-            case Variant.Custom("tag") => Color.rgb8(255, 250, 236)
-            case Variant.Custom("value") => Color.rgb8(255, 226, 130)
-            case Variant.Custom("full") => Color.rgb8(244, 150, 110)
-            case Variant.Custom("rich") => Color.rgb8(178, 218, 142)
-            case Variant.Custom("poor") => Color.rgb8(238, 178, 156)
-            case Variant.Custom("burrow") => Color.rgb8(222, 196, 150)
+            case Variant.Primary => green()
+            case Variant.Danger => Color.rgb8(196, 62, 48)
+            case Variant.Quiet => Color.mix(plain, white(), 0.55)
+            case Variant.Custom("glass") => white()
+            case Variant.Custom("learned") => Color.rgb8(184, 224, 197)
+            case Variant.Custom("later") => Color.mix(plain, white(), 0.8)
+            case Variant.Custom("notice") => white()
+            case Variant.Custom("tag") => white()
+            case Variant.Custom("value") => white()
+            // WhyNot: 赤にしない。強い赤は、池のザリガニだけの色
+            case Variant.Custom("full") => Color.rgb8(255, 200, 92)
+            case Variant.Custom("rich") => tint()
+            case Variant.Custom("poor") => Color.rgb8(250, 218, 208)
+            case Variant.Custom("burrow") => Color.rgb8(240, 228, 208)
             case Variant.Custom(name) => Map.get(name, inks) |> Option.getWithDefault(plain)
             case Variant.Normal => plain
         };
         if (f#flags#disabled) Color.mix(kind, UiTheme.colorOf(Slot.Window, p), 0.6)
-        else if (f#flags#pressed) Color.mix(kind, UiTheme.colorOf(Slot.Ink, p), 0.15)
-        else if (f#flags#selected and f#surface != Surface.Card) Color.mix(kind, Color.rgb8(246, 196, 92), 0.45)
+        else if (f#flags#pressed) Color.mix(kind, UiTheme.colorOf(Slot.Ink, p), 0.12)
+        else if (f#flags#selected and f#surface != Surface.Card and f#variant != Variant.Primary) tint()
         else kind
 
-    /// 押せる物は下に厚みを、窓と札は細いふちを付ける。
+    /// 面はどれも平らで、浮いている窓と札にだけ、やわらかい影を付ける。
     def face(inks: Map[String, Color], charts: Map[String, Chart.Chart], f: FaceInput): List[Render.PlacedItem] = match f#variant {
         case Variant.Custom(name) if name == Chart.clear() => Nil
         case Variant.Custom(name) => match Map.get(name, charts) {
@@ -83,24 +100,60 @@ mod MenuTheme {
     /// 歩くスティックの丸。台は後ろの池が透け、つまみは濃い。
     def disc(name: String, f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;
-        let (color, edge, alpha) = if (name == "knob") (Color.rgb8(255, 252, 242), Color.rgb8(214, 200, 172), 0.95) else (Color.rgb8(255, 252, 242), Color.rgb8(255, 252, 242), 0.4);
+        let (color, edge, alpha) = if (name == "knob") (white(), Color.rgb8(200, 214, 204), 0.95) else (white(), white(), 0.4);
         { at = f#rect#position, item = RawDraw.box(size, color, 0) |> Render.rounded(Float64.min(size#x, size#y) / 2.0) |> Render.outline(edge, 3.0) |> Render.fade(alpha) } :: Nil
+
+    /// 角の丸み。大きい面ほど丸く、小さい札は両端を丸める。
+    def roundOf(f: FaceInput): Float64 =
+        let size = f#rect#size;
+        let most = match f#surface {
+            case Surface.Window => 20.0
+            case Surface.Card => 16.0
+            case Surface.Track => 4.0
+            case Surface.Fill => 4.0
+            case _ => 12.0
+        };
+        Float64.min(most, Float64.min(size#x, size#y) / 2.0)
+
+    /// 後ろの池が、うっすら透ける面か。
+    def isGlass(v: Variant): Bool = v == Variant.Custom("glass") or v == Variant.Custom("notice")
 
     def board(inks: Map[String, Color], f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;
         let at = f#rect#position;
         let color = ground(inks, f);
-        let round = Float64.min(8.0, Float64.min(size#x, size#y) / 3.0);
-        let edge = Color.mix(color, Color.rgb8(74, 52, 34), 0.45);
-        let whole = (c, z) -> RawDraw.box(size, c, z) |> Render.rounded(round);
+        let whole = RawDraw.box(size, color, 0) |> Render.rounded(roundOf(f));
         match f#surface {
             // 色の帯の 1 こま。隣とつながって見えるように、角を丸めない
             case Surface.Track if size#x < 11.0 => { at = at, item = RawDraw.box({ x = size#x + 0.5, y = size#y }, color, 0) } :: Nil
-            case Surface.Button if not f#flags#disabled =>
-                { at = at, item = whole(edge, 0) } :: { at = at, item = RawDraw.box({ x = size#x, y = size#y - 4.0 }, color, 1) |> Render.rounded(round) } :: Nil
-            case Surface.Window => { at = at, item = whole(color, 0) |> Render.outline(Color.rgb8(150, 116, 78), 3.0) } :: Nil
-            case Surface.Card => { at = at, item = whole(color, 0) |> Render.outline(if (f#flags#selected) Color.rgb8(228, 150, 40) else Color.rgb8(190, 164, 122), if (f#flags#selected) 4.0 else 2.0) } :: Nil
-            case Surface.KeyCap => { at = at, item = whole(color, 0) |> Render.outline(edge, 2.0) } :: Nil
-            case _ => { at = at, item = whole(color, 0) } :: Nil
+            case Surface.Card =>
+                let edge = if (f#flags#selected) (green(), 3.0) else (Color.rgb8(216, 225, 218), 1.5);
+                { at = at, item = whole |> Render.outline(fst(edge), snd(edge)) } :: Nil
+            case Surface.Window => shadow(14.0, f) ::: { at = at, item = if (isGlass(f#variant)) Render.fade(0.93, whole) else whole } :: Nil
+            case Surface.KeyCap => shadow(4.0, f) ::: { at = at, item = whole } :: Nil
+            // WhyNot: 選んでいる時は影を付けない。エンジンが選びの色を、いちばん広い面（影）に重ねてしまう。
+            case _ if isGlass(f#variant) => (if (f#flags#selected) Nil else shadow(6.0, f)) ::: { at = at, item = Render.fade(0.93, whole) } :: Nil
+            // スキルの札は面の色で習得を表すので、選んでいる札はふちで示す
+            case Surface.Button if f#flags#selected and f#variant != Variant.Normal => { at = at, item = whole |> Render.outline(green(), 3.0) } :: Nil
+            case _ => { at = at, item = whole } :: Nil
         }
+
+    // WhyNot: 濃い影を 1 枚だけ敷かない。ふちがくっきり出て、厚みのある板に見える。
+    /// 面の下に落ちる影。薄い面を、少しずつ広げて重ねる。
+    def shadow(spread: Float64, f: FaceInput): List[Render.PlacedItem] =
+        let size = f#rect#size;
+        let at = f#rect#position;
+        let layer = k -> {
+            let grow = spread * k;
+            { at = { x = at#x - grow, y = at#y - grow + spread * 0.35 },
+              item = RawDraw.box({ x = size#x + 2.0 * grow, y = size#y + 2.0 * grow }, Color.rgb8(16, 32, 22), 0) |> Render.rounded(roundOf(f) + grow) |> Render.fade(0.05) }
+        };
+        List.map(layer, 1.0 :: 0.75 :: 0.5 :: 0.25 :: 0.05 :: Nil)
+
+    /// キーで選んでいる物の、外側の輪。
+    def ring(f: FaceInput): List[Render.PlacedItem] =
+        let size = f#rect#size;
+        let at = f#rect#position;
+        { at = { x = at#x - 4.0, y = at#y - 4.0 },
+          item = RawDraw.box({ x = size#x + 8.0, y = size#y + 8.0 }, green(), 0) |> Render.fade(0.0) |> Render.rounded(roundOf(f) + 4.0) |> Render.outline(green(), 2.0) } :: Nil
 }

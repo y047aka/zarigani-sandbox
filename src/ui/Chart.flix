@@ -72,13 +72,13 @@ mod Chart {
         let base = at#y + f#top + f#height;
         let yOf = v -> base - f#height * Num.clamp01(v / Float64.max(0.0001, c#top));
         let left = at#x + f#left;
-        let rule = Color.rgb8(226, 214, 186);
+        let rule = Color.rgb8(226, 232, 227);
         let isSpark = match c#plot { case Plot.Spark(_, _, _) => true case _ => false };
         let grid = if (isSpark) piece(left, base, f#width, 1.0, rule, 2) :: Nil
             else List.map(k -> piece(left, yOf(c#top * k), f#width, 1.0, rule, 2), 0.0 :: 0.5 :: 1.0 :: Nil);
-        let back = { at = at, item = RawDraw.box(c#size, Color.rgb8(255, 250, 236), 0) |> Render.rounded(6.0) };
+        let back = { at = at, item = RawDraw.box(c#size, Color.rgb8(255, 255, 255), 0) |> Render.rounded(6.0) };
         let mark = match c#picked {
-            case Some(i) if not List.isEmpty(periods(c)) => piece(left + slot(c) * Int32.toFloat64(i), at#y + f#top, slot(c), f#height, Color.rgb8(250, 228, 176), 1) :: Nil
+            case Some(i) if not List.isEmpty(periods(c)) => piece(left + slot(c) * Int32.toFloat64(i), at#y + f#top, slot(c), f#height, Color.rgb8(216, 238, 224), 1) :: Nil
             case _ => Nil
         };
         let art = match c#plot {
@@ -101,7 +101,7 @@ mod Chart {
         { at = { x = x, y = y }, item = RawDraw.box({ x = Float64.max(0.5, w), y = Float64.max(0.5, h) }, color, z) }
 
     def dashes(left: Float64, y: Float64, w: Float64): List[Render.PlacedItem] =
-        List.map(i -> piece(left + 10.0 * Int32.toFloat64(i), y, 6.0, 1.5, Color.rgb8(126, 108, 88), 2), List.range(0, Num.floorInt(w / 10.0)))
+        List.map(i -> piece(left + 10.0 * Int32.toFloat64(i), y, 6.0, 1.5, Color.rgb8(134, 148, 140), 2), List.range(0, Num.floorInt(w / 10.0)))
 
     def joined(color: Color, spots: List[Option[Vec2.Vec2]]): List[Render.PlacedItem] =
         List.zip(spots, List.drop(1, spots)) |> List.filterMap(pair -> match pair {

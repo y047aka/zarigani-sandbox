@@ -201,7 +201,7 @@ mod Reports {
 
     def lengths(ago: Int32, p: Pond, s: Session): Chart =
         let ps = List.mapWithIndex((i, m) -> (monthColumn("chart-lengths", Nil, i, m, s), Harvest.meanLength(Harvest.everyone(m#caught))), monthsOf(ago, p, s));
-        { name = "chart-lengths", size = { x = chartWidth(), y = 166.0 }, top = 10.0, picked = pickedOf("chart-lengths", s), plot = Plot.Points(Color.rgb8(122, 82, 48), ps) }
+        { name = "chart-lengths", size = { x = chartWidth(), y = 166.0 }, top = 10.0, picked = pickedOf("chart-lengths", s), plot = Plot.Points(Color.rgb8(28, 128, 76), ps) }
 
     def surveyed(ago: Int32, p: Pond): Chart =
         let cs = Harvest.surveys(ago, p);

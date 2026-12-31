@@ -46,6 +46,14 @@ mod Panels {
             (Ui.column(List.map(line -> Ui.text(Role.Body, line), StoryText.body(story))) |> Ui.gap(Gap.Medium)) ::
             onward :: Nil) |> Ui.onPress(Press.Close) |> NamedItems.withUiName(ScreenPart.Kind.StoryWindow)
 
+    /// 終了の確認。
+    pub def askQuit(g: GameDoc.Rec): Node =
+        Ui.panel(Surface.Window, Ui.column(
+            Ui.text(Role.Body, g#quitPrompt) ::
+            (Ui.row(Ui.button(g#quitYes, Press.QuitYes) :: (Ui.button(g#quitNo, Press.QuitNo) |> Ui.variant(Variant.Primary) |> Ui.initialFocus) :: Nil) |> Ui.gap(Gap.Medium)) :: Nil)
+            |> Ui.gap(Gap.Large) |> Ui.align(Align.Center)) |> Ui.padding(Gap.Px(28.0)) |> Ui.modal |> Ui.onPress(Press.QuitNo) |> Ui.key(Ui.Key.Name("quit"))
+            |> NamedItems.withUiName(ScreenPart.Kind.QuitPrompt)
+
     // ---- 冬の話し合い ----
 
     def winter(s: Session): Node =
@@ -54,7 +62,7 @@ mod Panels {
             Ui.panel(Surface.Card, Ui.column(
                 Ui.text(Role.Custom("lead"), title) :: Ui.text(Role.Caption, line) :: Ui.spacer() ::
                 (if (isOpen) Ui.button("これにする", Press.Decide(plan)) else Ui.text(Role.Caption, need)) :: Nil) |> Ui.gap(Gap.Medium))
-                |> Ui.padding(Gap.Px(16.0)) |> Ui.width(Size.Px(304.0)) |> Ui.height(Size.Px(270.0));
+                |> Ui.padding(Gap.Px(16.0)) |> Ui.width(Size.Px(309.0)) |> Ui.height(Size.Px(270.0));
         window("winter", 1000.0,
             Ui.column(Ui.text(Role.Heading, "この冬、池の水をどうする？") :: Ui.text(Role.Caption, "春までのあいだの水位を、池を管理する人たちと決めます。") :: Nil) ::
             (Ui.row(

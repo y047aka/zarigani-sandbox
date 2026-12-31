@@ -14,7 +14,7 @@ mod TitleView {
             Ui.panel(Surface.Card, Ui.column(
                 Ui.text(Role.Heading, StoryText.siteName(s)) :: Ui.text(Role.Caption, StoryText.siteLead(s)) :: Ui.spacer() :: Ui.text(Role.Caption, StoryText.siteGoal(s)) ::
                 (if (isOn) Ui.button(g#startLabel, Press.Depart) |> Ui.variant(Variant.Primary) |> Ui.initialFocus else Ui.button("ようすを見る", Press.Pick(s))) :: Nil) |> Ui.gap(Gap.Small))
-                |> Ui.selected(isOn) |> Ui.padding(Gap.Px(16.0)) |> Ui.width(Size.Px(360.0)) |> Ui.height(Size.Px(224.0)) |> Ui.key(Ui.Key.Name("card ${s}"))
+                |> Ui.selected(isOn) |> Ui.padding(Gap.Px(20.0)) |> Ui.width(Size.Px(360.0)) |> Ui.height(Size.Px(236.0)) |> Ui.key(Ui.Key.Name("card ${s}"))
         };
         let cards = Ui.row(card(Site.Terrace) :: card(Site.Valley) :: card(Site.Fringe) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.End) |> Ui.anchor(Align.Center, Align.End) |> NamedItems.withUiName(ScreenPart.Kind.StageCards);
         head :: cards :: Nil
