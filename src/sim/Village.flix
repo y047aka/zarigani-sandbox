@@ -5,7 +5,7 @@ mod Village {
     use Skill.Skill
     use Story.Story
     use Walker.Walker
-    use Water.{Regime, Winter, Turn}
+    use Water.{Regime, Winter}
     use fge::Vec2
 
     pub type alias Report = { year = Int32, season = Cal.Season, isFinal = Bool, ponds = List[Pond.Report] }
@@ -135,15 +135,15 @@ mod Village {
         })
 
     /// 人物を歩かせる。探ったマスと、捕れた数も返す。
-    pub def walk(way: Vec2.Vec2, days: Float64, v: Village): (Village, Option[(Int32, Float64)]) = match (v#walker, List.head(v#ponds)) {
+    pub def walk(tune: TuneDoc.Rec, way: Vec2.Vec2, days: Float64, v: Village): (Village, Option[(Int32, Float64)]) = match (v#walker, List.head(v#ponds)) {
         case (Some(w), Some(p)) =>
             let e = envOf(0, v);
-            let (moved, target) = Walker.advance(p#chart, isOpenTo(e, p), way, days, w);
+            let (moved, target) = Walker.advance(tune, p#chart, isOpenTo(e, p), way, days, w);
             match Option.filter(k -> not List.memberOf(k, p#fence), target) {
                 case None => ({ walker = Some(moved) | v }, None)
                 case Some(k) =>
                     let q = Work.gather(k, Pond.dayOf(e, p), e, p);
-                    ({ walker = Some(Walker.searched(k, moved)), ponds = q :: Nil | v }, Some((k, Catches.total(q#caught) - Catches.total(p#caught))))
+                    ({ walker = Some(Walker.searched(tune, k, moved)), ponds = q :: Nil | v }, Some((k, Catches.total(q#caught) - Catches.total(p#caught))))
             }
         case _ => (v, None)
     }

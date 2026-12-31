@@ -7,14 +7,14 @@ mod SceneView {
     use Site.{Footing, Shore, Site}
     use Skill.Skill
     use Stage.Plot
-    use fge::{Color, Mat4, Mesh3d, MultiMesh3d, Num, Scene3d, ShaderDoc, Vec2, Vec3}
+    use fge::{Color, Mat4, Mesh3d, MultiMesh3d, Num, Scene3d, Vec2, Vec3}
 
     /// 持ち上げている罠（池・元のマス・いまの盤の点）と、置こうとしている囲いのマス。
     pub type alias Lifted = { trap = Option[(Int32, Int32, Vec2.Vec2)], plot = Option[(Int32, List[Int32])] }
 
     pub type alias In = {
         t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, aim = Option[(Int32, Int32)], tint = Option[(Int32, Int32) -> Option[Color]],
-        eye = Stage.Eye, look = LookDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
+        eye = Stage.Eye, look = LookDoc.Rec, tune = TuneDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
     }
 
     type alias Mesh = Mesh3d.Mesh3d
@@ -155,7 +155,7 @@ mod SceneView {
                 case _ => (cellAt(fst(x), o#p), 0.0, fst(x))
             });
             // 見回りの仲間がそばに立っている罠は、ゆっくり上げて下ろす
-            let lifts = List.filterMap(f -> if (f#role == Role.Elder and f#pond == o#i) Option.map(k -> (k, Folk.lift(f)), f#cell) else None, v#folk) |> List.toMap;
+            let lifts = List.filterMap(f -> if (f#role == Role.Elder and f#pond == o#i) Option.map(k -> (k, Folk.lift(v#tune, f)), f#cell) else None, v#folk) |> List.toMap;
             let raised = k -> Map.getWithDefault(k, 0.0, lifts);
             many(v#figures#cage, List.map(x -> { let (p, up, k) = x; put(o, p, (if (up > 0.0) waterY(o) + up else floorAt(o, p, 0.42) + raised(k)), Num.tau() * scatter(k, 3), 1.0) }, at))
                 :: many(v#figures#float, List.map(x -> { let (p, up, k) = x; put(o, { x = p#x + 0.3, y = p#y + 0.2 }, waterY(o) + up + 0.03 * Num.sin(v#t * 1.6 + Int32.toFloat64(k)), 0.0, 1.0) }, at)) :: Nil
@@ -287,22 +287,14 @@ mod SceneView {
 
     // ---- 重ねる情報 ----
 
-    /// 下の水とザリガニが透ける、重ねた情報の札の材質。
-    def veil(alpha: Float64): Scene3d.Material3d =
-        let chan = c -> ShaderDoc.Field.VertexColor({ chan = c });
-        let shade = ShaderDoc.Shade.Rgb({ r = chan(ShaderDoc.TexChan.R), g = chan(ShaderDoc.TexChan.G), b = chan(ShaderDoc.TexChan.B) });
-        Scene3d.material({ name = "veil ${alpha}", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(alpha) }) }) |> Scene3d.withAlphaBlend(true)
-
     // WhyNot: MultiMesh3d で置かない。まとめ描きは半透明にならず、下の池が見えなくなる。
     def overlay(v: In, o: Place): List[Scene3d.Instance3d] = match v#tint {
         case None => Nil
         case Some(colorOf) =>
             let y = Float64.max(waterY(o), -0.3) + 0.06;
-            // 指しているマスだけ、透けない札にする
-            let (glass, solid) = (veil(0.72), veil(1.0));
             List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> {
                 let at = cellAt(k, o#p);
-                Scene3d.meshInstance(v#figures#tile, put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0)) |> Scene3d.withMaterial(if (v#aim == Some((o#i, k))) solid else glass) |> Scene3d.withTint(c)
+                Scene3d.meshInstance(v#figures#tile, put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0)) |> Scene3d.withMaterial(if (v#aim == Some((o#i, k))) v#figures#solid else v#figures#glass) |> Scene3d.withTint(c)
             }), Pond.cells(o#p))
     }
 }

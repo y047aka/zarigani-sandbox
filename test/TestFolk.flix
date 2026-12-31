@@ -10,7 +10,7 @@ mod TestFolk {
     /// 持ち場がどんなに遠くても、急がず、飛ばない。
     @Test
     def testNobodyRushes(): Unit \ Assert =
-        Assert.assertTrue(Rehearsal.shift(60)#fastest < Folk.pace() + 0.001)
+        Assert.assertTrue(Rehearsal.shift(60)#fastest < TuneDoc.rec(TuneDoc.defaults())#crewPace + 0.001)
 
     /// だれもが、歩く時と、立ち止まってはたらく時の両方を持つ。
     @Test

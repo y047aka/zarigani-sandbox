@@ -14,8 +14,8 @@
   "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
   "glyphs": "auto",
   "fonts": [
-    {"name": "default", "path": "assets/fonts/ibmplexsansjp-medium/IBMPlexSansJP-Medium.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/ibmplexsansjp-medium/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Medium.ttf", "sha256": "1d09f5e25b19e54b2c55da70de58f9962512c3e07ed7c3e1c9bad77ace5c22e6", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"},
-    {"name": "strong", "path": "assets/fonts/ibm-plex-sans-jp/IBMPlexSansJP-Bold.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/ibm-plex-sans-jp/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Bold.ttf", "sha256": "bd8a98b9b55c9ea3f0fa1ed094c15981788cc9a41b0357f4453014fd1d44da19", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"}
+    {"name": "default", "path": "assets/fonts/ibmplexsansjp-medium/IBMPlexSansJP-Medium.ttf", "fontSize": 26.0, "antialias": true, "license": "assets/fonts/ibmplexsansjp-medium/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Medium.ttf", "sha256": "1d09f5e25b19e54b2c55da70de58f9962512c3e07ed7c3e1c9bad77ace5c22e6", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"},
+    {"name": "strong", "path": "assets/fonts/ibm-plex-sans-jp/IBMPlexSansJP-Bold.ttf", "fontSize": 36.0, "antialias": true, "license": "assets/fonts/ibm-plex-sans-jp/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Bold.ttf", "sha256": "bd8a98b9b55c9ea3f0fa1ed094c15981788cc9a41b0357f4453014fd1d44da19", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"}
   ],
   "sounds": [
     {"name": "se_catch", "path": "atelier/sfx/se_catch.wav", "looping": false},
@@ -32,7 +32,7 @@
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
   "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "layer_list", "skills", "report", "report_past", "report_sizes", "report_pond", "report_pair", "waters", "story", "winter_talk", "library", "quit"],
-  "// web": "表紙で流れない曲は後から取る",
+  "// web": "音はどれも後から取る（届くまでは鳴らないだけで、始めるのを待たせない）。並びは、先に使う物から。太字も後から取り、届くまでは細い方の字で出す",
   "web": {
     "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",
     "keysDoc": "assets/player.keys.json",
@@ -42,7 +42,8 @@
         "off": {"buttons": [{"label": "", "action": "up", "size": 2, "anchor": "BottomLeft", "offset": {"x": 1, "y": 1}, "visible": false}]}
       }
     },
-    "deferred": ["atelier/bgm/bgm_pond.wav", "atelier/bgm/bgm_winter.wav"]
+    "deferredFonts": ["strong"],
+    "deferred": ["atelier/sfx/*.wav", "atelier/bgm/bgm_satoyama.wav", "atelier/bgm/bgm_pond.wav", "atelier/bgm/bgm_winter.wav"]
   },
   "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
   "tasks": {
@@ -79,6 +80,20 @@
         "title": "昼の見た目（太陽と影・空と霞・ポストプロセス）",
         "schema": "assets/look.schema.json",
         "role": "material"
+      },
+      {
+        "id": "tune",
+        "pattern": "assets/zarigani.tune.json",
+        "title": "歩く速さ・仲間のはたらき方・音量",
+        "schema": "assets/tune.schema.json",
+        "role": "tuning"
+      },
+      {
+        "id": "words",
+        "pattern": "assets/zarigani.words.json",
+        "title": "長い文（池・できごと・スキル・困りごと・資料）",
+        "schema": "assets/words.schema.json",
+        "role": "tuning"
       },
       {
         "id": "keys",

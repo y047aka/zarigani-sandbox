@@ -7,10 +7,6 @@ mod Walker {
         at = Vec2.Vec2, heading = Vec2.Vec2, isMoving = Bool, ahead = Option[Int32], rest = Float64, sinceSwing = Float64, hasWalked = Bool
     }
 
-    /// 1 日（1 秒）に歩くマスの数。
-    def speed(): Float64 = 0.75
-    /// 探ったあと、次に探れるまでの日数。
-    def pause(): Float64 = 0.5
     /// 歩いて入れる深さ（m）。
     pub def wadeable(): Float64 = 1.0
 
@@ -26,13 +22,13 @@ mod Walker {
     pub def cellNear(p: Vec2.Vec2, c: Chart): Option[Int32] = Site.cellAt(Num.roundInt(p#x), Num.roundInt(p#y), c)
 
     /// way へ days ぶん歩く。探る番が来ていれば、進む先のマスも返す。
-    pub def advance(c: Chart, isOpen: Int32 -> Bool, way: Vec2.Vec2, days: Float64, w: Walker): (Walker, Option[Int32]) =
+    pub def advance(tune: TuneDoc.Rec, c: Chart, isOpen: Int32 -> Bool, way: Vec2.Vec2, days: Float64, w: Walker): (Walker, Option[Int32]) =
         let size = Num.sqrt(way#x * way#x + way#y * way#y);
         let waited = { rest = Float64.max(0.0, w#rest - days), sinceSwing = Float64.min(9.0, w#sinceSwing + days), isMoving = false | w };
         if (size == 0.0) (waited, None)
         else {
             let (ux, uy) = (way#x / size, way#y / size);
-            let s = days * speed();
+            let s = days * tune#walkSpeed;
             let canStand = q -> Option.exists(isOpen, cellNear(q, c));
             // WhyNot: 斜めに塞がれたら止まる、にしない。岸に沿って滑らせないと、入り組んだ岸で引っかかる。
             let steps = { x = w#at#x + ux * s, y = w#at#y + uy * s } :: { x = w#at#x + ux * s, y = w#at#y } :: { x = w#at#x, y = w#at#y + uy * s } :: Nil;
@@ -46,8 +42,8 @@ mod Walker {
         }
 
     // WhyNot: 網を毎回振らない。せわしなく見えるので、2 回に 1 度だけ振って見せる。
-    pub def searched(k: Int32, w: Walker): Walker =
-        { ahead = Some(k), rest = pause(), sinceSwing = if (w#sinceSwing > 1.5 * pause()) 0.0 else w#sinceSwing | w }
+    pub def searched(tune: TuneDoc.Rec, k: Int32, w: Walker): Walker =
+        { ahead = Some(k), rest = tune#searchPause, sinceSwing = if (w#sinceSwing > 1.5 * tune#searchPause) 0.0 else w#sinceSwing | w }
 
     /// 水位が変わって立っていられなくなったら、いちばん近い所へ移る。
     pub def keepFooting(c: Chart, isOpen: Int32 -> Bool, w: Walker): Walker =

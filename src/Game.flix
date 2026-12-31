@@ -16,7 +16,7 @@ mod Game {
             |> App.withPostStack(Resources.read((res, _) -> res#post))
             |> App.withDocTable(DocRow.toDocTable(Res.docRows()))
             |> App.withAudio(ws -> Sound.cueNames({ before = ws#before#world, after = ws#after#world }))
-            |> App.withSustained(Resources.read((_, w) -> Sound.sustainOf(w)))
+            |> App.withSustained(Resources.read((res, w) -> Sound.sustainOf(TuneDoc.rec(res#tune), w)))
             |> App.withTouchPreset(Resources.read((_, w) -> if (World.isWalkable(w)) "" else "off"))
             |> DevHooks.attach
 }

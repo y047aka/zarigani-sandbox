@@ -34,14 +34,14 @@ mod SkillTree {
     def place(x: Float64, y: Float64, n: Node): Node =
         n |> Ui.anchor(Align.Start, Align.Start) |> Ui.transform({ offset = { x = x, y = y }, rotate = 0.0, scale = 1.0, opacity = 1.0 })
 
-    pub def view(s: Session): Node =
+    pub def view(words: Words.Words, s: Session): Node =
         let v = s#village;
         let limbs = List.partition(k -> Skill.isCatching((Skill.node(k))#branch), Skill.all());
-        let tree = Ui.stack(limb(v, fst(limbs)) ::: limb(v, snd(limbs)) ::: List.map(branchName(v), branches()) ::: List.flatMap(node(s), Skill.all()))
+        let tree = Ui.stack(limb(v, fst(limbs)) ::: limb(v, snd(limbs)) ::: List.map(branchName(v), branches()) ::: List.flatMap(node(words, s), Skill.all()))
             |> Ui.width(Size.Percent(1.0)) |> Ui.height(Size.Px(treeHeight()));
         let points = Ui.row(Ui.text(Role.Custom("lead"), "のこり ${Village.pointsLeft(v)} ポイント") :: Ui.text(Role.Caption, "次の1ポイントまで、あと${snd(Village.nextPoint(v))}匹") :: Nil)
             |> Ui.gap(Gap.Medium) |> Ui.align(Align.Center);
-        Ui.column(Ui.stack(tree :: (points |> Ui.anchor(Align.Start, Align.Start)) :: Nil) :: detail(s) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Stretch)
+        Ui.column(Ui.stack(tree :: (points |> Ui.anchor(Align.Start, Align.Start)) :: Nil) :: detail(words, s) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Stretch)
 
     // ---- 線 ----
 
@@ -87,7 +87,7 @@ mod SkillTree {
             |> Ui.variant(if (isOpen) Variant.Custom("tag") else Variant.Custom("later")) |> Ui.padding(Gap.Px(2.0)) |> Ui.width(Size.Px(58.0)) |> Ui.height(Size.Px(24.0)))
 
     /// 札と、右上の費用（習得したら「済」）。
-    def node(s: Session, k: Skill): List[Node] =
+    def node(words: Words.Words, s: Session, k: Skill): List[Node] =
         let at = corner(k);
         let (look, isLater) = match Village.refusalOf(k, s#village) {
             case Some(Refusal.AlreadyLearned) => (Variant.Custom("learned"), false)
@@ -98,7 +98,7 @@ mod SkillTree {
         };
         let fade = if (isLater) 0.55 else 1.0;
         let isLearned = Set.memberOf(k, s#village#known);
-        let names = List.map(Ui.oneLine(Role.Custom("skill")), SkillText.shortName(k));
+        let names = List.map(Ui.oneLine(Role.Custom("skill")), SkillText.shortName(words, k));
         let card = Ui.panel(Surface.Button, Ui.column(names) |> Ui.gap(Gap.None) |> Ui.align(Align.Stretch) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.onPress(Press.Choose(k))
             |> Ui.variant(look) |> Ui.selected(k == s#chosen) |> Ui.width(Size.Px(cardSize()#x)) |> Ui.height(Size.Px(cardSize()#y)) |> Ui.padding(Gap.Px(2.0)) |> Ui.key(Ui.Key.Name("skill ${k}"));
         let cost = Ui.panel(Surface.Item, Ui.text(Role.Custom("cost"), if (isLearned) "済" else "${Skill.cost(k)}") |> Ui.textAlign(Ui.TextAlign.Center))
@@ -108,22 +108,22 @@ mod SkillTree {
 
     // ---- 説明 ----
 
-    def detail(s: Session): Node =
+    def detail(words: Words.Words, s: Session): Node =
         let k = s#chosen;
         let v = s#village;
         let cages = Skill.cages(v#site, Set.insert(k, v#known)) - Skill.cages(v#site, v#known);
         let more = if (cages > 0 and k != Skill.CageTrapping) "罠が${cages}個増える。" else "";
         let says = line -> Ui.text(Role.Caption, line) |> Ui.textAlign(Ui.TextAlign.Center);
         let act = match Village.refusalOf(k, v) {
-            case None => Ui.button("${Skill.cost(k)}ポイントで${SkillText.deed(k)}", Press.Learn(k)) |> Ui.variant(Variant.Primary)
-            case Some(Refusal.AlreadyLearned) => says(SkillText.done(List.sumWith(p -> p#carp, v#ponds), k))
+            case None => Ui.button("${Skill.cost(k)}ポイントで${SkillText.deed(words, k)}", Press.Learn(k)) |> Ui.variant(Variant.Primary)
+            case Some(Refusal.AlreadyLearned) => says(SkillText.done(words, List.sumWith(p -> p#carp, v#ponds), k))
             case Some(Refusal.NeedsSkill(p)) => says("先に「${SkillText.name(p)}」を習得しましょう")
             case Some(Refusal.NotEnoughPoints(n)) => says("スキルポイントがあと${n}足りません")
-            case Some(Refusal.NotTaughtHere(site)) => says("${StoryText.siteName(site)}から習得できます")
+            case Some(Refusal.NotTaughtHere(site)) => says("${StoryText.siteName(words, site)}から習得できます")
             case Some(Refusal.WaterBusy) => says("池干しの最中はできません。満水に戻ってからにしましょう")
         };
-        let story = SkillText.evidence(k) |> Option.map(line -> Ui.text(Role.Caption, line)) |> Option.toList;
-        let words = Ui.column(Ui.text(Role.Custom("lead"), SkillText.name(k)) :: Ui.text(Role.Body, SkillText.effect(k) + more) :: story) |> Ui.gap(Gap.Px(4.0));
-        Ui.panel(Surface.Item, Ui.row((words |> Ui.width(Size.Grow(1.0))) :: (act |> Ui.width(Size.Px(210.0))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Center))
+        let story = SkillText.evidence(words, k) |> Option.map(line -> Ui.text(Role.Caption, line)) |> Option.toList;
+        let lines = Ui.column(Ui.text(Role.Custom("lead"), SkillText.name(k)) :: Ui.text(Role.Body, SkillText.effect(words, k) + more) :: story) |> Ui.gap(Gap.Px(4.0));
+        Ui.panel(Surface.Item, Ui.row((lines |> Ui.width(Size.Grow(1.0))) :: (act |> Ui.width(Size.Px(210.0))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Center))
             |> Ui.padding(Gap.Medium)
 }

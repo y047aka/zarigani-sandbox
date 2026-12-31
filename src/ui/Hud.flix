@@ -15,22 +15,22 @@ mod Hud {
     /// 画面の端の余白（design px）。
     pub def margin(): Float64 = 14.0
 
-    pub def view(h: In): List[Node] =
+    pub def view(words: Words.Words, h: In): List[Node] =
         let s = h#session;
-        (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
+        (status(words, s) |> Ui.anchor(Align.Start, Align.Start)) ::
             (catches(s) |> Ui.anchor(Align.End, Align.Start)) ::
-            (notices(s) |> Ui.anchor(Align.Center, Align.Start)) ::
+            (notices(words, s) |> Ui.anchor(Align.Center, Align.Start)) ::
             (Ui.row(walkPad(s)) |> Ui.anchor(Align.Start, Align.End)) :: Nil
 
     // ---- 左上：日付とスキル ----
 
-    def status(s: Session): Node =
+    def status(words: Words.Words, s: Session): Node =
         let v = s#village;
         let (progress, more) = Village.nextPoint(v);
         let points = Village.pointsLeft(v);
         let water = Water.label(v#regime) |> Option.map(l -> Ui.text(Role.Caption, l)) |> Option.toList;
         let date = Ui.panel(Surface.Window, Ui.column(
-            Ui.text(Role.Caption, "${StoryText.siteName(v#site)}　${Cal.yearOf(v#day)}年目") ::
+            Ui.text(Role.Caption, "${StoryText.siteName(words, v#site)}　${Cal.yearOf(v#day)}年目") ::
             (Ui.row(Ui.text(Role.Heading, Cal.dayText(v#day)) :: Ui.text(Role.Body, "${Cal.seasonName(Cal.seasonOf(v#day))}　水温${Num.roundInt(Cal.waterTemperature(v#day))}℃") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) ::
             (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の1ポイントまで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
             water) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0));
@@ -77,9 +77,9 @@ mod Hud {
 
     // ---- 上：知らせ ----
 
-    def notices(s: Session): Node =
+    def notices(words: Words.Words, s: Session): Node =
         Ui.column(List.map(n ->
-            Ui.button((if (List.length(s#village#ponds) > 1) "${StoryText.siteName(n#told#site)}：" else "") + StoryText.headline(n#told#story), Press.Open(Panel.Told(n#told#site, n#told#story)))
+            Ui.button((if (List.length(s#village#ponds) > 1) "${StoryText.siteName(words, n#told#site)}：" else "") + StoryText.headline(words, n#told#story), Press.Open(Panel.Told(n#told#site, n#told#story)))
                 |> Ui.variant(Variant.Custom("notice")) |> Ui.appear |> Ui.key(Ui.Key.Item("notice", n#id)), s#notices))
             |> Ui.gap(Gap.Small) |> Ui.align(Align.Center) |> NamedItems.withUiName(ScreenPart.Kind.Notices)
 
@@ -144,9 +144,9 @@ mod Hud {
 
     def cellPoint(k: Int32, p: Pond): Vec2.Vec2 = let t = Site.tile(k, p#chart); { x = Int32.toFloat64(t#x), y = Int32.toFloat64(t#y) }
 
-    pub def overPond(h: In): List[Node] =
+    pub def overPond(words: Words.Words, h: In): List[Node] =
         let v = h#session#village;
-        let each = List.flatMap(x -> { let (i, p) = x; trapCounts(h, i, p) ::: burrowCounts(h, i, p) ::: nameplate(h, i, p) }, List.mapWithIndex((i, p) -> (i, p), v#ponds));
+        let each = List.flatMap(x -> { let (i, p) = x; trapCounts(h, i, p) ::: burrowCounts(h, i, p) ::: nameplate(words, h, i, p) }, List.mapWithIndex((i, p) -> (i, p), v#ponds));
         each ::: aimed(h) ::: pops(h)
 
     def tag(name: String, s: String, w: Float64): Node =
@@ -191,7 +191,7 @@ mod Hud {
         }
 
     /// 2 つの池の名札。仲間の人数を「+」で移す。
-    def nameplate(h: In, i: Int32, p: Pond): List[Node] =
+    def nameplate(words: Words.Words, h: In, i: Int32, p: Pond): List[Node] =
         let v = h#session#village;
         if (List.length(v#ponds) < 2) Nil
         else {
@@ -201,7 +201,7 @@ mod Hud {
             let site = Pond.site(p);
             let entering = if (isUpper and Set.memberOf(Skill.InflowSurvey, v#known)) Ui.text(Role.Caption, "水路から ${Option.map(w -> w#entered, p#canal) |> Option.getWithDefault(0)}匹") :: Nil else Nil;
             let plate = Ui.panel(Surface.Card, Ui.column(
-                (Ui.row(Ui.text(Role.Body, StoryText.siteName(site)) :: Ui.text(Role.Body, "仲間${here}人") ::
+                (Ui.row(Ui.text(Role.Body, StoryText.siteName(words, site)) :: Ui.text(Role.Body, "仲間${here}人") ::
                     (Ui.button("+", Press.Allot(next)) |> Ui.minWidth(44.0) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.blockPointer;
             let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 4.0, y = 16.5 } else { x = 1.0, y = 5.0 }, 1.0);
             over(h#camera, at, { x = 300.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList

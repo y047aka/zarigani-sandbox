@@ -3,7 +3,10 @@ mod SceneRender {
 
     pub def one(): Unit \ IO = ShotOut.oneMain(spec())
 
-    pub def all(): Unit \ IO = ShotOut.allMain(spec())
+    // WhyNot: 描いた後に表を書かない。allMain は、描き終えるとプログラムごと終わる。
+    pub def all(): Unit \ IO =
+        UiAudit.write();
+        ShotOut.allMain(spec())
 
     /// 生成した PNG のパス列を返す（POST /render もこれを呼ぶ）。
     pub def allShots(): List[String] \ IO = ShotOut.writeAll(spec())

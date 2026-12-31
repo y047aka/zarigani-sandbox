@@ -91,14 +91,6 @@
       "order": 9,
       "type": "float"
     },
-    "psx": {
-      "default": false,
-      "group": "ポストプロセス",
-      "kind": "field",
-      "label": "PS1 風（粗い画素・頂点の揺れ・色数を落とす）",
-      "order": 23,
-      "type": "bool"
-    },
     "saturation": {
       "default": 1.12,
       "group": "ポストプロセス",

@@ -1,0 +1,2039 @@
+{
+  "//": "生成物: words の欄の宣言（DocSpec.make）から DocSpec.writeSchemas が書く。手で直さない",
+  "sections": {
+    "deedBuild": {
+      "default": "作る",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "作るもの",
+      "order": 162,
+      "type": "text"
+    },
+    "deedLearn": {
+      "default": "習得",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "ほかのスキル",
+      "order": 164,
+      "type": "text"
+    },
+    "deedRelease": {
+      "default": "放す",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "コイ",
+      "order": 163,
+      "type": "text"
+    },
+    "doneBuild": {
+      "default": "作りました",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "作った後",
+      "order": 165,
+      "type": "text"
+    },
+    "doneCarp": {
+      "default": "池のコイ {n}匹",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "コイがいるとき（{n} に数が入る）",
+      "order": 167,
+      "type": "text"
+    },
+    "doneLearn": {
+      "default": "習得ずみ",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "習得した後",
+      "order": 166,
+      "type": "text"
+    },
+    "doneNoCarp": {
+      "default": "いまはいません",
+      "group": "習得のボタン",
+      "kind": "field",
+      "label": "コイがいないとき",
+      "order": 168,
+      "type": "text"
+    },
+    "harvestCarp": {
+      "default": "コイ{n}匹も取りのぞきました。",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "取りのぞいたコイの数",
+      "order": 78,
+      "type": "text"
+    },
+    "harvestCaught": {
+      "default": "地域のみんなで一斉に捕まえ、{n}匹が捕れました。",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "捕れた数（{n} に数が入る）",
+      "order": 76,
+      "type": "text"
+    },
+    "harvestLast": {
+      "default": "巣穴や泥の中には、まだひそんでいます。干した池底を歩いて、水たまりや巣穴を探しましょう。",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "終わりの一言",
+      "order": 80,
+      "type": "text"
+    },
+    "harvestStranded": {
+      "default": "干上がった浅場に取りのこされて死んだザリガニ（多くは稚ザリ）も、約{n}匹いました。",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "干上がって死んだ数",
+      "order": 77,
+      "type": "text"
+    },
+    "harvestTraps": {
+      "default": "罠{n}個は引き上げてあります。水が戻ったら、元の場所に置きなおします。",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "引き上げた罠の数",
+      "order": 79,
+      "type": "text"
+    },
+    "library_burrows": {
+      "default": "巣穴と水位",
+      "group": "資料 巣穴と水位",
+      "kind": "field",
+      "label": "題",
+      "order": 188,
+      "type": "text"
+    },
+    "library_burrows_facts": {
+      "default": [
+        "少しの湿り気があれば、泥の中や巣穴で、しばらく乾燥に耐えると言われている。｜農林水産省の手引 (2026)",
+        "宮城県のため池では、巣穴は6月下旬から増え、8月から9月下旬に多くなった。｜シナイモツゴ郷の会の要旨 (2018)",
+        "千葉市の舟田池では、冬に水位を1から1.5m下げると巣穴が乾き、水へ移る途中のザリガニがゴイサギに食べられた。｜農林水産省の手引 (2026)"
+      ],
+      "group": "資料 巣穴と水位",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 189,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_burrows_game": {
+      "default": [
+        "水温が10℃を下回ると、岸辺で巣穴にこもります。この温度は仮定です。"
+      ],
+      "group": "資料 巣穴と水位",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 190,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_catching": {
+      "default": "捕獲の方法",
+      "group": "資料 捕獲の方法",
+      "kind": "field",
+      "label": "題",
+      "order": 200,
+      "type": "text"
+    },
+    "library_catching_facts": {
+      "default": [
+        "明るい部屋と暗い部屋をつないだ罠を約2,500m²の池に5台置くと、5か月でおよそ8割が捕れた。｜シナイモツゴ郷の会の要旨 (2016)",
+        "数が減った池では、池の外周に10から20mおきに罠を置いていた。効果が現れるまでに3年ほどかかった。｜農林水産省の手引 (2026)",
+        "ふつうの餌の罠に入る大きさの個体は、全体の2.3%しかいなかった（英国の川の、別の種）。｜Chadwickほか (2021)",
+        "池を干しても、泥の中や巣穴に残る。｜農林水産省の手引 (2026)"
+      ],
+      "group": "資料 捕獲の方法",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 201,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_catching_game": {
+      "default": [
+        "コイやサギに食べられた数も、捕獲に入れています。"
+      ],
+      "group": "資料 捕獲の方法",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 202,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_difference": {
+      "default": "ゲームと現実",
+      "group": "資料 ゲームと現実",
+      "kind": "field",
+      "label": "題",
+      "order": 206,
+      "type": "text"
+    },
+    "library_difference_facts": {
+      "default": [
+        "完全にいなくなった例は、ほとんどない。｜環境省の手引き (2022)"
+      ],
+      "group": "資料 ゲームと現実",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 207,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_difference_game": {
+      "default": [
+        "1日を1秒に縮めています。実際の池での日数や数を予測するものではありません。",
+        "現実では、池の持ち主や管理者の許可が要ります。道具や地域によっては、都道府県の許可も要ります。",
+        "ザリガニは1匹ずつではなく、大きさごとの数で計算しています。"
+      ],
+      "group": "資料 ゲームと現実",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 208,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_life": {
+      "default": "一生と繁殖",
+      "group": "資料 一生と繁殖",
+      "kind": "field",
+      "label": "題",
+      "order": 185,
+      "type": "text"
+    },
+    "library_life_facts": {
+      "default": [
+        "岡山県の池では、卵を抱えたメスが7月下旬から10月に、子を付けたメスが10月初旬から2月中旬に見られた。｜中田 (2023) 学会要旨",
+        "抱えていた卵は100から375個で、体の大きいメスほど多かった。｜中田 (2023) 学会要旨",
+        "かえった子は、2回脱皮するまで母親の腹につかまっている。｜米国南部の養殖資料 (SRAC 2403)"
+      ],
+      "group": "資料 一生と繁殖",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 186,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_life_game": {
+      "default": [
+        "産卵の時期は、岡山県の池に合わせています。無事に子を放せる母親の割合は仮定です。"
+      ],
+      "group": "資料 一生と繁殖",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 187,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_moving": {
+      "default": "動きと広がり",
+      "group": "資料 動きと広がり",
+      "kind": "field",
+      "label": "題",
+      "order": 191,
+      "type": "text"
+    },
+    "library_moving_facts": {
+      "default": [
+        "川で電波発信機を付けて追うと、動いた距離は1日に平均8.8mだった。半日で255m動くこともあった。｜Anastácioほか (2015)",
+        "夜、とくに雨の日は地上も歩く。離れたため池まで、陸を数百m移動した例がある。｜環境省の手引き (2022)",
+        "宮城県の670m²の池では、水が流れ込む所の網で、5月から9月に1,024匹が捕れた。｜芦澤・藤本 (2012)"
+      ],
+      "group": "資料 動きと広がり",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 192,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_moving_game": {
+      "default": [
+        "池を2.5m四方のマスに分け、暖かい日ほど隣のマスへ動きやすくしています。"
+      ],
+      "group": "資料 動きと広がり",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 193,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_natives": {
+      "default": "在来の生きもの",
+      "group": "資料 在来の生きもの",
+      "kind": "field",
+      "label": "題",
+      "order": 197,
+      "type": "text"
+    },
+    "library_natives_facts": {
+      "default": [
+        "魚の卵や稚魚、水生昆虫、ヤゴ、貝などを食べる。水草を切って、隠れ場所や産卵場所も減らす。｜環境省のページ",
+        "罠1つに入る数が20匹を下回ると、ヤゴの数がはっきり増えた。｜農林水産省の手引 (2026)",
+        "ザリガニを食べる外来魚だけを取りのぞくと、ザリガニが大発生することがある。｜環境省の手引き（改訂版）"
+      ],
+      "group": "資料 在来の生きもの",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 198,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_natives_game": {
+      "default": [
+        "生きものごとの増えやすさと、食べられやすさは仮定です。"
+      ],
+      "group": "資料 在来の生きもの",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 199,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_places": {
+      "default": "各地の取り組み",
+      "group": "資料 各地の取り組み",
+      "kind": "field",
+      "label": "題",
+      "order": 203,
+      "type": "text"
+    },
+    "library_places_facts": {
+      "default": [
+        "宮城県大崎市：NPOと農家、住民、学校が力を合わせ、ザリガニの捕獲と、絶滅のおそれがある魚シナイモツゴの保護を続けている。｜農林水産省の手引 (2026)",
+        "岩手県奥州市：池の成り立ちと被害をまとめた冊子を集落の農家すべてに配り、翌年の夏の捕獲に20名が集まった。｜農林水産省の手引 (2026)",
+        "山口県山口市：毎年、夏休みの親子を招いて観察会を開き、ビオトープの手入れと捕獲をみんなで行っている。｜農林水産省の手引 (2026)",
+        "愛知県安城市：用排水路で、罠を等間隔にせず、ザリガニの集まる場所にまとめて置いている。｜農林水産省の手引 (2026)"
+      ],
+      "group": "資料 各地の取り組み",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 204,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_places_game": {
+      "default": [],
+      "group": "資料 各地の取り組み",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 205,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_plants": {
+      "default": "水草とにごり",
+      "group": "資料 水草とにごり",
+      "kind": "field",
+      "label": "題",
+      "order": 194,
+      "type": "text"
+    },
+    "library_plants_facts": {
+      "default": [
+        "霞ヶ浦のそばの実験池では、ザリガニを1m²に3から9匹入れた囲いで、水中の水草がまったく育たなかった。｜科研費の実績報告 (2006年度)",
+        "同じ実験で、水のにごりへの影響は、ザリガニよりコイのほうが大きかった。｜科研費の実績報告 (2006年度)",
+        "舟田池では、冬の水位下げでザリガニが減ると、水草が育ち、水が澄んだ。｜農林水産省の手引 (2026)"
+      ],
+      "group": "資料 水草とにごり",
+      "kind": "field",
+      "label": "文献の話（本文｜出どころ）",
+      "order": 195,
+      "type": {
+        "list": "text"
+      }
+    },
+    "library_plants_game": {
+      "default": [
+        "水草が増えると水が澄み、澄むと水草がさらに育ちます。向きは文献に合わせ、増え方の数値は仮定です。"
+      ],
+      "group": "資料 水草とにごり",
+      "kind": "field",
+      "label": "「このゲームでは」の文",
+      "order": 196,
+      "type": {
+        "list": "text"
+      }
+    },
+    "nativeDivingBeetle": {
+      "default": "水草の茎に卵を産む、水生昆虫です。水草が戻らないと、暮らせません。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "ゲンゴロウ",
+      "order": 85,
+      "type": "text"
+    },
+    "nativeDragonfly": {
+      "default": "ヤゴは、水草や泥の中で小さな生きものを食べて育ちます。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "ヤゴ（トンボ）",
+      "order": 84,
+      "type": "text"
+    },
+    "nativeFuna": {
+      "default": "池の底ちかくで暮らす魚です。卵や稚魚が、ザリガニに食べられます。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "フナ",
+      "order": 82,
+      "type": "text"
+    },
+    "nativeLoach": {
+      "default": "泥にもぐって暮らす魚です。卵や稚魚が、ザリガニに食べられます。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "ドジョウ",
+      "order": 83,
+      "type": "text"
+    },
+    "nativeLostFish": {
+      "default": "魚は、自分ではほかの池から移ってこられません。いちどいなくなると、なかなか戻りません。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "魚がいなくなったとき",
+      "order": 88,
+      "type": "text"
+    },
+    "nativeLostInsect": {
+      "default": "池が良くなれば、まわりの水辺から飛んで戻ってくるかもしれません。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "虫や貝がいなくなったとき",
+      "order": 89,
+      "type": "text"
+    },
+    "nativeMedaka": {
+      "default": "水草に卵を産む、小さな魚です。水草と、ゆるやかな流れが要ります。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "メダカ",
+      "order": 81,
+      "type": "text"
+    },
+    "nativeSnail": {
+      "default": "池の底で藻を食べて暮らします。底の泥が落ちついた池に増えます。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "マルタニシ",
+      "order": 87,
+      "type": "text"
+    },
+    "nativeWaterScorpion": {
+      "default": "細長い前脚で獲物をとらえる、水生昆虫です。水草を足場にします。",
+      "group": "在来の生きもの",
+      "kind": "field",
+      "label": "ミズカマキリ",
+      "order": 86,
+      "type": "text"
+    },
+    "siteFringe": {
+      "default": "里はずれの池",
+      "group": "池",
+      "kind": "field",
+      "label": "名前",
+      "order": 7,
+      "type": "text"
+    },
+    "siteFringeGoal": {
+      "default": "目標：2つの池の回復 ／ 5年",
+      "group": "池",
+      "kind": "field",
+      "label": "目標",
+      "order": 9,
+      "type": "text"
+    },
+    "siteFringeLead": {
+      "default": "水路でつながる2つの池。仲間10人と罠を、どちらへ回すかを決める。",
+      "group": "池",
+      "kind": "field",
+      "label": "説明",
+      "order": 8,
+      "type": "text"
+    },
+    "siteLake": {
+      "default": "下の大きな池",
+      "group": "池",
+      "kind": "field",
+      "label": "名前",
+      "order": 10,
+      "type": "text"
+    },
+    "siteTerrace": {
+      "default": "棚田の小さな池",
+      "group": "池",
+      "kind": "field",
+      "label": "名前",
+      "order": 1,
+      "type": "text"
+    },
+    "siteTerraceGoal": {
+      "default": "目標：根絶 ／ 3年",
+      "group": "池",
+      "kind": "field",
+      "label": "目標",
+      "order": 3,
+      "type": "text"
+    },
+    "siteTerraceLead": {
+      "default": "はじめての池。自分の手でザリガニを捕りきり、根絶をめざす。",
+      "group": "池",
+      "kind": "field",
+      "label": "説明",
+      "order": 2,
+      "type": "text"
+    },
+    "siteValley": {
+      "default": "谷あいのため池",
+      "group": "池",
+      "kind": "field",
+      "label": "名前",
+      "order": 4,
+      "type": "text"
+    },
+    "siteValleyGoal": {
+      "default": "目標：回復か根絶 ／ 5年",
+      "group": "池",
+      "kind": "field",
+      "label": "目標",
+      "order": 6,
+      "type": "text"
+    },
+    "siteValleyLead": {
+      "default": "広くて深い池。仲間と技をふやして、水草と生きものを呼びもどす。",
+      "group": "池",
+      "kind": "field",
+      "label": "説明",
+      "order": 5,
+      "type": "text"
+    },
+    "skillBurrowDigging": {
+      "default": "岸のきわや干上がった所で、シャベルで巣穴を掘る。冬ごもりの個体や、卵を抱えたメスが捕れる。",
+      "group": "スキル 巣穴掘り",
+      "kind": "field",
+      "label": "効き目",
+      "order": 93,
+      "type": "text"
+    },
+    "skillBurrowDiggingCard": {
+      "default": [
+        "巣穴掘り"
+      ],
+      "group": "スキル 巣穴掘り",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 122,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillBurrowSquad": {
+      "default": "シャベルを持った仲間が、巣穴の多い所を毎日1か所ずつ掘る。",
+      "group": "スキル 巣穴掘りを任せる",
+      "kind": "field",
+      "label": "効き目",
+      "order": 94,
+      "type": "text"
+    },
+    "skillBurrowSquadCard": {
+      "default": [
+        "巣穴掘りを",
+        "任せる"
+      ],
+      "group": "スキル 巣穴掘りを任せる",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 123,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillBurrowSurvey": {
+      "default": "岸を見て回り、巣穴の場所と数を調べる。掘る所を選ぶ目安になる。",
+      "group": "スキル 巣穴の調査",
+      "kind": "field",
+      "label": "効き目",
+      "order": 107,
+      "type": "text"
+    },
+    "skillBurrowSurveyCard": {
+      "default": [
+        "巣穴の調査"
+      ],
+      "group": "スキル 巣穴の調査",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 136,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillBurrowSurveyStory": {
+      "default": "宮城県の水田地帯では、巣穴は8月から9月下旬に増えます。",
+      "group": "スキル 巣穴の調査",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 151,
+      "type": "text"
+    },
+    "skillCageTrapping": {
+      "default": "協力者が、かご罠を岸辺に置く。大きな個体ほどよく入る。15匹でいっぱいになる。押すと引き上げ、つまむと運べる。",
+      "group": "スキル かご罠",
+      "kind": "field",
+      "label": "効き目",
+      "order": 95,
+      "type": "text"
+    },
+    "skillCageTrappingCard": {
+      "default": [
+        "かご罠"
+      ],
+      "group": "スキル かご罠",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 124,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillCanalNet": {
+      "default": "水路の入り口の手前に網を張り、上ってくるザリガニの多くを捕る。",
+      "group": "スキル 水路の網",
+      "kind": "field",
+      "label": "効き目",
+      "order": 110,
+      "type": "text"
+    },
+    "skillCanalNetCard": {
+      "default": [
+        "水路の網"
+      ],
+      "group": "スキル 水路の網",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 139,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillCanalNetStory": {
+      "default": "宮城県の、2つのため池をつなぐ水路では、網で1年に約1,500匹が捕れた年があります。",
+      "group": "スキル 水路の網",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 153,
+      "type": "text"
+    },
+    "skillCarpRelease": {
+      "default": "コイを放す。大きさを問わずザリガニを食べる。ただし水生昆虫や貝も食べ、水をにごらせる。取りのぞけるのは池干しのときだけ。",
+      "group": "スキル コイの放流 I",
+      "kind": "field",
+      "label": "効き目",
+      "order": 115,
+      "type": "text"
+    },
+    "skillCarpReleaseCard": {
+      "default": [
+        "コイの放流",
+        "I"
+      ],
+      "group": "スキル コイの放流 I",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 144,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillCrowdedCarp": {
+      "default": "コイをさらに放す。食べる量がふえるぶん、水のにごりと、水草や虫への害も大きくなる。",
+      "group": "スキル コイの放流 IV",
+      "kind": "field",
+      "label": "効き目",
+      "order": 118,
+      "type": "text"
+    },
+    "skillCrowdedCarpCard": {
+      "default": [
+        "コイの放流",
+        "IV"
+      ],
+      "group": "スキル コイの放流 IV",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 147,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillDipNetting": {
+      "default": "手づかみをやめて、たも網で探る。1回に3匹まで捕れ、稚ザリもすくえる。少し深い所にも入れる。",
+      "group": "スキル たも網 I",
+      "kind": "field",
+      "label": "効き目",
+      "order": 90,
+      "type": "text"
+    },
+    "skillDipNettingCard": {
+      "default": [
+        "たも網 I"
+      ],
+      "group": "スキル たも網 I",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 119,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillDrainingTogether": {
+      "default": "冬に水を抜き、残った水たまりでまとめて捕る。水草の種が目をさまし、コイも取りのぞける。10月の話し合いで選ぶ。",
+      "group": "スキル 池干しと捕獲",
+      "kind": "field",
+      "label": "効き目",
+      "order": 102,
+      "type": "text"
+    },
+    "skillDrainingTogetherCard": {
+      "default": [
+        "池干しと",
+        "捕獲"
+      ],
+      "group": "スキル 池干しと捕獲",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 131,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillDrainingTogetherStory": {
+      "default": "農林水産省の手引は、池干しを一斉捕獲の好機とする一方、天敵の魚が減って増えることもあるとしています。",
+      "group": "スキル 池干しと捕獲",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 155,
+      "type": "text"
+    },
+    "skillFinerMesh": {
+      "default": "罠に5mm目の網を張る。逃げていた小さな個体も、罠に残るようになる。",
+      "group": "スキル 罠の改良 I",
+      "kind": "field",
+      "label": "効き目",
+      "order": 99,
+      "type": "text"
+    },
+    "skillFinerMeshCard": {
+      "default": [
+        "罠の改良 I"
+      ],
+      "group": "スキル 罠の改良 I",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 128,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillInflowSurvey": {
+      "default": "水路から入ってくるザリガニを数える。",
+      "group": "スキル 入ってくる道の調査",
+      "kind": "field",
+      "label": "効き目",
+      "order": 109,
+      "type": "text"
+    },
+    "skillInflowSurveyCard": {
+      "default": [
+        "入ってくる",
+        "道の調査"
+      ],
+      "group": "スキル 入ってくる道の調査",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 138,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillInflowSurveyStory": {
+      "default": "宮城県のあるため池では、5か月に、流れ込みの網で1,024匹が捕れました。",
+      "group": "スキル 入ってくる道の調査",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 152,
+      "type": "text"
+    },
+    "skillLandSurvey": {
+      "default": "水を下げている間に、陸へ逃げたザリガニを数える。多くは、水が戻ると帰ってくる。",
+      "group": "スキル 陸の移動の調査",
+      "kind": "field",
+      "label": "効き目",
+      "order": 111,
+      "type": "text"
+    },
+    "skillLandSurveyCard": {
+      "default": [
+        "陸の移動の",
+        "調査"
+      ],
+      "group": "スキル 陸の移動の調査",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 140,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillLandSurveyStory": {
+      "default": "ザリガニは陸も歩き、数百m離れた水辺へ移った例もあります。",
+      "group": "スキル 陸の移動の調査",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 156,
+      "type": "text"
+    },
+    "skillManyCages": {
+      "default": "罠の数をさらにふやして、岸のすき間をうめる。",
+      "group": "スキル 罠を増やす II",
+      "kind": "field",
+      "label": "効き目",
+      "order": 98,
+      "type": "text"
+    },
+    "skillManyCagesCard": {
+      "default": [
+        "罠を増やす",
+        "II"
+      ],
+      "group": "スキル 罠を増やす II",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 127,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillManyCarp": {
+      "default": "コイをさらに放す。食べる量がふえるぶん、水のにごりと、水草や虫への害も大きくなる。",
+      "group": "スキル コイの放流 III",
+      "kind": "field",
+      "label": "効き目",
+      "order": 117,
+      "type": "text"
+    },
+    "skillManyCarpCard": {
+      "default": [
+        "コイの放流",
+        "III"
+      ],
+      "group": "スキル コイの放流 III",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 146,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillMoreCages": {
+      "default": "罠の数をふやす。1個の力は変わらないが、池の広い範囲で捕れる。",
+      "group": "スキル 罠を増やす I",
+      "kind": "field",
+      "label": "効き目",
+      "order": 96,
+      "type": "text"
+    },
+    "skillMoreCagesCard": {
+      "default": [
+        "罠を増やす",
+        "I"
+      ],
+      "group": "スキル 罠を増やす I",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 125,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillMoreCarp": {
+      "default": "コイをさらに放す。食べる量がふえるぶん、水のにごりと、水草や虫への害も大きくなる。",
+      "group": "スキル コイの放流 II",
+      "kind": "field",
+      "label": "効き目",
+      "order": 116,
+      "type": "text"
+    },
+    "skillMoreCarpCard": {
+      "default": [
+        "コイの放流",
+        "II"
+      ],
+      "group": "スキル コイの放流 II",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 145,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillNetSquad": {
+      "default": "たも網を持った仲間が、毎日1か所ずつ浅場を探る。腕前はあなたと同じ。",
+      "group": "スキル 網を任せる",
+      "kind": "field",
+      "label": "効き目",
+      "order": 92,
+      "type": "text"
+    },
+    "skillNetSquadCard": {
+      "default": [
+        "網を任せる"
+      ],
+      "group": "スキル 網を任せる",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 121,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillRefugeTub": {
+      "default": "池のそばに水草の容器を2つ置く。春から夏に、ヤゴとミズカマキリが少しずつ増える。",
+      "group": "スキル 避難ビオトープ",
+      "kind": "field",
+      "label": "効き目",
+      "order": 114,
+      "type": "text"
+    },
+    "skillRefugeTubCard": {
+      "default": [
+        "避難",
+        "ビオトープ"
+      ],
+      "group": "スキル 避難ビオトープ",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 143,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillRefugeTubStory": {
+      "default": "環境省の手引に、池の隣の容器をトンボが使った例があります。どれだけ増えるかは分かっていません。",
+      "group": "スキル 避難ビオトープ",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 159,
+      "type": "text"
+    },
+    "skillSheetFence": {
+      "default": "水を下げるとき、池のまわりを波板で囲い、陸へ逃げるザリガニを内側で捕る。",
+      "group": "スキル 波板の囲い",
+      "kind": "field",
+      "label": "効き目",
+      "order": 112,
+      "type": "text"
+    },
+    "skillSheetFenceCard": {
+      "default": [
+        "波板の囲い"
+      ],
+      "group": "スキル 波板の囲い",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 141,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillSheetFenceStory": {
+      "default": "ため池の水を抜くとき、まわりをシートで囲って、広がるのを防いだ例があります。",
+      "group": "スキル 波板の囲い",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 157,
+      "type": "text"
+    },
+    "skillSizeSurvey": {
+      "default": "捕った大きさと手間を記録し、残っている数を週に1回推定する。成体の分布も見られる。",
+      "group": "スキル 大きさを測る調査",
+      "kind": "field",
+      "label": "効き目",
+      "order": 103,
+      "type": "text"
+    },
+    "skillSizeSurveyCard": {
+      "default": [
+        "大きさを",
+        "測る調査"
+      ],
+      "group": "スキル 大きさを測る調査",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 132,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillSizeSurveyStory": {
+      "default": "捕るほど同じ手間で捕れる数が減ることを使う「除去法」です。条件がそろわないと、大きく外れることもあります。",
+      "group": "スキル 大きさを測る調査",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 160,
+      "type": "text"
+    },
+    "skillSkilledNetting": {
+      "default": "網さばきが上達し、1回に6匹まで捕れる。",
+      "group": "スキル たも網 II",
+      "kind": "field",
+      "label": "効き目",
+      "order": 91,
+      "type": "text"
+    },
+    "skillSkilledNettingCard": {
+      "default": [
+        "たも網 II"
+      ],
+      "group": "スキル たも網 II",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 120,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillSundayClass": {
+      "default": "6から9月の日曜に、親子が岸辺で釣りとたも網をする。大きな個体も稚ザリも捕れる。",
+      "group": "スキル 日曜の親子教室",
+      "kind": "field",
+      "label": "効き目",
+      "order": 101,
+      "type": "text"
+    },
+    "skillSundayClassCard": {
+      "default": [
+        "日曜の",
+        "親子教室"
+      ],
+      "group": "スキル 日曜の親子教室",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 130,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillTrapLog": {
+      "default": "罠ごとに、1日あたり何匹入ったかを記録して見せる。動かす罠を選ぶ目安になる。",
+      "group": "スキル 罠ごとの記録",
+      "kind": "field",
+      "label": "効き目",
+      "order": 105,
+      "type": "text"
+    },
+    "skillTrapLogCard": {
+      "default": [
+        "罠ごとの",
+        "記録"
+      ],
+      "group": "スキル 罠ごとの記録",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 134,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillTrapLogStory": {
+      "default": "農林水産省の手引は、罠の数や手間あたりに捕れた数を記録しながら続けることが大切だとしています。",
+      "group": "スキル 罠ごとの記録",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 149,
+      "type": "text"
+    },
+    "skillTrapScouts": {
+      "default": "週に1度、仲間が入りの悪い罠を5個まで、ザリガニの多い所へ移す。",
+      "group": "スキル 罠の再配置",
+      "kind": "field",
+      "label": "効き目",
+      "order": 106,
+      "type": "text"
+    },
+    "skillTrapScoutsCard": {
+      "default": [
+        "罠の再配置"
+      ],
+      "group": "スキル 罠の再配置",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 135,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillTrapScoutsStory": {
+      "default": "農林水産省の手引は、捕れぐあいに合わせて罠の場所を見直すことをすすめています。",
+      "group": "スキル 罠の再配置",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 148,
+      "type": "text"
+    },
+    "skillTrapSquad": {
+      "default": "仲間が、すべての罠を毎日引き上げる。いっぱいで休む罠がなくなる。",
+      "group": "スキル 罠を任せる",
+      "kind": "field",
+      "label": "効き目",
+      "order": 97,
+      "type": "text"
+    },
+    "skillTrapSquadCard": {
+      "default": [
+        "罠を任せる"
+      ],
+      "group": "スキル 罠を任せる",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 126,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillTwinRooms": {
+      "default": "明るい部屋で誘い、暗い部屋から出さない罠に作り変える。入口がいつも空いていて、続けて捕れる。",
+      "group": "スキル 罠の改良 II",
+      "kind": "field",
+      "label": "効き目",
+      "order": 100,
+      "type": "text"
+    },
+    "skillTwinRoomsCard": {
+      "default": [
+        "罠の改良 II"
+      ],
+      "group": "スキル 罠の改良 II",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 129,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillTwinRoomsStory": {
+      "default": "実際に使うには、都道府県の特別採捕許可が要ります。",
+      "group": "スキル 罠の改良 II",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 161,
+      "type": "text"
+    },
+    "skillWeedBundles": {
+      "default": "束ねた網を岸ぎわに沈める。もぐりこんだ稚ザリや小さな個体を、2週間に1度引き上げる。",
+      "group": "スキル 人工水草",
+      "kind": "field",
+      "label": "効き目",
+      "order": 104,
+      "type": "text"
+    },
+    "skillWeedBundlesCard": {
+      "default": [
+        "人工水草"
+      ],
+      "group": "スキル 人工水草",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 133,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillWeedBundlesStory": {
+      "default": "農林水産省の実証調査では、罠では大型、人工水草では小型の個体がおもに捕れました。",
+      "group": "スキル 人工水草",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 150,
+      "type": "text"
+    },
+    "skillWeedFence": {
+      "default": "浅場の1か所を細かい網で囲い、水草の苗を植える。食べられずに育ち、池じゅうへ広がるもとになる。つまむと運べる。",
+      "group": "スキル 水草の囲い",
+      "kind": "field",
+      "label": "効き目",
+      "order": 113,
+      "type": "text"
+    },
+    "skillWeedFenceCard": {
+      "default": [
+        "水草の囲い"
+      ],
+      "group": "スキル 水草の囲い",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 142,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillWeedFenceStory": {
+      "default": "オランダの湖の実験では、囲って植えた水草は育ち、囲っただけの所は芽生えませんでした。",
+      "group": "スキル 水草の囲い",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 158,
+      "type": "text"
+    },
+    "skillWinterLowering": {
+      "default": "冬の間、水を途中まで下げてサギを呼ぶ。罠も続けられ、魚は深い所で冬を越せる。10月の話し合いで選ぶ。",
+      "group": "スキル 冬の水位下げ",
+      "kind": "field",
+      "label": "効き目",
+      "order": 108,
+      "type": "text"
+    },
+    "skillWinterLoweringCard": {
+      "default": [
+        "冬の",
+        "水位下げ"
+      ],
+      "group": "スキル 冬の水位下げ",
+      "kind": "field",
+      "label": "札の字（1 行ずつ）",
+      "order": 137,
+      "type": {
+        "list": "text"
+      }
+    },
+    "skillWinterLoweringStory": {
+      "default": "千葉市の舟田池では、冬の水位下げを続けると減り、1年休むとまた増えました。",
+      "group": "スキル 冬の水位下げ",
+      "kind": "field",
+      "label": "もとになった話",
+      "order": 154,
+      "type": "text"
+    },
+    "storyBothRecovered": {
+      "default": "2つの池がよみがえった！",
+      "group": "できごと BothRecovered",
+      "kind": "field",
+      "label": "見出し",
+      "order": 74,
+      "type": "text"
+    },
+    "storyBothRecoveredBody": {
+      "default": [
+        "水草が茂り、メダカやヤゴ、水生昆虫が戻ってきました。",
+        "ザリガニを完全にゼロにできなくても、少ないまま保てば、池は元気になります。このまま見守りつづけることもできます。"
+      ],
+      "group": "できごと BothRecovered",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 75,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyBroodReleased": {
+      "default": "見つけそこねたメスが稚ザリを放った",
+      "group": "できごと BroodReleased",
+      "kind": "field",
+      "label": "見出し",
+      "order": 27,
+      "type": "text"
+    },
+    "storyBroodReleasedBody": {
+      "default": [
+        "残っていたメスが巣穴で卵を抱えていて、稚ザリがいっせいに出てきました。",
+        "親が数匹残るだけでも、ひと腹で数百匹に戻ります。減ってからも手をゆるめないことが大切です。"
+      ],
+      "group": "できごと BroodReleased",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 28,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyBroodingInBurrows": {
+      "default": "繁殖期：メスが巣穴で卵を抱えている",
+      "group": "できごと BroodingInBurrows",
+      "kind": "field",
+      "label": "見出し",
+      "order": 23,
+      "type": "text"
+    },
+    "storyBroodingInBurrowsBody": {
+      "default": [
+        "交尾を終えたメスは巣穴にこもり、100から400個ほどの卵を腹に抱えて守ります。",
+        "こもったメスは罠に入りません。この時期に効くのは巣穴掘りです。"
+      ],
+      "group": "できごと BroodingInBurrows",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 24,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyCarpReleased": {
+      "default": "コイを放した",
+      "group": "できごと CarpReleased",
+      "kind": "field",
+      "label": "見出し",
+      "order": 48,
+      "type": "text"
+    },
+    "storyCarpReleasedBody": {
+      "default": [
+        "コイはザリガニを食べます。けれどコイも、もとからこの池にいた魚ではありません。水生昆虫や貝を食べ、水草を掘りかえして水をにごらせます。",
+        "取りのぞけるのは、池干しのときだけです。"
+      ],
+      "group": "できごと CarpReleased",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 49,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyCatchRules": {
+      "default": "捕まえたザリガニを、よそへ放してはいけない",
+      "group": "できごと CatchRules",
+      "kind": "field",
+      "label": "見出し",
+      "order": 46,
+      "type": "text"
+    },
+    "storyCatchRulesBody": {
+      "default": [
+        "アメリカザリガニは、2023年6月から「条件付特定外来生物」です。捕ることや家で飼うことは、許可なしでできます。",
+        "野外に放すこと、売り買いすること、たくさんの人に配ることは、法律で禁止されています。"
+      ],
+      "group": "できごと CatchRules",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 47,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyClassOpened": {
+      "default": "今年の親子教室が始まった",
+      "group": "できごと ClassOpened",
+      "kind": "field",
+      "label": "見出し",
+      "order": 60,
+      "type": "text"
+    },
+    "storyClassOpenedBody": {
+      "default": [
+        "9月まで、日曜ごとに親子が岸辺でザリガニを捕ります。釣りには大きな個体が寄り、たも網には稚ザリが入ります。",
+        "神奈川県の自然環境保全センターでも、訪れた人がザリガニを釣る催しを続けています。"
+      ],
+      "group": "できごと ClassOpened",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 61,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyClimbersCome": {
+      "default": "水路を上ってくるザリガニが増えてきた",
+      "group": "できごと ClimbersCome",
+      "kind": "field",
+      "label": "見出し",
+      "order": 62,
+      "type": "text"
+    },
+    "storyClimbersComeBody": {
+      "default": [
+        "夏の終わりから秋に、下の大きな池からたくさんのザリガニが水路を上ってきます。",
+        "宮城県のため池の水路でも、8から10月に網へ入る数がぐんと増えました。"
+      ],
+      "group": "できごと ClimbersCome",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 63,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyCompensation": {
+      "default": "大きな個体が減って、稚ザリが増えている",
+      "group": "できごと Compensation",
+      "kind": "field",
+      "label": "見出し",
+      "order": 29,
+      "type": "text"
+    },
+    "storyCompensationBody": {
+      "default": [
+        "大きなザリガニは、小さな稚ザリを食べます。大きな個体ばかり捕ると、共食いが減って、稚ザリが生き残りやすくなることがあります。",
+        "たも網や目の細かい罠を合わせて、小さい個体も捕りましょう。"
+      ],
+      "group": "できごと Compensation",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 30,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyDragonflyBoom": {
+      "default": "ヤゴが増えている",
+      "group": "できごと DragonflyBoom",
+      "kind": "field",
+      "label": "見出し",
+      "order": 56,
+      "type": "text"
+    },
+    "storyDragonflyBoomBody": {
+      "default": [
+        "ザリガニを減らした池では、まずトンボのヤゴが増えることが知られています。",
+        "トンボは飛んできて卵を産むので、食べる相手がいなくなると、すぐに戻ってきます。"
+      ],
+      "group": "できごと DragonflyBoom",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 57,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyDrainingStarted": {
+      "default": "池干しが始まった",
+      "group": "できごと DrainingStarted",
+      "kind": "field",
+      "label": "見出し",
+      "order": 33,
+      "type": "text"
+    },
+    "storyDrainingStartedBody": {
+      "default": [
+        "池の水を抜きはじめました。ザリガニや魚は、残った水たまりに集まります。",
+        "一部のザリガニは湿った巣穴に逃げこみ、水がなくても生きのびます。"
+      ],
+      "group": "できごと DrainingStarted",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 34,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyEcosystemRecovered": {
+      "default": "池がよみがえった！",
+      "group": "できごと EcosystemRecovered",
+      "kind": "field",
+      "label": "見出し",
+      "order": 72,
+      "type": "text"
+    },
+    "storyEcosystemRecoveredBody": {
+      "default": [
+        "水草が茂り、メダカやヤゴ、水生昆虫が戻ってきました。",
+        "ザリガニを完全にゼロにできなくても、少ないまま保てば、池は元気になります。このまま見守りつづけることもできます。"
+      ],
+      "group": "できごと EcosystemRecovered",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 73,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyEgretsCome": {
+      "default": "浅くなった池にサギが来た",
+      "group": "できごと EgretsCome",
+      "kind": "field",
+      "label": "見出し",
+      "order": 37,
+      "type": "text"
+    },
+    "storyEgretsComeBody": {
+      "default": [
+        "水ぎわに取りのこされたザリガニを、サギが食べています。食べた数も捕獲に数えます。",
+        "千葉市の舟田池では、冬に水位を下げつづけるとザリガニが減り、1年休むとまた増えました。"
+      ],
+      "group": "できごと EgretsCome",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 38,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyEradicationAchieved": {
+      "default": "池のザリガニがいなくなった！",
+      "group": "できごと EradicationAchieved",
+      "kind": "field",
+      "label": "見出し",
+      "order": 66,
+      "type": "text"
+    },
+    "storyEradicationAchievedBody": {
+      "default": [
+        "池の中のアメリカザリガニが、1匹もいなくなりました。",
+        "実際の池では、捕れない年が何年も続くことを確かめて、はじめて根絶と言えます。まわりの水辺からの入りなおしにも気をつけましょう。"
+      ],
+      "group": "できごと EradicationAchieved",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 67,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyEradicationConfirmed": {
+      "default": "根絶を確かめた！",
+      "group": "できごと EradicationConfirmed",
+      "kind": "field",
+      "label": "見出し",
+      "order": 68,
+      "type": "text"
+    },
+    "storyEradicationConfirmedBody": {
+      "default": [
+        "捕れない日が続き、みんなで池じゅうを調べても、ザリガニは見つかりませんでした。",
+        "ゲームでは短くしていますが、実際には、いないことを確かめるのに長い年月がかかります。"
+      ],
+      "group": "できごと EradicationConfirmed",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 69,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyFirstPoint": {
+      "default": "スキルポイントがたまった",
+      "group": "できごと FirstPoint",
+      "kind": "field",
+      "label": "見出し",
+      "order": 17,
+      "type": "text"
+    },
+    "storyFirstPointBody": {
+      "default": [
+        "捕まえた数がスキルポイントになりました。「スキル」を開いて、どこから伸ばすかを選びましょう。",
+        "全部を習得するのは大変です。いまの池に要るものから選びましょう。"
+      ],
+      "group": "できごと FirstPoint",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 18,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyHarvest": {
+      "default": "池干しで{caught}匹を捕獲",
+      "group": "できごと Harvest",
+      "kind": "field",
+      "label": "見出し",
+      "order": 43,
+      "type": "text"
+    },
+    "storyJuvenileRelease": {
+      "default": "巣穴から稚ザリが出てきた",
+      "group": "できごと JuvenileRelease",
+      "kind": "field",
+      "label": "見出し",
+      "order": 25,
+      "type": "text"
+    },
+    "storyJuvenileReleaseBody": {
+      "default": [
+        "かえった子は、しばらく母親の腹につかまって育ち、やがて独り立ちします。",
+        "ひと腹で数百匹。小さいうちは罠の網目を抜けるので、たも網や目の細かい罠で捕りましょう。"
+      ],
+      "group": "できごと JuvenileRelease",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 26,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyLowDensityReached": {
+      "default": "ザリガニがめっきり減った",
+      "group": "できごと LowDensityReached",
+      "kind": "field",
+      "label": "見出し",
+      "order": 31,
+      "type": "text"
+    },
+    "storyLowDensityReachedBody": {
+      "default": [
+        "始めのころより、ずっと少なくなりました。メスが相手に出会えず、増える力も弱まっています。",
+        "ただし、罠に入るのはおもに大きな個体です。残った小さな個体には、網や巣穴掘りを使いましょう。"
+      ],
+      "group": "できごと LowDensityReached",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 32,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyLoweringStarted": {
+      "default": "冬の水位下げが始まった",
+      "group": "できごと LoweringStarted",
+      "kind": "field",
+      "label": "見出し",
+      "order": 35,
+      "type": "text"
+    },
+    "storyLoweringStartedBody": {
+      "default": [
+        "水位をゆっくり下げ、2月の終わりまで低いままにします。3月に、田んぼで使う水をためます。",
+        "深い所の水は残るので、魚や水生昆虫はそこで冬を越せます。"
+      ],
+      "group": "できごと LoweringStarted",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 36,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyMurkyWater": {
+      "default": "水がにごって、水草が育ちにくい",
+      "group": "できごと MurkyWater",
+      "kind": "field",
+      "label": "見出し",
+      "order": 52,
+      "type": "text"
+    },
+    "storyMurkyWaterBody": {
+      "default": [
+        "ザリガニが底の泥を巻き上げ、泥を押さえる水草も切ってしまうので、水がにごります。",
+        "光が届かないと水草は育たず、水はもっとにごります。この悪い流れを断つには、ザリガニを減らすことです。"
+      ],
+      "group": "できごと MurkyWater",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 53,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyNativeLost": {
+      "default": "{native}が池からいなくなった",
+      "group": "できごと NativeLost",
+      "kind": "field",
+      "label": "見出し",
+      "order": 59,
+      "type": "text"
+    },
+    "storyNativeReturned": {
+      "default": "{native}が戻ってきた",
+      "group": "できごと NativeReturned",
+      "kind": "field",
+      "label": "見出し",
+      "order": 58,
+      "type": "text"
+    },
+    "storyPlantsReturning": {
+      "default": "水草が戻ってきた",
+      "group": "できごと PlantsReturning",
+      "kind": "field",
+      "label": "見出し",
+      "order": 50,
+      "type": "text"
+    },
+    "storyPlantsReturningBody": {
+      "default": [
+        "食べられる量が減り、水草が育ってきました。メダカの産卵場所や、水生昆虫の足場、稚魚の隠れ家になります。",
+        "池の変わりようを見た地域の人たちが、手伝いに来てくれました。スキルポイントが少し増えます。"
+      ],
+      "group": "できごと PlantsReturning",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 51,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyPondRecovered": {
+      "default": "{site}が、回復の目標に届いた",
+      "group": "できごと PondRecovered",
+      "kind": "field",
+      "label": "見出し",
+      "order": 70,
+      "type": "text"
+    },
+    "storyPondRecoveredBody": {
+      "default": [
+        "水草、水の澄みぐあい、在来の生きものが、すべて目標に届きました。もう1つの池も届けば、2つの池がよみがえります。",
+        "手を離したままにすると、また増えることがあります。"
+      ],
+      "group": "できごと PondRecovered",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 71,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storySeedBankSprouts": {
+      "default": "干した池底から水草が芽ぶいた",
+      "group": "できごと SeedBankSprouts",
+      "kind": "field",
+      "label": "見出し",
+      "order": 44,
+      "type": "text"
+    },
+    "storySeedBankSproutsBody": {
+      "default": [
+        "池の底を干して日に当てると、泥の中で眠っていた水草の種が目をさまします。",
+        "芽を食べるザリガニが少ないうちに、水草を根づかせましょう。"
+      ],
+      "group": "できごと SeedBankSprouts",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 45,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storySpringAwakening": {
+      "default": "春：ザリガニが動きだす",
+      "group": "できごと SpringAwakening",
+      "kind": "field",
+      "label": "見出し",
+      "order": 21,
+      "type": "text"
+    },
+    "storySpringAwakeningBody": {
+      "default": [
+        "水が温まり、ザリガニが巣穴から出てエサを探しはじめました。",
+        "浅い岸辺によく集まります。罠も、岸の近くに置くとよく入ります。"
+      ],
+      "group": "できごと SpringAwakening",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 22,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyStragglersFound": {
+      "default": "一斉に調べたら、まだ残っていた",
+      "group": "できごと StragglersFound",
+      "kind": "field",
+      "label": "見出し",
+      "order": 64,
+      "type": "text"
+    },
+    "storyStragglersFoundBody": {
+      "default": [
+        "捕れない日が続いたので、みんなで池じゅうを調べました。すると、まだ残っていました。",
+        "巣穴にこもった個体や小さな稚ザリは、罠にも網にも入りにくいのです。ここでやめると、また増えてしまいます。"
+      ],
+      "group": "できごと StragglersFound",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 65,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storySummerFalling": {
+      "default": "田んぼに水を送り、池の水が減っていく",
+      "group": "できごと SummerFalling",
+      "kind": "field",
+      "label": "見出し",
+      "order": 39,
+      "type": "text"
+    },
+    "storySummerFallingBody": {
+      "default": [
+        "田んぼへ水を送るので、夏のため池は水が減ります。浅い岸は干上がり、ザリガニは残った水へ移ります。",
+        "岸の罠は、仲間が新しい水ぎわへ動かします。"
+      ],
+      "group": "できごと SummerFalling",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 40,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWaterClearing": {
+      "default": "水が澄んできた",
+      "group": "できごと WaterClearing",
+      "kind": "field",
+      "label": "見出し",
+      "order": 54,
+      "type": "text"
+    },
+    "storyWaterClearingBody": {
+      "default": [
+        "ザリガニが活発な季節なのに、池の底が見えるようになってきました。",
+        "水草が泥を押さえるので、水はさらに澄み、水草ももっと育ちます。池が自分で良くなりはじめました。"
+      ],
+      "group": "できごと WaterClearing",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 55,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWelcomeFringe": {
+      "default": "{site}へようこそ",
+      "group": "できごと WelcomeFringe",
+      "kind": "field",
+      "label": "見出し",
+      "order": 15,
+      "type": "text"
+    },
+    "storyWelcomeFringeBody": {
+      "default": [
+        "里はずれの小さな池は、水路で下の大きな池につながっています。大きな池のザリガニが、水路を上って入ってきます。",
+        "ここで捕るのは、地元の仲間たちです。あなたの役目は、10人の仲間と罠を2つの池にどう分け、どのスキルから習得するかを決めること。",
+        "池の名札の「+」を押すと、もう1つの池から仲間が1人移り、罠もいっしょに動きます。"
+      ],
+      "group": "できごと WelcomeFringe",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 16,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWelcomeTerrace": {
+      "default": "{site}へようこそ",
+      "group": "できごと WelcomeTerrace",
+      "kind": "field",
+      "label": "見出し",
+      "order": 11,
+      "type": "text"
+    },
+    "storyWelcomeTerraceBody": {
+      "default": [
+        "棚田に水を送る小さな池です。アメリカザリガニが増えすぎて、水草はすっかりなくなりました。",
+        "めざすのは根絶。池の中を歩くと、行く先のザリガニを探って捕まえます。捕った数はスキルポイントになります。",
+        "卵から出てくる稚ザリは、ひと腹で数百匹。夏の終わりまでに、親をどれだけ減らせるかが勝負です。"
+      ],
+      "group": "できごと WelcomeTerrace",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 12,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWelcomeValley": {
+      "default": "{site}へようこそ",
+      "group": "できごと WelcomeValley",
+      "kind": "field",
+      "label": "見出し",
+      "order": 13,
+      "type": "text"
+    },
+    "storyWelcomeValleyBody": {
+      "default": [
+        "谷をせき止めた、棚田の池の何倍も広くて深いため池です。水草は食べつくされ、メダカやゲンゴロウが姿を消しつつあります。",
+        "ひとりでは捕りきれません。罠を置き、仲間をふやし、地域の行事も力にしましょう。罠は、押すと引き上げ、つまむと別の場所へ運べます。",
+        "ザリガニを1匹残らず捕れなくても、少ないまま保てば、生きものは戻ってきます。"
+      ],
+      "group": "できごと WelcomeValley",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 14,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWinterDormancy": {
+      "default": "冬：ザリガニは巣穴へ",
+      "group": "できごと WinterDormancy",
+      "kind": "field",
+      "label": "見出し",
+      "order": 19,
+      "type": "text"
+    },
+    "storyWinterDormancyBody": {
+      "default": [
+        "水温が10℃を下回ると、ザリガニは岸の巣穴や泥の中でじっと冬を越します。罠にはほとんど入りません。",
+        "動かない冬は、巣穴を掘ったり、水を下げたりする好機です。"
+      ],
+      "group": "できごと WinterDormancy",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 20,
+      "type": {
+        "list": "text"
+      }
+    },
+    "storyWinterTalkComing": {
+      "default": "来月は、冬の水位を決める話し合い",
+      "group": "できごと WinterTalkComing",
+      "kind": "field",
+      "label": "見出し",
+      "order": 41,
+      "type": "text"
+    },
+    "storyWinterTalkComingBody": {
+      "default": [
+        "10月の中ごろ、池を管理する人たちが、冬の間の水位を決めます。",
+        "「池干しと捕獲」か「冬の水位下げ」を習得していれば、そのときに選べます。"
+      ],
+      "group": "できごと WinterTalkComing",
+      "kind": "field",
+      "label": "説明の段落",
+      "order": 42,
+      "type": {
+        "list": "text"
+      }
+    },
+    "troubleBareAutumn": {
+      "default": "水草が戻らないまま、冬を迎えた",
+      "group": "困りごと BareAutumn",
+      "kind": "field",
+      "label": "見出し",
+      "order": 171,
+      "type": "text"
+    },
+    "troubleBareAutumnWhy": {
+      "default": "芽生えても、ザリガニに食べられてしまいます。池底の泥には、水草のタネが眠っています。",
+      "group": "困りごと BareAutumn",
+      "kind": "field",
+      "label": "理由",
+      "order": 172,
+      "type": "text"
+    },
+    "troubleDeepOnesLeft": {
+      "default": "浅場より深い所にも、多く残っている",
+      "group": "困りごと DeepOnesLeft",
+      "kind": "field",
+      "label": "見出し",
+      "order": 177,
+      "type": "text"
+    },
+    "troubleDeepOnesLeftWhy": {
+      "default": "浅場と、水深40cmから1mの所の混みぐあいが、同じくらいになりました。",
+      "group": "困りごと DeepOnesLeft",
+      "kind": "field",
+      "label": "理由",
+      "order": 178,
+      "type": "text"
+    },
+    "troubleHardToFind": {
+      "default": "数が減り、見つけにくくなった",
+      "group": "困りごと HardToFind",
+      "kind": "field",
+      "label": "見出し",
+      "order": 183,
+      "type": "text"
+    },
+    "troubleHardToFindWhy": {
+      "default": "少なくなったザリガニは、石や水草の陰に散らばっています。",
+      "group": "困りごと HardToFind",
+      "kind": "field",
+      "label": "理由",
+      "order": 184,
+      "type": "text"
+    },
+    "troubleInsectsFading": {
+      "default": "ミズカマキリが減った",
+      "group": "困りごと InsectsFading",
+      "kind": "field",
+      "label": "見出し",
+      "order": 181,
+      "type": "text"
+    },
+    "troubleInsectsFadingWhy": {
+      "default": "ザリガニに食べられるうえ、つかまる水草も足りません。",
+      "group": "困りごと InsectsFading",
+      "kind": "field",
+      "label": "理由",
+      "order": 182,
+      "type": "text"
+    },
+    "troubleMothersHidden": {
+      "default": "抱卵メスが巣穴にこもっていた",
+      "group": "困りごと MothersHidden",
+      "kind": "field",
+      "label": "見出し",
+      "order": 169,
+      "type": "text"
+    },
+    "troubleMothersHiddenWhy": {
+      "default": "抱卵メスは、ほとんど巣穴を出ません。",
+      "group": "困りごと MothersHidden",
+      "kind": "field",
+      "label": "理由",
+      "order": 170,
+      "type": "text"
+    },
+    "troubleShootsEaten": {
+      "default": "水草の芽が食べられ、増えなかった",
+      "group": "困りごと ShootsEaten",
+      "kind": "field",
+      "label": "見出し",
+      "order": 173,
+      "type": "text"
+    },
+    "troubleShootsEatenWhy": {
+      "default": "水草が育つ季節ですが、芽生えるそばからザリガニに食べられています。",
+      "group": "困りごと ShootsEaten",
+      "kind": "field",
+      "label": "理由",
+      "order": 174,
+      "type": "text"
+    },
+    "troubleSmallOnesLeft": {
+      "default": "残っている成体は、Mサイズが多い",
+      "group": "困りごと SmallOnesLeft",
+      "kind": "field",
+      "label": "見出し",
+      "order": 179,
+      "type": "text"
+    },
+    "troubleSmallOnesLeftWhy": {
+      "default": "餌に寄ってきて捕まるのは、おもにLサイズです。Mサイズも卵を産みます。",
+      "group": "困りごと SmallOnesLeft",
+      "kind": "field",
+      "label": "理由",
+      "order": 180,
+      "type": "text"
+    },
+    "troubleStillMany": {
+      "default": "捕り続けても、まだ多く見かける",
+      "group": "困りごと StillMany",
+      "kind": "field",
+      "label": "見出し",
+      "order": 175,
+      "type": "text"
+    },
+    "troubleStillManyWhy": {
+      "default": "捕った分を、育って加わる成体が埋めています。",
+      "group": "困りごと StillMany",
+      "kind": "field",
+      "label": "理由",
+      "order": 176,
+      "type": "text"
+    }
+  },
+  "version": 1
+}

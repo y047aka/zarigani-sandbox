@@ -16,18 +16,11 @@ mod Folk {
     /// 仲間 1 人の回り方。cells は池をひと回りする順。from は始める所（0〜1）、stride は何か所先へ歩くか。
     type alias Round = { role = Role, id = Int32, start = Float64, stride = Int32, cells = Unit -> List[Int32] }
 
-    /// 1 秒に歩くマスの数。
-    pub def pace(): Float64 = 0.6
-    /// 1 か所ではたらく秒。
-    def stint(): Float64 = 6.3
-    /// 罠 1 個のそばに立ち止まる秒。
-    def haulTime(): Float64 = 3.6
-
-    def stayOf(r: Role): Float64 = if (r == Role.Elder) haulTime() else stint()
+    def stayOf(tune: TuneDoc.Rec, r: Role): Float64 = if (r == Role.Elder) tune#haulStay else tune#crewStay
 
     /// 見回りの仲間が、そばの罠を持ち上げている高さ。
-    pub def lift(f: Person): Float64 =
-        if (f#isMoving) 0.0 else 0.45 * Num.sin(Num.pi() * Num.clamp01(f#stay / haulTime()))
+    pub def lift(tune: TuneDoc.Rec, f: Person): Float64 =
+        if (f#isMoving) 0.0 else 0.45 * Num.sin(Num.pi() * Num.clamp01(f#stay / tune#haulStay))
 
     def spot(k: Int32, c: Chart): Vec2.Vec2 = let t = Site.tile(k, c); { x = Int32.toFloat64(t#x), y = Int32.toFloat64(t#y) }
 
@@ -81,22 +74,22 @@ mod Folk {
         List.filterMap(i -> List.nth(i * List.length(ks) / n, ks), List.range(0, n))
 
     /// 毎コマ、それぞれをはたらかせるか、次の持ち場へ少し歩かせる。
-    pub def step(v: Village, dt: Float64, folk: List[Person]): List[Person] =
+    pub def step(tune: TuneDoc.Rec, v: Village, dt: Float64, folk: List[Person]): List[Person] =
         List.mapWithIndex((i, p) -> {
             let e = Village.envOf(i, v);
             let find = id -> List.find(f -> f#id == id + 100 * i, folk);
             let crew = List.filterMap(r -> match find(r#id) {
-                case None => List.nth(Num.floorInt(r#start * Int32.toFloat64(List.length(r#cells()))), ring(p#chart, r#cells())) |> Option.map(k -> arriving(i, r#role, r#id, k, p))
-                case Some(f) => Some(work(r, p, dt, f))
+                case None => List.nth(Num.floorInt(r#start * Int32.toFloat64(List.length(r#cells()))), ring(p#chart, r#cells())) |> Option.map(k -> arriving(tune, i, r#role, r#id, k, p))
+                case Some(f) => Some(work(tune, r, p, dt, f))
             }, rounds(e, p));
-            crew ::: guests(i, visitors(e, p), folk, p)
+            crew ::: guests(tune, i, visitors(e, p), folk, p)
         }, v#ponds) |> List.flatMap(identity)
 
     /// 集まった人は、終わるまで同じ所にいる。
-    def guests(pond: Int32, called: Option[Unit -> List[Int32]], folk: List[Person], p: Pond): List[Person] = match called {
+    def guests(tune: TuneDoc.Rec, pond: Int32, called: Option[Unit -> List[Int32]], folk: List[Person], p: Pond): List[Person] = match called {
         case None => Nil
         case Some(cells) => match List.filter(f -> f#pond == pond and f#id >= 40 + 100 * pond, folk) {
-            case Nil => List.mapWithIndex((n, k) -> arriving(pond, if (Int32.modulo(n, 3) == 2) Role.Elder else Role.Child, 40 + n, k, p) |> still, cells())
+            case Nil => List.mapWithIndex((n, k) -> arriving(tune, pond, if (Int32.modulo(n, 3) == 2) Role.Elder else Role.Child, 40 + n, k, p) |> still, cells())
             case here => here
         }
     }
@@ -104,9 +97,9 @@ mod Folk {
     /// 持ち場の罠を持たない人にする。
     def still(f: Person): Person = { cell = None | f }
 
-    def arriving(pond: Int32, role: Role, id: Int32, k: Int32, p: Pond): Person =
+    def arriving(tune: TuneDoc.Rec, pond: Int32, role: Role, id: Int32, k: Int32, p: Pond): Person =
         let at = post(role, k, p);
-        { role = role, id = id + 100 * pond, pond = pond, cell = Some(k), at = at, goal = at, heading = facing(role, k, at, p), isMoving = false, stay = stayOf(role) }
+        { role = role, id = id + 100 * pond, pond = pond, cell = Some(k), at = at, goal = at, heading = facing(role, k, at, p), isMoving = false, stay = stayOf(tune, role) }
 
     /// マス k の仕事をするときに立つ所。罠は、池の内側のそばに立つ。
     def post(role: Role, k: Int32, p: Pond): Vec2.Vec2 =
@@ -130,8 +123,8 @@ mod Folk {
         let middle = heart(c);
         List.map(k -> (bearing(middle, spot(k, c)), k), ks) |> Sort.sortStable |> List.map(snd)
 
-    def work(r: Round, p: Pond, dt: Float64, f: Person): Person =
-        if (f#isMoving) walk(dt, p, f)
+    def work(tune: TuneDoc.Rec, r: Round, p: Pond, dt: Float64, f: Person): Person =
+        if (f#isMoving) walk(tune, dt, p, f)
         else if (f#stay > dt) {
             let to = Option.map(k -> facing(f#role, k, f#at, p), f#cell) |> Option.getWithDefault(f#heading);
             { stay = f#stay - dt, heading = turned(dt, to, f#heading) | f }
@@ -149,11 +142,11 @@ mod Folk {
         let i = List.count(k -> bearing(middle, spot(k, p#chart)) < here, cells);
         List.nth(Int32.modulo(i + r#stride, Int32.max(1, List.length(cells))), cells)
 
-    def walk(dt: Float64, p: Pond, f: Person): Person =
-        let s = dt * pace();
+    def walk(tune: TuneDoc.Rec, dt: Float64, p: Pond, f: Person): Person =
+        let s = dt * tune#crewPace;
         let to = between(f#at, f#goal);
         let d = far(to);
-        if (d <= s) { at = f#goal, isMoving = false, stay = stayOf(f#role) | f }
+        if (d <= s) { at = f#goal, isMoving = false, stay = stayOf(tune, f#role) | f }
         else {
             let way = if (f#role == Role.Elder) alongShore(p, f) else to;
             let n = Float64.max(0.0001, far(way));

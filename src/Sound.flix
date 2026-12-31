@@ -62,7 +62,7 @@ mod Sound {
     }
 
     /// このフレームで鳴り続けていてほしい曲。窓を読んでいる間は、少し下げる。
-    pub def sustainOf(w: World.World): List[App.Sustain] =
+    pub def sustainOf(tune: TuneDoc.Rec, w: World.World): List[App.Sustain] =
         let isReading = Option.exists(s -> not List.isEmpty(s#panels), World.sessionOf(w));
-        { name = bgmName(bgmOf(w)), volume = if (isReading) 0.32 else 0.55, pitch = 1.0 } :: Nil
+        { name = bgmName(bgmOf(w)), volume = if (isReading) tune#bgmReading else tune#bgmVolume, pitch = 1.0 } :: Nil
 }

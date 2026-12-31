@@ -7,7 +7,7 @@ mod World {
     use Village.{Report, Told, Village}
     use fge::{Camera3d, Num, Sort, Vec2, Vec3}
 
-    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command] }
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command], tune = TuneDoc.Rec }
 
     /// 左のボタン。Clicked は部品の無い所を、OnStick は歩くスティックの上で押している間。ほかの部品の上で押した分は Held になる。
     pub enum Mouse with Eq, ToString { case Up case Clicked case OnStick case Held }
@@ -150,34 +150,34 @@ mod World {
         if (w#quit != Quit.Playing) w
         else match w#screen {
             case Screen.Title(_) => w
-            case Screen.Travel(t) => travel(t, w)
+            case Screen.Travel(t) => travel(input#tune, t, w)
             case Screen.Play(s) => { screen = Screen.Play(play(input, dt, cameraOf(w), s)) | w }
         }
 
     def daysPerFrame(): Int32 = 12
 
-    def travel(t: Trip, w: World): World =
+    def travel(tune: TuneDoc.Rec, t: Trip, w: World): World =
         let last = Int32.min(Pond.spinUpDays(), t#day + daysPerFrame());
         let ponds = List.map(p -> List.foldLeft((q, d) -> Pond.neglect(d, q), p, List.range(t#day + 1, last + 1)), t#ponds);
         if (last < Pond.spinUpDays()) { screen = Screen.Travel({ day = last, ponds = ponds | t }) | w }
-        else { screen = Screen.Play(begin(Village.open(t#site, ponds, t#known, t#points))) | w }
+        else { screen = Screen.Play(begin(tune, Village.open(t#site, ponds, t#known, t#points))) | w }
 
     def freshDesk(): Desk = { ago = 0, page = Page.Harvest, pond = 0, peek = None }
 
-    pub def begin(v: Village): Session =
+    pub def begin(tune: TuneDoc.Rec, v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
-          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
+          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(tune, v, 0.0, Nil),
           zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
-        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
+        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * input#tune#wheelZoom) | s0 }, input#commands);
         let s2 = if (List.isEmpty(s1#panels)) steered(input, handle(input, { aim = if (input#isOnUi) None else cellUnder(s1) | s1 })) else { grip = Grip.Free, aim = None, steer = Vec2.zero() | s1 };
         if (isStopped(s2)) s2
         else {
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
                          notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - dt | n }, s2#notices)),
-                         folk = Folk.step(s2#village, dt, s2#folk) | s2 };
-            advance(dt, walk(aged#steer, dt, aged))
+                         folk = Folk.step(input#tune, s2#village, dt, s2#folk) | s2 };
+            advance(dt, walk(input#tune, aged#steer, dt, aged))
         }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
@@ -247,8 +247,8 @@ mod World {
 
     // ---- 歩く・日が進む ----
 
-    def walk(way: Vec2.Vec2, days: Float64, s: Session): Session =
-        let (v, got) = Village.walk(way, days, s#village);
+    def walk(tune: TuneDoc.Rec, way: Vec2.Vec2, days: Float64, s: Session): Session =
+        let (v, got) = Village.walk(tune, way, days, s#village);
         match got {
             case Some((k, n)) if n >= 1.0 => { village = v, pops = { pond = 0, cell = k, n = Num.roundInt(n), age = 0.0 } :: s#pops | s }
             case _ => { village = v | s }

@@ -1,0 +1,11 @@
+{
+  "bgmReading": 0.32,
+  "bgmVolume": 0.55,
+  "crewPace": 0.6,
+  "crewStay": 6.3,
+  "haulStay": 3.6,
+  "searchPause": 0.5,
+  "version": 1,
+  "walkSpeed": 0.75,
+  "wheelZoom": 0.12
+}

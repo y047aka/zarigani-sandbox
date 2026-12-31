@@ -6,10 +6,11 @@ mod Controls {
     // WhyNot: 決定をここで読まない。画面の UI（MenuView）が受けて World.press へ渡す。ここへ届くクリックは、部品の無い所を押した分だけ。
     /// 毎フレームのシステム（入力を World.step へ渡す入口）。
     pub def update(frame: App.Frame, res: Res.Res, w: World.World): World.World =
-        World.step(inputOf(frame, KeysDoc.rec(res#keys), World.screenName(w) == "Title"), frame#dt, w)
+        World.step(inputOf(frame, res, World.screenName(w) == "Title"), frame#dt, w)
             |> next -> if (World.screenName(w) == "Title" and App.justPressed(GameEngine.Key.Escape, frame)) World.askQuit(next) else next
 
-    def inputOf(frame: App.Frame, k: KeysDoc.Rec, onTitle: Bool): World.Input =
+    def inputOf(frame: App.Frame, res: Res.Res, onTitle: Bool): World.Input =
+        let k = KeysDoc.rec(res#keys);
         let held = ks -> List.exists(key -> App.isDown(key, frame), ks);
         let hit = ks -> List.exists(key -> App.justPressed(key, frame), ks);
         let axis = (minus, plus) -> (if (plus) 1.0 else 0.0) - (if (minus) 1.0 else 0.0);
@@ -19,7 +20,7 @@ mod Controls {
             else if (frame#mouseClicked and List.isEmpty(frame#uiUnderCursor)) Mouse.Clicked else Mouse.Held;
         let keyed = { x = axis(held(k#left), held(k#right)), y = axis(held(k#up), held(k#down)) };
         { way = if (Vec2.isZeroApprox(keyed)) WalkPad.ofStick(frame#leftStick) else keyed,
-          cursor = frame#cursor, mouse = mouse, isOnUi = List.exists(isPart, frame#uiUnderCursor), wheel = frame#wheel,
+          cursor = frame#cursor, mouse = mouse, isOnUi = List.exists(isPart, frame#uiUnderCursor), wheel = frame#wheel, tune = TuneDoc.rec(res#tune),
           commands = when(hit(k#menu) or (App.justPressed(GameEngine.Key.Escape, frame) and not onTitle), Command.ToggleMenu)
               ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.ToggleLayers) }
 

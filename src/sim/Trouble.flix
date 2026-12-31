@@ -12,7 +12,7 @@ mod Trouble {
         plant = Float64, plantGrowth = Float64, scorpions = Float64, scorpionsLost = Float64
     }
 
-    def all(): List[Trouble] =
+    pub def all(): List[Trouble] =
         Trouble.MothersHidden :: Trouble.BareAutumn :: Trouble.ShootsEaten :: Trouble.StillMany ::
         Trouble.DeepOnesLeft :: Trouble.SmallOnesLeft :: Trouble.InsectsFading :: Trouble.HardToFind :: Nil
 
