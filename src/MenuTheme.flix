@@ -88,7 +88,7 @@ mod MenuTheme {
         else if (f#flags#selected and f#surface != Surface.Card and f#variant != Variant.Primary) tint()
         else kind
 
-    /// 面はどれも平らで、浮いている窓と札にだけ、やわらかい影を付ける。
+    /// 面はどれも平らで、影を付けない。
     def face(inks: Map[String, Color], charts: Map[String, Chart.Chart], f: FaceInput): List[Render.PlacedItem] = match f#variant {
         case Variant.Custom(name) if name == Chart.clear() => Nil
         case Variant.Custom(name) => match Map.get(name, charts) {
@@ -124,9 +124,9 @@ mod MenuTheme {
     def glassOf(f: FaceInput): Glass.Look =
         let isHud = isGlass(f#variant);
         let press = if (f#flags#pressed) 0.2 else 0.0;
-        { white = (if (isHud) 0.7 else 0.84) + press, round = roundOf(f), spread = if (isHud) 9.0 else 16.0, picked = f#flags#selected }
+        { white = (if (isHud) 0.7 else 0.84) + press, round = roundOf(f), picked = f#flags#selected }
 
-    /// 押せる物や枠の地。ガラスの上では、緑がかった影を薄く重ねて凹みに見せる。
+    /// 押せる物や枠の地。ガラスの上に、白か緑がかった黒を薄く重ねる。
     def inset(f: FaceInput): Option[(Color, Float64)] =
         let flags = f#flags;
         if (f#variant != Variant.Normal or flags#selected or flags#pressed or flags#disabled) None
@@ -150,7 +150,6 @@ mod MenuTheme {
                 if (isGlass(f#variant)) Glass.pane(glassOf(f), f#rect) :: Nil
                 else { at = at, item = whole |> Render.fade(0.5) |> Render.outline(fst(edge), snd(edge)) } :: Nil
             case Surface.Window => Glass.pane(glassOf(f), f#rect) :: Nil
-            case Surface.KeyCap => shadow(4.0, f) ::: { at = at, item = whole } :: Nil
             // WhyNot: 選んでいる時はガラスにしない。エンジンが選びの色を、形の分からない面には四角く重ねてしまう。
             case _ if isGlass(f#variant) and not f#flags#selected => Glass.pane(glassOf(f), f#rect) :: Nil
             // スキルの札は面の色で習得を表すので、選んでいる札はふちで示す
@@ -160,18 +159,6 @@ mod MenuTheme {
                 case None => { at = at, item = whole } :: Nil
             }
         }
-
-    // WhyNot: 濃い影を 1 枚だけ敷かない。ふちがくっきり出て、厚みのある板に見える。
-    /// 面の下に落ちる影。薄い面を、少しずつ広げて重ねる。
-    def shadow(spread: Float64, f: FaceInput): List[Render.PlacedItem] =
-        let size = f#rect#size;
-        let at = f#rect#position;
-        let layer = k -> {
-            let grow = spread * k;
-            { at = { x = at#x - grow, y = at#y - grow + spread * 0.35 },
-              item = RawDraw.box({ x = size#x + 2.0 * grow, y = size#y + 2.0 * grow }, Color.rgb8(16, 32, 22), 0) |> Render.rounded(roundOf(f) + grow) |> Render.fade(0.05) }
-        };
-        List.map(layer, 1.0 :: 0.75 :: 0.5 :: 0.25 :: 0.05 :: Nil)
 
     /// キーで選んでいる物の、外側の輪。
     def ring(f: FaceInput): List[Render.PlacedItem] =
