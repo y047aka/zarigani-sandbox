@@ -33,4 +33,8 @@ mod Rehearsal {
         { crews = List.map(List.map(f -> f#role), frames) |> List.toSet,
           fastest = List.foldLeft(Float64.max, 0.0, paces),
           states = List.foldLeft((m, f) -> Map.insertWith(Set.union, f#role, Set#{f#isMoving}, m), Map.empty(), List.flatten(frames)) }
+
+    /// 前と後で値が変わった所の番号（先頭が 0）。
+    pub def changedAt(before: List[Float64], later: List[Float64]): List[Int32] =
+        List.zip(before, later) |> List.zipWithIndex |> List.filterMap(x -> { let (i, (a, b)) = x; if (a != b) Some(i) else None })
 }

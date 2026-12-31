@@ -40,6 +40,15 @@ mod TestPond {
         Assert.assertEq(expected = Some(0.0), Option.flatMap(k -> heldAt(k, Village.haul(0, k, v)), filledTrap(v)));
         Assert.assertEq(expected = Some(true), Option.map(k -> Village.caught(Village.haul(0, k, v)) > Village.caught(v), filledTrap(v)))
 
+    /// 罠を 1 つ引き上げた後の、週ごとの捕獲。
+    def weeksAfterHaul(v: Village): Option[List[Float64]] = Option.map(k -> Village.weeklyCaught(Village.haul(0, k, v)), filledTrap(v))
+
+    /// いま捕った分は、12 週の最後（いちばん新しい週）だけに入る。
+    @Test
+    def testHaulGoesToNewestWeek(): Unit \ Assert =
+        let v = after(20, valley());
+        Assert.assertEq(expected = Some(11 :: Nil), Option.map(ws -> Rehearsal.changedAt(Village.weeklyCaught(v), ws), weeksAfterHaul(v)))
+
     /// 2 つの池の仲間は、合わせて 10 人のまま動く。
     @Test
     def testAllotKeepsHelpersInRange(): Unit \ Assert =

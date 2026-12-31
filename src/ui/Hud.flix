@@ -48,7 +48,7 @@ mod Hud {
 
     def catches(s: Session): Node =
         let v = s#village;
-        let weeks = weekly(v);
+        let weeks = Village.weeklyCaught(v);
         let rest = List.mapWithIndex((i, p) -> Pond.estimate(Village.envOf(i, v), p), v#ponds) |> List.filterMap(identity);
         let guess = if (List.isEmpty(rest)) Nil
             else {
@@ -58,7 +58,7 @@ mod Hud {
         Ui.panel(Surface.Window, Ui.column(
             (Ui.row(Ui.text(Role.Caption, "捕獲") :: Ui.text(Role.Heading, "${Num.roundInt(Village.caught(v))}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium) |> Ui.justify(Ui.Justify.SpaceBetween)) ::
             bars(weeks) ::
-            Ui.text(Role.Caption, "この1週間　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0))
+            Ui.text(Role.Caption, "今週　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0))
             |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.CatchBoard)
 
     // WhyNot: 推定を 1 匹の位まで出さない。数え切ったように見えてしまう。
@@ -69,15 +69,6 @@ mod Hud {
         else 1000 * Num.roundInt(n / 1000.0)
 
     def rough(n: Float64): String = "約${approximate(n)}匹"
-
-    /// 週ごとの捕獲。古い順に 12 週。
-    def weekly(v: Village): List[Float64] =
-        let totals = List.map(p -> List.map(w -> Catches.total(w#caught), p#weeks), v#ponds);
-        let rows = List.map(ws -> List.toVector(List.take(12, ws)), totals);
-        let at = i -> List.foldLeft((s, ws) -> s + (Vector.nth(i, ws) |> Option.getWithDefault(0.0)), 0.0, rows);
-        let now = Village.caught(v);
-        // 先頭は、まだ終わっていない週
-        (now - at(0)) :: List.map(i -> at(i) - at(i + 1), List.range(0, 11)) |> List.map(n -> Float64.max(0.0, n)) |> List.reverse
 
     def bars(weeks: List[Float64]): Node =
         let top = List.foldLeft(Float64.max, 1.0, weeks);

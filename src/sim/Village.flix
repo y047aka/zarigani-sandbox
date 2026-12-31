@@ -66,6 +66,14 @@ mod Village {
 
     pub def caught(v: Village): Float64 = List.foldLeft((s, p) -> s + Catches.total(p#caught), 0.0, v#ponds)
 
+    /// 週ごとの捕獲を 12 週分。古い順で、最後がまだ終わっていない今の週。
+    pub def weeklyCaught(v: Village): List[Float64] =
+        let rows = List.map(p -> List.toVector(List.map(w -> Catches.total(w#caught), List.take(12, p#weeks))), v#ponds);
+        let at = i -> List.foldLeft((s, ws) -> s + (Vector.nth(i, ws) |> Option.getWithDefault(0.0)), 0.0, rows);
+        let past = List.map(i -> Float64.max(0.0, at(i) - at(i + 1)), List.range(0, 11));
+        // WhyNot: 「::」のあとに続けて並べ直さない。並べ直しが後ろの列だけにかかり、今の週がいちばん古い側に残る。
+        List.reverse((caught(v) - at(0)) :: past)
+
     pub def pointsEarned(v: Village): Int32 = v#brought + Skill.pointsFrom(v#site, caught(v))
 
     pub def pointsLeft(v: Village): Int32 = pointsEarned(v) - Skill.costOf(v#known)
