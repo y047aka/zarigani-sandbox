@@ -76,7 +76,7 @@ mod Balance {
 
     /// 近くてザリガニの多いマスへ向かって歩く。
     def wander(steps: Int32, v0: Village): Village =
-        List.foldLeft((v, _) -> fst(Village.walk(wayOf(v), 1.0 / Int32.toFloat64(steps), v)), v0, List.range(0, steps))
+        List.foldLeft((v, _) -> fst(Village.walk(TuneDoc.rec(TuneDoc.defaults()), wayOf(v), 1.0 / Int32.toFloat64(steps), v)), v0, List.range(0, steps))
 
     def wayOf(v: Village): Vec2.Vec2 = match (v#walker, List.head(v#ponds)) {
         case (Some(w), Some(p)) =>

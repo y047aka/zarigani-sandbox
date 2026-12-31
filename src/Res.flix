@@ -6,12 +6,12 @@ mod Res {
     // WhyNot: 風景・動く物の形・後がけを毎コマ組み直さない。形は 1 度だけ作り、後がけは look を読み直した時だけ作る。
     /// 描く元の束。
     pub type alias Res = {
-        game = GameDoc.Doc, keys = KeysDoc.Doc, look = LookDoc.Doc,
+        game = GameDoc.Doc, tune = TuneDoc.Doc, keys = KeysDoc.Doc, look = LookDoc.Doc,
         lands = Map[Int32, Land.Built], figures = Figures.Set3d, waters = Waters.Built, post = PostStack.Stack
     }
 
     pub def defaults(): Res =
-        { game = GameDoc.defaults(), keys = KeysDoc.defaults(), look = LookDoc.defaults(),
+        { game = GameDoc.defaults(), tune = TuneDoc.defaults(), keys = KeysDoc.defaults(), look = LookDoc.defaults(),
           lands = Map#{1 => Land.build(1), 2 => Land.build(2), 3 => Land.build(3)}, figures = Figures.build(), waters = Waters.build(),
           post = LookDoc.postOf(LookDoc.defaults()) }
 
@@ -19,6 +19,7 @@ mod Res {
     /// Doc の表。起動時の読み込み・保存即反映・F1・Studio の「表示中」・schema の照らしは、どれもこの 1 枚から作る。
     pub def docRows(): List[DocRow.DocRow[Res]] = List#{
         DocRow.docFileRow("game", GameDoc.file(), (d, r) -> { game = d | r }),
+        DocRow.docFileRow("tune", TuneDoc.file(), (d, r) -> { tune = d | r }),
         DocRow.docFileRow("keys", KeysDoc.file(), (d, r) -> { keys = d | r }),
         DocRow.docFileRow("look", LookDoc.file(), withLook)
     }

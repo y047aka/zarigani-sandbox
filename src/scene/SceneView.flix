@@ -14,7 +14,7 @@ mod SceneView {
 
     pub type alias In = {
         t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, aim = Option[(Int32, Int32)], tint = Option[(Int32, Int32) -> Option[Color]],
-        eye = Stage.Eye, look = LookDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
+        eye = Stage.Eye, look = LookDoc.Rec, tune = TuneDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
     }
 
     type alias Mesh = Mesh3d.Mesh3d
@@ -155,7 +155,7 @@ mod SceneView {
                 case _ => (cellAt(fst(x), o#p), 0.0, fst(x))
             });
             // 見回りの仲間がそばに立っている罠は、ゆっくり上げて下ろす
-            let lifts = List.filterMap(f -> if (f#role == Role.Elder and f#pond == o#i) Option.map(k -> (k, Folk.lift(f)), f#cell) else None, v#folk) |> List.toMap;
+            let lifts = List.filterMap(f -> if (f#role == Role.Elder and f#pond == o#i) Option.map(k -> (k, Folk.lift(v#tune, f)), f#cell) else None, v#folk) |> List.toMap;
             let raised = k -> Map.getWithDefault(k, 0.0, lifts);
             many(v#figures#cage, List.map(x -> { let (p, up, k) = x; put(o, p, (if (up > 0.0) waterY(o) + up else floorAt(o, p, 0.42) + raised(k)), Num.tau() * scatter(k, 3), 1.0) }, at))
                 :: many(v#figures#float, List.map(x -> { let (p, up, k) = x; put(o, { x = p#x + 0.3, y = p#y + 0.2 }, waterY(o) + up + 0.03 * Num.sin(v#t * 1.6 + Int32.toFloat64(k)), 0.0, 1.0) }, at)) :: Nil

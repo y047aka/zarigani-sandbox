@@ -37,7 +37,7 @@ mod Shots {
         Nil
 
     /// 何も押していない入力。
-    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil }
+    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
 
     /// 池を進めてから、レポートの desk の所を開く。
     def looking(desk: World.Desk, site: Site, days: Int32, w: World.World): World.World =

@@ -19,12 +19,14 @@ mod RuleCatalog {
 
     def keys(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/player.keys.json"), names)
 
+    def tune(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.tune.json"), names)
+
     def look(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.look.json"), names)
 
     pub def detail(k: Kind): GameCatalog.Detail =
         let said = text -> GameCatalog.detail(GameCatalog.clip(GameCatalog.idOf(k)), text);
         match k {
-            case Kind.Walk => said("池の中を歩くと、行く先のマスを探り、いるザリガニを捕まえる。にごりや深さで見つけやすさが変わる。") |> GameCatalog.withFacts(keys("up" :: "down" :: "left" :: "right" :: Nil))
+            case Kind.Walk => said("池の中を歩くと、行く先のマスを探り、いるザリガニを捕まえる。にごりや深さで見つけやすさが変わる。") |> GameCatalog.withFacts(tune("walkSpeed" :: "searchPause" :: Nil) ::: keys("up" :: "down" :: "left" :: "right" :: Nil))
             case Kind.Haul => said("罠を押すと、中のザリガニがすべて捕獲に移る。15匹でいっぱいになると、引き上げるまで入らない。")
             case Kind.Move => said("罠をつまんで、別のマスへ運ぶ。運んでいる間は日が止まる。")
             case Kind.Days => said("1秒で1日が進む。季節で水温が変わり、ザリガニの動きも、田んぼと木の色も変わる。") |> GameCatalog.withFacts(keys("menu" :: "skills" :: Nil))
