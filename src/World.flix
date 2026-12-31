@@ -48,7 +48,7 @@ mod World {
 
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
-        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
+        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person], ripples = List[Ripple.Mark],
         zoom = Float64, chosen = Skill, topic = Int32, desk = Desk, count = Int32,
         // aim は、部品の無い所で指しているマス（池と番号）
         steer = Vec2.Vec2 // キーかスティックで、今歩かせている向き
@@ -151,7 +151,7 @@ mod World {
         else match w#screen {
             case Screen.Title(_) => w
             case Screen.Travel(t) => travel(input#tune, t, w)
-            case Screen.Play(s) => { screen = Screen.Play(play(input, dt, cameraOf(w), s)) | w }
+            case Screen.Play(s) => { screen = Screen.Play(play(input, w#t, dt, cameraOf(w), s)) | w }
         }
 
     def daysPerFrame(): Int32 = 12
@@ -166,10 +166,10 @@ mod World {
 
     pub def begin(tune: TuneDoc.Rec, v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
-          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(tune, v, 0.0, Nil),
+          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(tune, v, 0.0, Nil), ripples = Nil,
           zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
-    def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
+    def play(input: Input, now: Float64, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
         let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * input#tune#wheelZoom) | s0 }, input#commands);
         let s2 = if (List.isEmpty(s1#panels)) steered(input, handle(input, { aim = if (input#isOnUi) None else cellUnder(s1) | s1 })) else { grip = Grip.Free, aim = None, steer = Vec2.zero() | s1 };
         if (isStopped(s2)) s2
@@ -177,8 +177,12 @@ mod World {
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
                          notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - dt | n }, s2#notices)),
                          folk = Folk.step(input#tune, s2#village, dt, s2#folk) | s2 };
-            advance(dt, walk(input#tune, aged#steer, dt, aged))
+            let next = advance(dt, walk(input#tune, aged#steer, dt, aged));
+            { ripples = Ripple.step(now, dt, seen(s0), seen(next), next#ripples) | next }
         }
+
+    def seen(s: Session): Ripple.Seen =
+        { village = s#village, folk = s#folk, caught = List.filter(p -> p#age == 0.0, s#pops) |> List.map(p -> (p#pond, p#cell, p#n)) }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
         case (Command.ToggleMenu, Nil) => { desk = freshDesk(), panels = Panel.Menu(Tab.Report) :: Nil | s }

@@ -13,7 +13,7 @@ mod SceneView {
     pub type alias Lifted = { trap = Option[(Int32, Int32, Vec2.Vec2)], plot = Option[(Int32, List[Int32])] }
 
     pub type alias In = {
-        t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, aim = Option[(Int32, Int32)], tint = Option[(Int32, Int32) -> Option[Color]],
+        t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, aim = Option[(Int32, Int32)], ripples = List[Ripple.Mark], tint = Option[(Int32, Int32) -> Option[Color]],
         eye = Stage.Eye, look = LookDoc.Rec, tune = TuneDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
     }
 
@@ -35,8 +35,8 @@ mod SceneView {
             case None => Nil
             case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(m -> MultiMesh3d.withColors(i -> leafTint(doy, i), m), land#leaves) ::: land#fixed
         };
-        { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
-          multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p), ponds)),
+        { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
+          multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p) ::: splashes(v, p), ponds)),
           sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple,
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
@@ -148,6 +148,54 @@ mod SceneView {
         let isWarm = Cal.waterTemperature(o#e#day) > 14.0;
         let floating = List.filter(x -> { let (_, plant, k, i) = x; isWarm and i == 0 and plant > 0.3 and Field.isWet(k, d) and scatter(k, 77) < plant }, spots);
         many(v#figures#weed, stems) :: many(v#figures#pad, List.map(x -> { let (at, plant, k, _) = x; put(o, at, waterY(o) + 0.03, Num.tau() * scatter(k, 9), 0.6 + 0.6 * plant) }, floating)) :: Nil
+
+    // ---- 水の跡 ----
+
+    /// 水の上で起きた跡だけを選ぶ。岸や干した底では、波もしぶきも立たない。
+    def marksOf(v: In, o: Place): List[Ripple.Mark] =
+        List.filter(m -> m#pond == o#i and Stage.groundAt(Pond.site(o#p), m#at) < waterY(o) - 0.02, v#ripples)
+
+    def rings(v: In, o: Place): List[Scene3d.Instance3d] =
+        List.map(m -> Waters.ringOf(m, Stage.toWorld(o#plot, m#at, waterY(o) + 0.03), v#waters), marksOf(v, o))
+
+    /// 飛び散るしぶきと、捕まえた時に水から跳ね上がるザリガニ。
+    def splashes(v: In, o: Place): List[Many] =
+        let marks = List.map(m -> (seedOf(m), m), marksOf(v, o));
+        let height = v#waters#look#splashHeight;
+        let drops = List.flatMap(x -> {
+            let (seed, m) = x;
+            let (n, up) = match m#kind {
+                case Ripple.Kind.Wade => (0, 0.0)
+                case Ripple.Kind.Dip => (5, 1.7)
+                case Ripple.Kind.Put => (10, 2.3)
+                case Ripple.Kind.Catch(_) => (14, 2.9)
+            };
+            List.filterMap(i -> {
+                let a = Num.tau() * (Int32.toFloat64(i) + scatter(i, seed)) / Int32.toFloat64(n);
+                let rise = up * Num.sqrt(height) * (0.65 + 0.5 * scatter(i, seed + 1));
+                let y = rise * m#age - 3.6 * m#age * m#age;
+                let r = 0.12 + (0.35 + 0.5 * scatter(i, seed + 2)) * m#age;
+                if (y < 0.0 or height <= 0.0) None
+                else Some(put(o, { x = m#at#x + r * Num.sin(a), y = m#at#y + r * Num.cos(a) }, waterY(o) + y, a, 0.7 + 0.8 * scatter(i, seed + 3)))
+            }, List.range(0, n))
+        }, marks);
+        let leaps = List.flatMap(x -> {
+            let (seed, m) = x;
+            let a = m#age / 0.75;
+            match m#kind {
+                case Ripple.Kind.Catch(n) if a < 1.0 => List.map(i -> {
+                    let way = Num.tau() * scatter(i, seed + 5);
+                    let at = { x = m#at#x + 0.45 * a * Num.sin(way), y = m#at#y + 0.45 * a * Num.cos(way) };
+                    Mat4.trs(Stage.toWorld(o#plot, at, waterY(o) + 1.1 * Num.sin(Num.pi() * a)), Vec3.v3(1.2 - 3.0 * a, way, 0.0), Vec3.v3(0.55, 0.55, 0.55))
+                }, List.range(0, Int32.min(3, n)))
+                case _ => Nil
+            }
+        }, marks);
+        let wet = Color.mix(Color.rgb(1.9, 2.0, 2.0), Color.rgb(1.7, 1.5, 1.2), o#p#turbidity);
+        MultiMesh3d.withColors(_ -> wet, many(v#waters#drop, drops)) :: many(v#figures#adult, leaps) :: Nil
+
+    /// 跡の場所から決まる、散らばり方の番号。
+    def seedOf(m: Ripple.Mark): Int32 = Num.floorInt(37.0 * m#at#x + 91.0 * m#at#y)
 
     // ---- 罠と道具 ----
 

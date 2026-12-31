@@ -1,14 +1,14 @@
 /// 池の水面の形と材質。材質は 1 つだけ作り、濁りと空の色は置く時に数で渡す。
 mod Waters {
     use Site.Site
-    use fge::{Color, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
+    use fge::{Color, Mat4, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
     use fge::ShaderDoc.{Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
 
-    pub type alias Built = { ripple = List[Texture3d.Texture3d], look = WaterDoc.Rec, material = Scene3d.Material3d, sheets = Map[Site, Mesh3d.Mesh3d] }
+    pub type alias Built = { ripple = List[Texture3d.Texture3d], look = WaterDoc.Rec, material = Scene3d.Material3d, ring = Scene3d.Material3d, patch = Mesh3d.Mesh3d, drop = Mesh3d.Mesh3d, sheets = Map[Site, Mesh3d.Mesh3d] }
 
     pub def build(look: WaterDoc.Doc): Built =
         let ripple = rippleMap();
-        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)),
+        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.065, 0.095, 0.065), Color.rgb(1.0, 1.0, 1.0))),
           sheets = Map#{Site.Terrace => sheet(Site.Terrace, 6.0, 17.0, 7.6), Site.Valley => sheet(Site.Valley, -1.0, 24.0, -0.8),
                         Site.Fringe => sheet(Site.Fringe, 4.6, 18.4, 6.4), Site.Lake => sheet(Site.Lake, -1.0, 24.0, -0.8)} }
 
@@ -35,6 +35,57 @@ mod Waters {
     def bodyOf(l: WaterDoc.Rec, murk: Float64): Color =
         let green = 0.35;
         if (murk < green) Color.mix(l#clearBody, l#algaeBody, murk / green) else Color.mix(l#algaeBody, l#murkyBody, Num.clamp01((murk - green) / 0.35))
+
+    // ---- 人や網が立てる波 ----
+
+    /// 広がりきるまでの半径（マス）。
+    def reachOf(kind: Ripple.Kind): Float64 = match kind {
+        case Ripple.Kind.Wade => 0.75
+        case Ripple.Kind.Dip => 0.95
+        case Ripple.Kind.Put => 1.2
+        case Ripple.Kind.Catch(n) => Float64.min(1.7, 1.2 + 0.05 * Int32.toFloat64(n))
+    }
+
+    def powerOf(kind: Ripple.Kind): Float64 = match kind {
+        case Ripple.Kind.Wade => 0.45
+        case Ripple.Kind.Dip => 0.8
+        case _ => 1.0
+    }
+
+    /// at（水面の点）から広がる輪。
+    pub def ringOf(m: Ripple.Mark, at: Vec3.Vec3, w: Built): Scene3d.Instance3d =
+        let a = Num.clamp01(m#age / Ripple.life(m#kind));
+        let reach = reachOf(m#kind) * w#look#ringSize;
+        let burst = match m#kind {
+            case Ripple.Kind.Wade => 0.0
+            case _ => Float64.max(0.0, 1.0 - 4.0 * a)
+        };
+        Scene3d.meshInstance(w#patch, Mat4.trs(at, Vec3.zero(), Vec3.v3(reach, 1.0, reach)))
+            |> Scene3d.withMaterial(Scene3d.withParamValues(("front", 0.1 + 0.8 * Num.sqrt(a)) :: ("power", w#look#ringStrength * powerOf(m#kind) * (1.0 - a)) :: ("burst", w#look#ringStrength * burst) :: Nil, w#ring))
+            |> Scene3d.withInstanceCastShadows(false)
+
+    /// 輪を描く、水面と平らな 1 枚の板。
+    def patch(): Mesh3d.Mesh3d =
+        let up = Color.rgb(1.0, 1.0, 1.0);
+        let at = (x, z) -> Vec3.v3(x, 0.0, z);
+        let uv = (x, y) -> ({ x = x, y = y }: Vec2.Vec2);
+        let points = at(-1.0, -1.0) :: at(-1.0, 1.0) :: at(1.0, 1.0) :: at(1.0, -1.0) :: Nil;
+        Mesh3d.fromTexturedPolygons({ points = points, uvs = uv(0.0, 0.0) :: uv(0.0, 1.0) :: uv(1.0, 1.0) :: uv(1.0, 0.0) :: Nil, color = up } :: Nil)
+            |> Result.getWithDefault(Mesh3d.fromPolygons({ points = points, color = up } :: Nil))
+
+    /// 明るい山と暗い谷を並べた、二重の輪。真ん中には、入った時だけ白いあわを出す。
+    def ringMaterial(): Scene3d.Material3d =
+        let far = mul(Field.Radial({ cx = 0.5, cy = 0.5 }), k(2.0));
+        let band = (behind, wide) -> invert(rise(0.0, wide, Field.Un({ op = UnOp.Abs, of = add(far, mul(add(param("front"), k(0.0 - behind)), k(-1.0))) })));
+        let shared = ("light", Field.Bin({ op = BinOp.Max, a = band(0.0, 0.07), b = mul(band(0.24, 0.06), k(0.6)) }))
+            :: ("dark", mul(Field.Bin({ op = BinOp.Max, a = band(0.09, 0.08), b = mul(band(0.32, 0.07), k(0.6)) }), k(0.45)))
+            :: ("foam", mul(mul(invert(rise(0.05, 0.42, far)), k(0.7)), param("burst"))) :: Nil;
+        let edge = invert(rise(0.85, 1.0, far));
+        let shade = Field.Un({ op = UnOp.Sat, of = Field.Bin({ op = BinOp.Div, a = add(Field.Ref("light"), Field.Ref("foam")), b = add(add(Field.Ref("light"), Field.Ref("foam")), add(Field.Ref("dark"), k(0.001))) }) });
+        let tone = (lo, hi) -> Field.Blend({ a = k(lo), b = k(hi), by = shade });
+        let alpha = Field.Un({ op = UnOp.Sat, of = mul(edge, add(mul(param("power"), add(Field.Ref("light"), Field.Ref("dark"))), Field.Ref("foam"))) });
+        Scene3d.material({ name = "ring", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = tone(0.12, 0.86), g = tone(0.13, 0.93), b = tone(0.10, 0.95) }), alpha = alpha }) })
+            |> Scene3d.withAlphaBlend(true)
 
     // ---- 材質 ----
 

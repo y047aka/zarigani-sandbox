@@ -23,6 +23,7 @@ mod CatalogBook {
                 { name = "池へ向かう", howToOpen = "表紙で「この池へ行く」を選ぶ", shot = "travel" },
                 { name = "棚田の小さな池", howToOpen = "表紙で「棚田の小さな池」へ行く", shot = "terrace" },
                 { name = "谷あいのため池", howToOpen = "表紙で「谷あいのため池」へ行く", shot = "valley" },
+                { name = "捕まえた瞬間", howToOpen = "水の中を歩いて、ザリガニをすくう", shot = "splash" },
                 { name = "よみがえる谷の池", howToOpen = "谷の池の手入れを2年あまり続ける", shot = "valley_late" },
                 { name = "2つの池", howToOpen = "表紙で「里はずれの池」へ行く", shot = "fringe" },
                 { name = "澄んだ2つの池", howToOpen = "2つの池の手入れを3年続ける", shot = "fringe_clear" },

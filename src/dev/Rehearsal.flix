@@ -3,6 +3,7 @@ mod Rehearsal {
     use Site.Site
     use Story.Story
     use Village.Village
+    use fge::Vec2
 
     // WhyNot: 遊びと同じ 3 年を待たない。描き出しの場面は、ほうっておいた池のあらましが合えばよいので 1 年で切り上げる。
     pub def openedAt(site: Site): Village =
@@ -20,6 +21,18 @@ mod Rehearsal {
             { panels = Nil | next }
         }, s0, List.range(0, days));
         { screen = World.Screen.Play({ folk = Folk.step(TuneDoc.rec(TuneDoc.defaults()), s#village, 0.0, Nil) | s }) | w }
+
+    /// 歩く向きのほかは、何も押していない入力。
+    pub def steering(way: Vec2.Vec2): World.Input =
+        { way = way, cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
+
+    /// way の向きへ、0.05 秒ずつ frames コマ歩いた所。
+    pub def walked(way: Vec2.Vec2, frames: Int32, w: World.World): World.World =
+        List.foldLeft((acc, _) -> World.step(steering(way), 0.05, acc), w, List.range(0, frames))
+
+    /// 谷あいの池で右へ frames コマ歩いた後に、水面に残っている跡。
+    pub def ripplesAfter(frames: Int32): List[Ripple.Mark] =
+        walked({ x = 1.0, y = 0.0 }, frames, playing(Site.Valley, 75, World.initial())) |> World.sessionOf |> Option.map(s -> s#ripples) |> Option.getWithDefault(Nil)
 
     /// 仲間の歩き方の記録。crews は居合わせた顔ぶれ、fastest は 1 秒あたりの速さの最大、states は役ごとの「歩いているか」。
     pub type alias Shift = { crews = Set[List[Folk.Role]], fastest = Float64, states = Map[Folk.Role, Set[Bool]] }

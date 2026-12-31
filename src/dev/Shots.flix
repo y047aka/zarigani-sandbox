@@ -14,8 +14,9 @@ mod Shots {
     // WhyNot: 各場面は World を組む関数のまま持つ。SHOT で 1 枚だけ生成するときに、選ばれなかった場面を組まない。
     def table(): List[(String, World.World -> World.World)] =
         ("title", w -> w) ::
-        ("travel", w -> List.foldLeft((acc, _) -> World.step(idle(), 0.1, acc), World.press(World.Press.Depart, w), List.range(0, 35))) ::
+        ("travel", w -> List.foldLeft((acc, _) -> World.step(Rehearsal.steering(Vec2.zero()), 0.1, acc), World.press(World.Press.Depart, w), List.range(0, 35))) ::
         ("terrace", Rehearsal.playing(Site.Terrace, 40)) ::
+        ("splash", w -> Rehearsal.walked({ x = 1.0, y = 0.0 }, 34, Rehearsal.playing(Site.Valley, 75, w))) ::
         ("valley", Rehearsal.playing(Site.Valley, 75)) ::
         ("valley_late", Rehearsal.playing(Site.Valley, 820)) ::
         ("fringe", Rehearsal.playing(Site.Fringe, 100)) ::
@@ -35,9 +36,6 @@ mod Shots {
         ("library", opening(World.Panel.Menu(World.Tab.Library), Site.Terrace, 10)) ::
         ("quit", w -> World.askQuit(Rehearsal.playing(Site.Terrace, 10, w))) ::
         Nil
-
-    /// 何も押していない入力。
-    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
 
     /// 池を進めてから、レポートの desk の所を開く。
     def looking(desk: World.Desk, site: Site, days: Int32, w: World.World): World.World =

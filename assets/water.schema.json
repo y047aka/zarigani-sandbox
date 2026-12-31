@@ -169,6 +169,26 @@
       "order": 11,
       "type": "float"
     },
+    "ringSize": {
+      "default": 1,
+      "group": "人や網が立てる波",
+      "kind": "field",
+      "label": "広がる丸い波の大きさ（1 が元の大きさ）",
+      "max": 3,
+      "min": 0.2,
+      "order": 27,
+      "type": "float"
+    },
+    "ringStrength": {
+      "default": 0.55,
+      "group": "人や網が立てる波",
+      "kind": "field",
+      "label": "広がる丸い波の強さ（0 で出さない）",
+      "max": 1,
+      "min": 0,
+      "order": 28,
+      "type": "float"
+    },
     "rippleSize": {
       "default": 4.6,
       "group": "波",
@@ -217,6 +237,16 @@
       "max": 1,
       "min": 0,
       "order": 17,
+      "type": "float"
+    },
+    "splashHeight": {
+      "default": 1,
+      "group": "人や網が立てる波",
+      "kind": "field",
+      "label": "しぶきの高さ（1 が元の高さ。0 で出さない）",
+      "max": 3,
+      "min": 0,
+      "order": 29,
       "type": "float"
     },
     "swellHeight": {

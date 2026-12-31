@@ -10,7 +10,8 @@ mod WaterDoc {
         roughness = Float64, sheen = Float64, glint = Float64, algaeBody = Color,
         rippleSize = Float64, rippleStrength = Float64, rippleSpeed = Float64,
         fineSize = Float64, fineStrength = Float64, fineSpeed = Float64,
-        swellLength = Float64, swellHeight = Float64
+        swellLength = Float64, swellHeight = Float64,
+        ringSize = Float64, ringStrength = Float64, splashHeight = Float64
     }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
@@ -27,7 +28,8 @@ mod WaterDoc {
         roughness = 0.12, sheen = 0.06, glint = 0.3, algaeBody = Color.rgb(0.29, 0.41, 0.24),
         rippleSize = 4.6, rippleStrength = 0.5, rippleSpeed = 0.22,
         fineSize = 2.7, fineStrength = 0.4, fineSpeed = 0.17,
-        swellLength = 2.4, swellHeight = 0.006
+        swellLength = 2.4, swellHeight = 0.006,
+        ringSize = 1.0, ringStrength = 0.55, splashHeight = 1.0
     }
 
     def spec(): DocSpec.Spec[Rec] =
@@ -35,6 +37,7 @@ mod WaterDoc {
         let murky = DocField.group("濁った水");
         let both = DocField.group("水の中と岸");
         let wave = DocField.group("波");
+        let stir = DocField.group("人や網が立てる波");
         DocSpec.make("water", List#{
             DocField.hex("clearBody", r -> r#clearBody, (v, r) -> { clearBody = v | r }) |> DocField.label("水そのものの色（深い所ほど出る）") |> clear,
             DocField.hex("clearTint", r -> r#clearTint, (v, r) -> { clearTint = v | r }) |> DocField.label("透けた底に掛かる色") |> clear,
@@ -61,6 +64,9 @@ mod WaterDoc {
             DocField.float("fineStrength", r -> r#fineStrength, (v, r) -> { fineStrength = v | r }) |> DocField.range(0.0, 3.0) |> DocField.label("細かい波の強さ") |> wave,
             DocField.float("fineSpeed", r -> r#fineSpeed, (v, r) -> { fineSpeed = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("細かい波の速さ（1 秒に進むマス）") |> wave,
             DocField.float("swellLength", r -> r#swellLength, (v, r) -> { swellLength = v | r }) |> DocField.range(0.5, 20.0) |> DocField.label("ゆるい波の長さ（m）") |> wave,
-            DocField.float("swellHeight", r -> r#swellHeight, (v, r) -> { swellHeight = v | r }) |> DocField.range(0.0, 0.2) |> DocField.label("ゆるい波の高さ（m。0 でゆらさない）") |> wave
+            DocField.float("swellHeight", r -> r#swellHeight, (v, r) -> { swellHeight = v | r }) |> DocField.range(0.0, 0.2) |> DocField.label("ゆるい波の高さ（m。0 でゆらさない）") |> wave,
+            DocField.float("ringSize", r -> r#ringSize, (v, r) -> { ringSize = v | r }) |> DocField.range(0.2, 3.0) |> DocField.label("広がる丸い波の大きさ（1 が元の大きさ）") |> stir,
+            DocField.float("ringStrength", r -> r#ringStrength, (v, r) -> { ringStrength = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("広がる丸い波の強さ（0 で出さない）") |> stir,
+            DocField.float("splashHeight", r -> r#splashHeight, (v, r) -> { splashHeight = v | r }) |> DocField.range(0.0, 3.0) |> DocField.label("しぶきの高さ（1 が元の高さ。0 で出さない）") |> stir
         })
 }

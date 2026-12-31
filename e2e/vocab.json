@@ -25,6 +25,7 @@
     {"name": "shot:title", "doc": "描き出しの場面（make render SHOT=title）", "args": {}},
     {"name": "shot:travel", "doc": "描き出しの場面（make render SHOT=travel）", "args": {}},
     {"name": "shot:terrace", "doc": "描き出しの場面（make render SHOT=terrace）", "args": {}},
+    {"name": "shot:splash", "doc": "描き出しの場面（make render SHOT=splash）", "args": {}},
     {"name": "shot:valley", "doc": "描き出しの場面（make render SHOT=valley）", "args": {}},
     {"name": "shot:valley_late", "doc": "描き出しの場面（make render SHOT=valley_late）", "args": {}},
     {"name": "shot:fringe", "doc": "描き出しの場面（make render SHOT=fringe）", "args": {}},
