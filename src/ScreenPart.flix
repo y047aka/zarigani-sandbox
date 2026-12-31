@@ -33,7 +33,7 @@ mod ScreenPart {
             case Kind.SkillButton => { name = "スキルのボタン", group = "遊びの画面" }
             case Kind.CatchBoard => { name = "捕獲の記録", group = "遊びの画面" }
             case Kind.Notices => { name = "できごとの知らせ", group = "遊びの画面" }
-            case Kind.WalkPad => { name = "歩くボタン", group = "遊びの画面" }
+            case Kind.WalkPad => { name = "歩くスティック", group = "遊びの画面" }
             case Kind.LayerButton => { name = "情報のボタン", group = "遊びの画面" }
             case Kind.LayerList => { name = "池に重ねる情報の一覧", group = "遊びの画面" }
             case Kind.LayerLegend => { name = "重ねた情報の凡例", group = "遊びの画面" }

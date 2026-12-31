@@ -45,7 +45,7 @@ mod Sound {
         let hasLearned = Set.size(b#village#known) > Set.size(a#village#known);
         let swing = (s: Session) -> Option.map(w -> w#sinceSwing, s#village#walker) |> Option.getWithDefault(0.0);
         let fresh = (s: Session) -> List.count(p -> p#age == 0.0, s#pops);
-        let released = a#grip != Grip.Free and b#grip == Grip.Free;
+        let released = a#grip != Grip.Free and a#grip != Grip.Stick and b#grip == Grip.Free;
         on(hasLearned, Se.Learn)
             ::: (if (isOpening and isEnding) Se.Revive :: Nil
                  else if (isOpening and List.head(b#panels) == Some(Panel.Season)) Se.Season :: Nil

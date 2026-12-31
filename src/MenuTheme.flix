@@ -75,10 +75,16 @@ mod MenuTheme {
         case Variant.Custom(name) if name == Chart.clear() => Nil
         case Variant.Custom(name) => match Map.get(name, charts) {
             case Some(c) => Chart.draw(f#rect#position, c)
-            case None => board(inks, f)
+            case None => if (name == "stick" or name == "knob") disc(name, f) else board(inks, f)
         }
         case _ => board(inks, f)
     }
+
+    /// 歩くスティックの丸。台は後ろの池が透け、つまみは濃い。
+    def disc(name: String, f: FaceInput): List[Render.PlacedItem] =
+        let size = f#rect#size;
+        let (color, edge, alpha) = if (name == "knob") (Color.rgb8(255, 252, 242), Color.rgb8(214, 200, 172), 0.95) else (Color.rgb8(255, 252, 242), Color.rgb8(255, 252, 242), 0.4);
+        { at = f#rect#position, item = RawDraw.box(size, color, 0) |> Render.rounded(Float64.min(size#x, size#y) / 2.0) |> Render.outline(edge, 3.0) |> Render.fade(alpha) } :: Nil
 
     def board(inks: Map[String, Color], f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;

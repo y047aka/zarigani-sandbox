@@ -20,5 +20,5 @@ mod MenuView {
             case Screen.Play(s) => Hud.view({ session = s, camera = w#camera }) ::: (List.head(s#panels) |> Option.map(p -> Panels.view(p, s)) |> Option.toList)
         };
         let quit = if (w#isAskingQuit) Ui.confirm({ question = g#quitPrompt, yes = (g#quitYes, World.Press.QuitYes), no = (g#quitNo, World.Press.QuitNo) }) |> NamedItems.withUiName(ScreenPart.Kind.QuitPrompt) :: Nil else Nil;
-        Ui.stack((Ui.stack(labels) |> Ui.fill) :: (Ui.stack(nodes ::: quit) |> Ui.padding(Ui.Gap.Px(14.0)) |> Ui.fill) :: Nil) |> Ui.fill
+        Ui.stack((Ui.stack(labels) |> Ui.fill) :: (Ui.stack(nodes ::: quit) |> Ui.padding(Ui.Gap.Px(Hud.margin())) |> Ui.fill) :: Nil) |> Ui.fill
 }

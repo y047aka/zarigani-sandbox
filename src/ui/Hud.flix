@@ -12,6 +12,9 @@ mod Hud {
 
     pub type alias In = { session = Session, camera = Camera3d.Camera3d }
 
+    /// 画面の端の余白（design px）。
+    pub def margin(): Float64 = 14.0
+
     pub def view(h: In): List[Node] =
         let s = h#session;
         (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
@@ -92,7 +95,7 @@ mod Hud {
     // ---- 下：操作 ----
 
     /// 歩く人のいる池でだけ出す。
-    def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(s#steer), s#village#walker) |> Option.toList
+    def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(margin(), s#steer), s#village#walker) |> Option.toList
 
     // ---- 池に重ねる情報 ----
 

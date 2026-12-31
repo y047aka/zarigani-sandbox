@@ -7,7 +7,7 @@ mod CatalogBook {
         pitch = "アメリカザリガニに占められたため池で、捕って、調べて、仲間をふやし、水草と生きものを呼びもどす。",
         camera = GameCatalog.detail(GameCatalog.shot("valley"), "池を斜め上から見下ろす。ホイールで、歩いている自分に寄れる。"),
         pacing = GameCatalog.detail(GameCatalog.clip(GameCatalog.idOf(RuleCatalog.Kind.Days)), "1秒で1日。3年から5年をかけて、池の変わりようを見る。窓を読む間は止まる。"),
-        controls = GameCatalog.detail(GameCatalog.shot("layer"), "WASD・矢印か、マウスの押しっぱなしで歩く。罠は押すと引き上げ、つまむと運べる。M でメニュー、K でスキル、L で情報。"),
+        controls = GameCatalog.detail(GameCatalog.shot("layer"), "WASD・矢印か、左下のスティックで歩く。罠は押すと引き上げ、つまむと運べる。M でメニュー、K でスキル、L で情報。"),
         winCondition = GameCatalog.detail(GameCatalog.shot("fringe_clear"), "棚田の池は根絶。谷の池は回復か根絶。里の2つの池は、両方の回復。"),
         loseCondition = GameCatalog.detail(GameCatalog.shot("report"), "ゲームオーバーはない。期限の年の春に、星0から3つで評価される。続けて手入れもできる。")
     }

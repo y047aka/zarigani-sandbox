@@ -13,7 +13,7 @@ mod ScreenCatalog {
         case Kind.SkillButton => GameCatalog.detail(GameCatalog.onScreen(), "スキルの表を開く。数字は残っているポイントで、習得できる物があると黄色くなる。")
         case Kind.CatchBoard => GameCatalog.detail(GameCatalog.onScreen(), "捕まえた数の合計と、12週分の棒。大きさを測る調査を習得すると、残っている数の推定も出る。")
         case Kind.Notices => GameCatalog.detail(GameCatalog.onScreen(), "池で起きたことの知らせ。8日で消え、押すと説明が読める。")
-        case Kind.WalkPad => GameCatalog.detail(GameCatalog.onScreen(), "タブレット向けの、上下左右のボタン。押している間だけ歩く。歩く人のいない里の池では出ない。")
+        case Kind.WalkPad => GameCatalog.detail(GameCatalog.onScreen(), "丸い台のつまみを倒した向きへ、斜めにも歩く。指でもマウスでも動かせ、離すと止まる。歩く人のいない里の池では出ない。")
         case Kind.LayerButton => GameCatalog.detail(GameCatalog.onScreen(), "池に重ねる情報の一覧を開く。重ねている間は黄色くなる。")
         case Kind.LayerList => GameCatalog.detail(GameCatalog.onScreen(), "捕獲・水温・水深・水草・罠の入りやすさなどから、池に重ねる1つを選ぶ。成体と巣穴の数は、調査のスキルを習得すると選べる。")
         case Kind.LayerLegend => GameCatalog.detail(GameCatalog.onScreen(), "色と値の対応と、読み方。池のマスを指すと、そのマスの値が池の上に出る。")

@@ -14,10 +14,11 @@ mod Controls {
         let hit = ks -> List.exists(key -> App.justPressed(key, frame), ks);
         let axis = (minus, plus) -> (if (plus) 1.0 else 0.0) - (if (minus) 1.0 else 0.0);
         let when = (cond, c) -> if (cond) c :: Nil else Nil;
-        let mouse = if (not frame#mouseDown) Mouse.Up else if (not List.isEmpty(frame#uiUnderCursor)) Mouse.HeldOverUi else if (frame#mouseClicked) Mouse.Clicked else Mouse.Held;
+        // WhyNot: スティックを mouseClicked で見分けない。部品の上で押したクリックは、ここへ届かない。
+        let mouse = if (not frame#mouseDown) Mouse.Up else if (List.memberOf(WalkPad.key(), frame#uiUnderCursor)) Mouse.OnStick
+            else if (frame#mouseClicked and List.isEmpty(frame#uiUnderCursor)) Mouse.Clicked else Mouse.Held;
         let keyed = { x = axis(held(k#left), held(k#right)), y = axis(held(k#up), held(k#down)) };
-        let padded = if (frame#mouseDown) WalkPad.wayUnder(frame#uiUnderCursor) else Vec2.zero();
-        { way = if (keyed#x == 0.0 and keyed#y == 0.0) padded else keyed,
+        { way = if (Vec2.isZeroApprox(keyed)) WalkPad.ofStick(frame#leftStick) else keyed,
           cursor = frame#cursor, mouse = mouse, isOnUi = List.exists(isPart, frame#uiUnderCursor), wheel = frame#wheel,
           commands = when(hit(k#menu) or (App.justPressed(GameEngine.Key.Escape, frame) and not onTitle), Command.ToggleMenu)
               ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.ToggleLayers) }

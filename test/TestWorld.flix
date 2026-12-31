@@ -15,7 +15,7 @@ mod TestWorld {
     pub def session(f: Session -> a, w: World.World): Option[a] = Option.map(f, World.sessionOf(w))
 
     /// 歩いている人の、左からの位置。
-    def walkerX(w: World.World): Option[Float64] = World.sessionOf(w) |> Option.flatMap(s -> s#village#walker) |> Option.map(me -> me#at#x)
+    pub def walkerX(w: World.World): Option[Float64] = World.sessionOf(w) |> Option.flatMap(s -> s#village#walker) |> Option.map(me -> me#at#x)
 
     /// 出発すると 3 年の早送りを経て、説明の窓から始まる。
     @Test
