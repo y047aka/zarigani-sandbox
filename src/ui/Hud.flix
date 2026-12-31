@@ -126,6 +126,10 @@ mod Hud {
             Ui.text(Role.Custom("axis"), Layers.note(s#layer)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch) |> Ui.width(Size.Px(10.0 * Int32.toFloat64(Layers.steps()))))
             |> Ui.padding(Gap.Medium) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
 
+    // WhyNot: 字の幅ちょうどに詰めない。ブラウザ版は、どの字も全角の幅とみなして並べるので、詰めると値が 2 行に折れる。
+    /// 値の札の幅。
+    def wideOf(line: String): Float64 = 18.0 * Int32.toFloat64(String.length(line)) + 10.0
+
     /// 指しているマスの値。
     def aimed(h: In): List[Node] =
         let s = h#session;
@@ -134,7 +138,7 @@ mod Hud {
             p <- List.head(List.drop(i, s#village#ponds));
             line <- Layers.valueAt(s#layer, i, k, s#village);
             // 罠のあるマスでは、罠の数の札の上へ逃がす
-            node <- over(h#camera, Stage.toWorld(Stage.plotOf(Pond.site(p)), cellPoint(k, p), if (Map.memberOf(k, p#traps)) 1.9 else 0.8), { x = 38.0, y = 24.0 }, tag("value", line, 76.0) |> Ui.width(Size.Px(76.0)))
+            node <- over(h#camera, Stage.toWorld(Stage.plotOf(Pond.site(p)), cellPoint(k, p), if (Map.memberOf(k, p#traps)) 1.9 else 0.8), { x = wideOf(line) / 2.0, y = 24.0 }, tag("value", line, wideOf(line)) |> Ui.width(Size.Px(wideOf(line))))
         ) yield node |> Ui.key(Ui.Key.Item("value", i));
         Option.toList(label)
 
