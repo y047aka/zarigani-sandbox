@@ -1,6 +1,7 @@
 /// 場面作りと確かめのために、決まった手順で池を進める。
 mod Rehearsal {
     use Site.Site
+    use Story.Story
     use Village.Village
 
     // WhyNot: 遊びと同じ 3 年を待たない。描き出しの場面は、ほうっておいた池のあらましが合えばよいので 1 年で切り上げる。
@@ -38,4 +39,27 @@ mod Rehearsal {
     /// 前と後で値が変わった所の番号（先頭が 0）。
     pub def changedAt(before: List[Float64], later: List[Float64]): List[Int32] =
         List.zip(before, later) |> List.zipWithIndex |> List.filterMap(x -> { let (i, (a, b)) = x; if (a != b) Some(i) else None })
+
+    /// 起きうる出来事のならび。中身のある物は、文が変わる組み合わせを全部入れる。
+    def stories(): List[Story] =
+        Story.FirstPoint :: Story.WinterDormancy :: Story.SpringAwakening :: Story.BroodingInBurrows :: Story.JuvenileRelease ::
+        Story.BroodReleased :: Story.Compensation :: Story.LowDensityReached :: Story.DrainingStarted :: Story.LoweringStarted ::
+        Story.EgretsCome :: Story.SummerFalling :: Story.WinterTalkComing :: Story.SeedBankSprouts :: Story.CatchRules ::
+        Story.CarpReleased :: Story.PlantsReturning :: Story.MurkyWater :: Story.WaterClearing :: Story.DragonflyBoom ::
+        Story.ClassOpened :: Story.ClimbersCome :: Story.StragglersFound :: Story.EradicationAchieved :: Story.EradicationConfirmed ::
+        List.flatMap(site -> Story.Welcome(site) :: Story.PondRecovered(site) :: Story.EcosystemRecovered(site) :: Nil, Site.Terrace :: Site.Valley :: Site.Fringe :: Nil) :::
+        List.flatMap(n -> Story.NativeReturned(n) :: Story.NativeLost(n) :: Nil, Natives.all()) ::: (Story.Harvest(1, 2, 3, 4, true) :: Nil)
+
+    /// words だけを見て画面に出す、すべての文。
+    pub def allLines(words: Words.Words): List[String] =
+        List.flatMap(site -> StoryText.siteName(words, site) :: Nil, Site.Terrace :: Site.Valley :: Site.Fringe :: Site.Lake :: Nil) :::
+        List.flatMap(site -> StoryText.siteLead(words, site) :: StoryText.siteGoal(words, site) :: Nil, Site.Terrace :: Site.Valley :: Site.Fringe :: Nil) :::
+        List.flatMap(s -> StoryText.headline(words, s) :: StoryText.body(words, s), stories()) :::
+        List.flatMap(k -> SkillText.effect(words, k) :: SkillText.deed(words, k) :: SkillText.done(words, 0, k) :: SkillText.done(words, 2, k) :: SkillText.shortName(words, k), Skill.all()) :::
+        List.flatMap(t -> TroubleText.headline(words, t) :: TroubleText.explanation(words, t) :: Nil, Trouble.all()) :::
+        List.flatMap(t -> t#title :: List.flatMap(f -> f#text :: f#source :: Nil, t#facts) ::: t#game, Library.topics(words))
+
+    /// 引けなかった文（? で始まる）、値の入っていない {n}、空の文。
+    pub def broken(lines: List[String]): List[String] =
+        List.filter(s -> s == "" or String.contains(substr = "?", s) or String.contains(substr = "{", s), lines)
 }

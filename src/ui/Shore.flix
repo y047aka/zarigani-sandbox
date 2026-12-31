@@ -32,7 +32,7 @@ mod Shore {
     /// いま画面に出しているグラフ。
     pub def shown(s: Session): List[Chart] = List.head(List.drop(s#desk#pond, s#village#ponds)) |> Option.map(p -> List.map(spark, linesOf(p, nativesOf(p) ::: waterOf(p)))) |> Option.getWithDefault(Nil)
 
-    pub def view(s: Session): Node = match List.head(List.drop(s#desk#pond, s#village#ponds)) {
+    pub def view(words: Words.Words, s: Session): Node = match List.head(List.drop(s#desk#pond, s#village#ponds)) {
         case None => Ui.none()
         case Some(p) =>
             let row = x -> {
@@ -43,7 +43,7 @@ mod Shore {
             };
             let block = (name, xs) -> Ui.panel(Surface.Item, Ui.column(Ui.text(Role.Custom("lead"), name) :: List.map(row, linesOf(p, xs))) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch)) |> Ui.padding(Gap.Medium);
             let (_, _, hint) = Reports.goalsOf(p);
-            let picker = match Reports.pondPicker(s) { case Nil => Nil case bs => (Ui.row(bs) |> Ui.gap(Gap.Small)) :: Nil };
+            let picker = match Reports.pondPicker(words, s) { case Nil => Nil case bs => (Ui.row(bs) |> Ui.gap(Gap.Small)) :: Nil };
             let note = if (Pond.site(p) == Site.Site.Terrace) "始めからの、週ごとの推移です。" else "始めからの、週ごとの推移です。点線は回復の目標。${hint}";
             Ui.column(picker ::: (Ui.row(
                 (block("在来の生きもの", nativesOf(p)) |> Ui.width(Size.Grow(1.0))) ::

@@ -18,39 +18,39 @@ mod Reports {
     pub def titleOf(ago: Int32, r: Village.Report): String = "${r#year}年目・${Cal.seasonName(r#season)}${if (ago == 0) "（途中）" else ""}"
 
     /// メニューの「レポート」。「前へ」「次へ」で、終わった季節へさかのぼる。
-    pub def browse(s: Session): Node =
+    pub def browse(words: Words.Words, s: Session): Node =
         let d = s#desk;
         let turn = (label, ago) -> Ui.button(label, Press.Look({ ago = ago, peek = None, page = if (d#page == Page.Pond and ago > 0) Page.Harvest else d#page | d }))
             |> Ui.enabled(ago >= 0 and ago <= Village.seasonsClosed(s#village));
         match Village.reportAgo(d#ago, s#village) {
             case None => Ui.none()
             case Some(r) => Ui.column(
-                (Ui.row(turn("前へ", d#ago + 1) :: (Ui.oneLine(Role.Heading, titleOf(d#ago, r)) |> Ui.textAlign(TextAlign.Center) |> Ui.width(Size.Px(250.0))) :: turn("次へ", d#ago - 1) :: Ui.spacer() :: pages(d#ago, s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Center))
-                    :: view(d#ago, r, s) :: Nil) |> Ui.gap(Gap.Medium)
+                (Ui.row(turn("前へ", d#ago + 1) :: (Ui.oneLine(Role.Heading, titleOf(d#ago, r)) |> Ui.textAlign(TextAlign.Center) |> Ui.width(Size.Px(250.0))) :: turn("次へ", d#ago - 1) :: Ui.spacer() :: pages(words, d#ago, s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Center))
+                    :: view(words, d#ago, r, s) :: Nil) |> Ui.gap(Gap.Medium)
         }
 
     /// グラフの切り替えと、2 つの池のどちらを見るか。
-    pub def pages(ago: Int32, s: Session): List[Node] =
+    pub def pages(words: Words.Words, ago: Int32, s: Session): List[Node] =
         let d = s#desk;
         let page = (p, label) -> Ui.button(label, Press.Look({ page = p, peek = None | d })) |> Ui.selected(d#page == p);
         let shown = page(Page.Harvest, "捕獲した数") :: page(Page.Sizes, "大きさと残り") :: (if (ago == 0) page(Page.Pond, "目標と持ち物") :: Nil else Nil);
-        match pondPicker(s) {
+        match pondPicker(words, s) {
             case Nil => shown
             case ponds => ponds ::: Ui.spacer() :: shown
         }
 
     /// くわしく見る池を選ぶ。池が 1 つなら出さない。
-    pub def pondPicker(s: Session): List[Node] =
+    pub def pondPicker(words: Words.Words, s: Session): List[Node] =
         let ponds = s#village#ponds;
         if (List.length(ponds) < 2) Nil
-        else List.mapWithIndex((i, p) -> Ui.button(StoryText.siteName(Pond.site(p)), Press.Look({ pond = i, peek = None | s#desk })) |> Ui.selected(s#desk#pond == i), ponds)
+        else List.mapWithIndex((i, p) -> Ui.button(StoryText.siteName(words, Pond.site(p)), Press.Look({ pond = i, peek = None | s#desk })) |> Ui.selected(s#desk#pond == i), ponds)
 
-    pub def view(ago: Int32, r: Village.Report, s: Session): Node =
-        Ui.row((summary(r, s) |> Ui.width(Size.Px(leftWidth()))) :: (right(ago, s) |> Ui.width(Size.Px(chartWidth()))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Start)
+    pub def view(words: Words.Words, ago: Int32, r: Village.Report, s: Session): Node =
+        Ui.row((summary(words, r, s) |> Ui.width(Size.Px(leftWidth()))) :: (right(ago, s) |> Ui.width(Size.Px(chartWidth()))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Start)
 
     // ---- 左：季節のはじめと終わり ----
 
-    def summary(r: Village.Report, s: Session): Node =
+    def summary(words: Words.Words, r: Village.Report, s: Session): Node =
         let knows = k -> Set.memberOf(k, s#village#known);
         let rs = r#ponds;
         let isPair = List.length(rs) > 1;
@@ -63,7 +63,7 @@ mod Reports {
         let both = line -> Ui.oneLine(Role.Custom("axis"), line) |> Ui.textAlign(TextAlign.End) |> Ui.width(Size.Grow(1.0));
         let change = (label, unit, f: Pond.Mark -> String) -> row(label, List.flatMap(x ->
             if (isPair) both("${f(x#start)}→${f(x#end)}${unit}") :: Nil else cell(f(x#start) + unit) :: arrow() :: cell(f(x#end) + unit) :: Nil, rs));
-        let top = if (isPair) row("", List.map(x -> head(StoryText.siteName(x#site)), rs))
+        let top = if (isPair) row("", List.map(x -> head(StoryText.siteName(words, x#site)), rs))
             else row("", List.flatMap(x -> head(Cal.dayText(x#start#day)) :: arrow() :: head(Cal.dayText(x#end#day)) :: Nil, rs));
         let percent = v -> "${Num.roundInt(100.0 * v)}";
         let left = m -> Option.map(n -> "${Hud.approximate(n)}", m#remaining) |> Option.getWithDefault("？");
@@ -80,7 +80,7 @@ mod Reports {
             (if (knows(Skill.InflowSurvey) and entered > 0) small("水路を上って池に入った ${entered}匹") :: Nil else Nil) :::
             (if (knows(Skill.LandSurvey) and strayed > 0) small("陸へ逃げた ${strayed}匹") :: Nil else Nil);
         let focus = List.head(List.drop(s#desk#pond, rs));
-        let said = Option.map(x -> changes(r#season, x) ::: troubles(isPair, x), focus) |> Option.getWithDefault(Nil);
+        let said = Option.map(x -> changes(r#season, x) ::: troubles(words, isPair, x), focus) |> Option.getWithDefault(Nil);
         Ui.column((Ui.panel(Surface.Item, Ui.column(table) |> Ui.gap(Gap.Px(9.0)) |> Ui.align(Align.Stretch)) |> Ui.padding(Gap.Medium)) :: (Ui.column(notes) |> Ui.gap(Gap.Small)) :: said) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Stretch)
 
     /// 前の年の同じ季節と比べて分かること。
@@ -93,11 +93,11 @@ mod Reports {
         let plants = if (r#end#plant >= r#start#plant + 0.03) Ui.text(Role.Caption, "水草が増えました。水草はトンボのヤゴやメダカのすみかになります。") :: Nil else Nil;
         before ::: plants
 
-    def troubles(isNamed: Bool, r: Pond.Report): List[Node] =
+    def troubles(words: Words.Words, isNamed: Bool, r: Pond.Report): List[Node] =
         if (List.isEmpty(r#troubles)) Nil
         else {
-            let each = t -> Ui.column(Ui.text(Role.Custom("lead"), TroubleText.headline(t)) :: Ui.text(Role.Caption, TroubleText.explanation(t)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch);
-            let head = if (isNamed) "${StoryText.siteName(r#site)}の困りごと" else "池の困りごと";
+            let each = t -> Ui.column(Ui.text(Role.Custom("lead"), TroubleText.headline(words, t)) :: Ui.text(Role.Caption, TroubleText.explanation(words, t)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch);
+            let head = if (isNamed) "${StoryText.siteName(words, r#site)}の困りごと" else "池の困りごと";
             (Ui.panel(Surface.Item, Ui.column(Ui.text(Role.Caption, head) :: List.map(each, r#troubles)) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Stretch)) |> Ui.padding(Gap.Medium)) :: Nil
         }
 

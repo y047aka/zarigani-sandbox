@@ -6,12 +6,12 @@ mod Res {
     // WhyNot: 風景・動く物の形・後がけを毎コマ組み直さない。形は 1 度だけ作り、後がけは look を読み直した時だけ作る。
     /// 描く元の束。
     pub type alias Res = {
-        game = GameDoc.Doc, tune = TuneDoc.Doc, keys = KeysDoc.Doc, look = LookDoc.Doc,
+        game = GameDoc.Doc, tune = TuneDoc.Doc, keys = KeysDoc.Doc, look = LookDoc.Doc, words = Words.Words,
         lands = Map[Int32, Land.Built], figures = Figures.Set3d, waters = Waters.Built, post = PostStack.Stack
     }
 
     pub def defaults(): Res =
-        { game = GameDoc.defaults(), tune = TuneDoc.defaults(), keys = KeysDoc.defaults(), look = LookDoc.defaults(),
+        { game = GameDoc.defaults(), tune = TuneDoc.defaults(), keys = KeysDoc.defaults(), look = LookDoc.defaults(), words = WordsDoc.defaults(),
           lands = Map#{1 => Land.build(1), 2 => Land.build(2), 3 => Land.build(3)}, figures = Figures.build(), waters = Waters.build(),
           post = LookDoc.postOf(LookDoc.defaults()) }
 
@@ -21,7 +21,8 @@ mod Res {
         DocRow.docFileRow("game", GameDoc.file(), (d, r) -> { game = d | r }),
         DocRow.docFileRow("tune", TuneDoc.file(), (d, r) -> { tune = d | r }),
         DocRow.docFileRow("keys", KeysDoc.file(), (d, r) -> { keys = d | r }),
-        DocRow.docFileRow("look", LookDoc.file(), withLook)
+        DocRow.docFileRow("look", LookDoc.file(), withLook),
+        DocRow.docFileRow("words", WordsDoc.file(), (d, r) -> { words = d | r })
     }
 
     pub def landOf(site: Site, res: Res): Option[Land.Built] = Map.get(Skill.stage(site), res#lands)
