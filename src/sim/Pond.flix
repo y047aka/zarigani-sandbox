@@ -17,11 +17,15 @@ mod Pond {
     /// その日の、池の外の事情。
     pub type alias Env = { day = Int32, regime = Regime, turn = Option[Turn], known = Set[Skill], share = Share }
 
-    pub type alias Week = { day = Int32, cray = Census, plant = Float64, caught = Catches, transparency = Float64, natives = Map[Native, Float64] }
+    pub type alias Week = { day = Int32, cray = Census, plant = Float64, caught = Catches, transparency = Float64, natives = Map[Native, Float64], carp = Int32, isSurveyed = Bool }
 
     pub type alias Mark = { plant = Float64, transparency = Float64, recovery = Float64, entered = Int32, strayed = Float64, remaining = Option[Float64],
                             caught = Catches, adults = Float64, scorpions = Float64, day = Int32 }
 
+    /// 月の変わり目に書き留める、始めからの捕獲。day は次の月の 1 日。
+    pub type alias Month = { day = Int32, caught = Catches }
+
+    /// 季節の間に池で変わったこと。どの季節かは end の日から分かる。
     pub type alias Report = { site = Site, start = Mark, end = Mark, caught = Catches, yearAgo = Option[Float64], troubles = List[Trouble.Trouble] }
 
     pub type alias Quiet = { days = Int32, caught = Float64, effort = Float64 }
@@ -33,7 +37,7 @@ mod Pond {
         caught = Catches, recent = List[Map[Int32, Float64]], places = Map[Int32, Float64], landed = List[(Int32, Float64)],
         ashore = Census, strayed = Float64, stranded = Float64, quiet = Quiet,
         canal = Option[Canal.Canal], entering = List[(Int32, Int32, Int32)], source = Float64, nearby = Map[Native, Float64],
-        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], reports = List[Report], told = Set[Story]
+        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], months = List[Month], reports = List[Report], told = Set[Story]
     }
 
     def blankMark(): Mark = { plant = 0.0, transparency = 0.0, recovery = 0.0, entered = 0, strayed = 0.0, remaining = None, caught = Map.empty(), adults = 1.0, scorpions = 0.0, day = 0 }
@@ -48,7 +52,7 @@ mod Pond {
           caught = Map.empty(), recent = Nil, places = Map.empty(), landed = Nil,
           ashore = Census.empty(), strayed = 0.0, stranded = 0.0, quiet = { days = 0, caught = 0.0, effort = 0.0 },
           canal = if (chart#site == Site.Fringe) Some(Canal.quiet()) else None, entering = Nil, source = 1.0, nearby = Map.empty(),
-          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, reports = Nil, told = Set#{} }
+          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, months = Nil, reports = Nil, told = Set#{} }
 
     pub def spinUpDays(): Int32 = 1095
 
@@ -265,6 +269,9 @@ mod Pond {
         { label = "水草の広がり", now = plantCover(p) * 100.0, target = 35.0, unit = "%" }
             :: List.map(native, Native.Medaka :: Native.Dragonfly :: Native.DivingBeetle :: Native.WaterScorpion :: Nil)
 
+    /// 1 匹も捕れない日がこれだけ続いたら、みんなで一斉に調べる。
+    pub def quietDays(): Int32 = 30
+
     pub def isMet(g: Goal): Bool = g#now >= g#target
 
     pub def isRecovered(p: Pond): Bool = List.forAll(isMet, goals(p))
@@ -295,11 +302,18 @@ mod Pond {
           caught = p#caught, adults = Census.adults(c), scorpions = Natives.countOf(Native.WaterScorpion, p#natives), day = e#day }
 
     pub def snapshot(e: Env, p: Pond): Pond =
-        { weeks = { day = e#day, cray = census(p), plant = plantCover(p), caught = p#caught, transparency = transparency(p), natives = p#natives } :: p#weeks | p }
+        { weeks = { day = e#day, cray = census(p), plant = plantCover(p), caught = p#caught, transparency = transparency(p), natives = p#natives, carp = p#carp, isSurveyed = knows(Skill.SizeSurvey, e) } :: p#weeks | p }
 
     /// 週に 1 度の推定。大きさを測る調査を習得していなければ分からない。
     pub def estimate(e: Env, p: Pond): Option[Census] =
         if (knows(Skill.SizeSurvey, e)) List.head(p#weeks) |> Option.map(w -> w#cray) else None
+
+    pub def closeMonth(day: Int32, p: Pond): Pond = { months = { day = day, caught = p#caught } :: p#months | p }
+
+    // WhyNot: 途中のレポートに困りごとと前の年との比較を載せない。起きるそばから知らせると、手を指図することになる。
+    /// いまの季節の、きょうまで。
+    pub def reportSoFar(e: Env, p: Pond): Report =
+        { site = site(p), start = p#mark, end = markOf(e, p), caught = Catches.since(p#mark#caught, p#caught), yearAgo = None, troubles = Nil }
 
     /// 季節の終わりのレポートを作り、次の季節の記録を始める。
     pub def closeSeason(e: Env, season: Cal.Season, p: Pond): (Report, Pond) =

@@ -26,7 +26,8 @@ mod Catches {
 
     pub def total(c: Catches): Float64 = Map.foldLeft((s, e) -> s + Census.total(e#got), 0.0, c)
 
-    def byAnimals(c: Catches): Float64 = Census.total(got(Means.ByCarp, c)) + Census.total(got(Means.ByEgrets, c))
+    /// コイとサギに食べられた数。
+    pub def byAnimals(c: Catches): Float64 = Census.total(got(Means.ByCarp, c)) + Census.total(got(Means.ByEgrets, c))
 
     pub def byPeople(c: Catches): Float64 = total(c) - byAnimals(c)
 
@@ -39,15 +40,15 @@ mod Catches {
         }, now)
 
     pub def label(m: Means): String = match m {
-        case Means.ByHand => "手づかみ"
+        case Means.ByHand => "手掴み"
         case Means.ByNet => "たも網"
         case Means.ByClub => "仲間の網"
         case Means.ByDigging => "巣穴掘り"
         case Means.ByTrap => "罠"
         case Means.ByClass => "親子教室"
-        case Means.ByDraining => "池干し"
-        case Means.ByCanal => "水路の網"
-        case Means.ByCarp => "コイが食べた"
-        case Means.ByEgrets => "サギが食べた"
+        case Means.ByDraining => "水抜き"
+        case Means.ByCanal => "水路"
+        case Means.ByCarp => "コイによる捕食"
+        case Means.ByEgrets => "サギによる捕食"
     }
 }

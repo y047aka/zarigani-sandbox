@@ -1,0 +1,17 @@
+# レポートで前の季節へさかのぼり、グラフの棒を押して内訳を読む。
+start pond site=valley days=130
+tap menu
+expect panel=yes
+expect ago=0
+# 「前へ」
+tap 75,136
+expect ago=1
+# 「大きさごと」の 2 本目の棒
+tap 578,290
+expect peek=chart-months-1
+# 「次へ」で途中経過へ戻ると、選んだ棒は消える
+tap 399,136
+expect ago=0
+expect peek=none
+tap menu
+expect panel=no

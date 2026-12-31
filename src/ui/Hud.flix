@@ -58,11 +58,13 @@ mod Hud {
             |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.CatchBoard)
 
     // WhyNot: 推定を 1 匹の位まで出さない。数え切ったように見えてしまう。
-    pub def rough(n: Float64): String =
-        if (n < 20.0) "約${Num.roundInt(n)}匹"
-        else if (n < 1000.0) "約${10 * Num.roundInt(n / 10.0)}匹"
-        else if (n < 10000.0) "約${100 * Num.roundInt(n / 100.0)}匹"
-        else "約${Num.roundInt(n / 1000.0) * 1000}匹"
+    pub def approximate(n: Float64): Int32 =
+        if (n < 20.0) Num.roundInt(n)
+        else if (n < 1000.0) 10 * Num.roundInt(n / 10.0)
+        else if (n < 10000.0) 100 * Num.roundInt(n / 100.0)
+        else 1000 * Num.roundInt(n / 1000.0)
+
+    def rough(n: Float64): String = "約${approximate(n)}匹"
 
     /// 週ごとの捕獲。古い順に 12 週。
     def weekly(v: Village): List[Float64] =

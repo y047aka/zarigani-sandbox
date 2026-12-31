@@ -11,7 +11,7 @@ mod Game {
         })
             |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, MenuView.inputOf(w))),
                             update = (press, h) -> Resources.mapWorld((_, w) -> World.press(press, w), h) })
-            |> App.withUiTheme(_ -> theme)
+            |> App.withUiTheme(Resources.read((_, w) -> MenuTheme.withCharts(Panels.charts(w), theme)))
             |> App.withPostStack(Resources.read((res, _) -> res#post))
             |> App.withDocTable(DocRow.toDocTable(Res.docRows()))
             |> App.withAudio(ws -> Sound.cueNames({ before = ws#before#world, after = ws#after#world }))

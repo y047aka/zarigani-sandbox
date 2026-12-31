@@ -19,7 +19,7 @@ mod ScreenCatalog {
         case Kind.PondPlate => GameCatalog.detail(GameCatalog.onScreen(), "2つの池の名札。「+」を押すと、もう1つの池から仲間が1人移る。")
         case Kind.StoryWindow => GameCatalog.detail(GameCatalog.onScreen(), "できごとの説明。開いている間は日が進まない。")
         case Kind.WinterWindow => GameCatalog.detail(GameCatalog.onScreen(), "10月の中ごろに、冬の水位を決める。")
-        case Kind.SeasonWindow => GameCatalog.detail(GameCatalog.onScreen(), "季節の変わり目に、手段ごとの捕獲数と池の変わりようをまとめて見せる。")
+        case Kind.SeasonWindow => GameCatalog.detail(GameCatalog.onScreen(), "季節の変わり目に、池の変わりようの表と、捕獲のグラフ（大きさごと・手段ごと）を見せる。終わった季節の分は、メニューの「レポート」で読み返せる。")
         case Kind.Menu => GameCatalog.detail(GameCatalog.onScreen(), "レポート・スキル・水辺・できごと・資料を、上の札で切り替える。")
         case Kind.QuitPrompt => GameCatalog.detail(GameCatalog.onScreen(), "終わる前の確認。初めの選びは「つづける」。") |> GameCatalog.withFacts(words("quitPrompt" :: "quitYes" :: "quitNo" :: Nil))
     }

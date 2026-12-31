@@ -26,10 +26,15 @@ mod MenuTheme {
             |> UiTheme.withText(Role.Custom("hint"), strong(18.0, 1.2))
             |> UiTheme.withText(Role.Custom("skill"), strong(16.5, 1.15))
             |> UiTheme.withText(Role.Custom("cost"), strong(14.0, 1.0))
+            |> UiTheme.withText(Role.Custom("axis"), plain(15.0, 1.2, Slot.QuietInk))
             |> UiTheme.withText(Role.Custom("lead"), strong(21.0, 1.3))
             |> UiTheme.withText(Role.Custom("pop"), strong(28.0, 1.0))
             |> UiTheme.withGaps({ small = 6.0, medium = 12.0, large = 20.0 })
-            |> UiTheme.withFace(ground, face)
+            |> UiTheme.withFace(ground, face(Map.empty()))
+
+    /// グラフの面の絵を、いま出している分だけ加えたテーマ。
+    pub def withCharts(charts: List[Chart.Chart], theme: UiTheme.Theme): UiTheme.Theme =
+        if (List.isEmpty(charts)) theme else UiTheme.withFace(ground, face(List.map(c -> (c#name, c), charts) |> List.toMap), theme)
 
     def ramp(name: String): Option[Color] =
         List.find(i -> name == "ramp${i}", List.range(0, 8)) |> Option.map(i -> Layers.ramp(World.Layer.Total, Int32.toFloat64(i) / 7.0))
@@ -57,7 +62,7 @@ mod MenuTheme {
             case Variant.Custom("rich") => Color.rgb8(178, 218, 142)
             case Variant.Custom("poor") => Color.rgb8(238, 178, 156)
             case Variant.Custom("burrow") => Color.rgb8(222, 196, 150)
-            case Variant.Custom(name) => ramp(name) |> Option.getWithDefault(plain)
+            case Variant.Custom(name) => Map.get(name, Reports.inks()) |> Option.getWithDefault(ramp(name) |> Option.getWithDefault(plain))
             case Variant.Normal => plain
         };
         if (f#flags#disabled) Color.mix(kind, UiTheme.colorOf(Slot.Window, p), 0.6)
@@ -66,7 +71,16 @@ mod MenuTheme {
         else kind
 
     /// 押せる物は下に厚みを、窓と札は細いふちを付ける。
-    def face(f: FaceInput): List[Render.PlacedItem] =
+    def face(charts: Map[String, Chart.Chart], f: FaceInput): List[Render.PlacedItem] = match f#variant {
+        case Variant.Custom(name) if name == Chart.clear() => Nil
+        case Variant.Custom(name) => match Map.get(name, charts) {
+            case Some(c) => Chart.draw(f#rect#position, c)
+            case None => board(f)
+        }
+        case _ => board(f)
+    }
+
+    def board(f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;
         let at = f#rect#position;
         let color = ground(f);

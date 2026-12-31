@@ -26,6 +26,8 @@ mod E2e {
               text("panel", "開いている窓があるか", w -> ask(s -> if (List.isEmpty(s#panels)) "no" else "yes", "no", w)) ::
               text("quit", "終了の確認（Playing・Asking・Confirmed）", w -> "${w#quit}") ::
               num("day", "始めてからの日数", w -> ask(s -> Int32.toFloat64(s#village#day), -1.0, w)) ::
+              num("ago", "レポートで見ているのが何季節前か", w -> ask(s -> Int32.toFloat64(s#desk#ago), -1.0, w)) ::
+              text("peek", "押したグラフの棒", w -> ask(s -> s#desk#peek |> Option.map(x -> "${fst(x)}-${snd(x)}") |> Option.getWithDefault("none"), "none", w)) ::
               num("caught", "捕まえた数", w -> ask(s -> Village.caught(s#village), 0.0, w)) ::
               num("x", "自分の人物の列", w -> ask(s -> Option.map(me -> me#at#x, s#village#walker) |> Option.getWithDefault(-1.0), -1.0, w)) ::
               num("y", "自分の人物の行", w -> ask(s -> Option.map(me -> me#at#y, s#village#walker) |> Option.getWithDefault(-1.0), -1.0, w)) :: Nil

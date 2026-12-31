@@ -36,13 +36,19 @@ mod World {
         case Fence(Int32)
     }
 
+    /// レポートの右に出すグラフの組。
+    pub enum Page with Eq, ToString { case Harvest case Sizes case Pond }
+
+    /// レポートと水辺で、いま見ている所。ago は何季節前か（0 は途中経過）、pond は何番目の池か、peek は押したグラフの名前と、その何本目か。
+    pub type alias Desk = { ago = Int32, page = Page, pond = Int32, peek = Option[(String, Int32)] }
+
     pub type alias Notice = { told = Told, left = Float64, id = Int32 }
     pub type alias Pop = { pond = Int32, cell = Int32, n = Int32, age = Float64 }
 
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
         layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
-        zoom = Float64, chosen = Skill, topic = Int32, count = Int32,
+        zoom = Float64, chosen = Skill, topic = Int32, desk = Desk, count = Int32,
         steer = Vec2.Vec2 // キーか歩くボタンで、今歩かせている向き
     }
 
@@ -69,6 +75,7 @@ mod World {
         case Show(Layer)
         case Allot(Int32)
         case Topic(Int32)
+        case Look(Desk)
         case GoNext(Site)
         case BackToTitle
         case AskQuit
@@ -151,10 +158,12 @@ mod World {
         if (last < Pond.spinUpDays()) { screen = Screen.Travel({ day = last, ponds = ponds | t }) | w }
         else { screen = Screen.Play(begin(Village.open(t#site, ponds, t#known, t#points))) | w }
 
+    def freshDesk(): Desk = { ago = 0, page = Page.Harvest, pond = 0, peek = None }
+
     pub def begin(v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
           layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
-          zoom = 0.0, chosen = Skill.DipNetting, topic = 0, count = 0, steer = Vec2.zero() }
+          zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
         let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), steer = input#way, zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
@@ -168,7 +177,7 @@ mod World {
         }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
-        case (Command.ToggleMenu, Nil) => { panels = Panel.Menu(Tab.Report) :: Nil | s }
+        case (Command.ToggleMenu, Nil) => { desk = freshDesk(), panels = Panel.Menu(Tab.Report) :: Nil | s }
         case (Command.ToggleMenu, Panel.Menu(_) :: rest) => { panels = rest | s }
         case (Command.OpenSkills, Nil) => { panels = Panel.Menu(Tab.Skills) :: Nil | s }
         case (Command.OpenSkills, Panel.Menu(_) :: rest) => { panels = rest | s }
@@ -275,7 +284,7 @@ mod World {
         let windows = List.map(t -> Panel.Told(t#site, t#story), endings)
             ::: (if (Option.nonEmpty(report)) Panel.Season :: Nil else Nil)
             ::: (if (s#village#isWinterPlan and not List.memberOf(Panel.Winter, s#panels)) Panel.Winter :: Nil else Nil);
-        { panels = s#panels ::: windows, report = if (Option.nonEmpty(report)) report else s#report | noted }
+        { panels = s#panels ::: windows, desk = if (Option.nonEmpty(report)) freshDesk() else s#desk, report = if (Option.nonEmpty(report)) report else s#report | noted }
 
     // ---- 窓とボタン ----
 
@@ -301,13 +310,14 @@ mod World {
     }
 
     def tap(p: Press, s: Session): Session = match p {
-        case Press.Open(panel) => { panels = panel :: closeMenu(s#panels) | s }
+        case Press.Open(panel) => { desk = freshDesk(), panels = panel :: closeMenu(s#panels) | s }
         case Press.Close => close(s)
         case Press.Choose(k) => { chosen = k | s }
         case Press.Learn(k) => let (v, told) = Village.tryLearn(k, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, { village = v | s })
         case Press.Decide(plan) => let (v, told) = Village.decideWinter(plan, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, close({ village = v | s }))
         case Press.Show(l) => { layer = l | s }
         case Press.Allot(n) => { village = Village.allot(n, s#village) | s }
+        case Press.Look(d) => { desk = d | s }
         case Press.Topic(i) => { topic = i | s }
         case _ => s
     }

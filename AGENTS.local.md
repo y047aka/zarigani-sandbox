@@ -68,3 +68,8 @@ World・Doc・入力の型を変更したら関連テストも更新し、`bin/f
 - 撮りたい状況を flow の `start <名前> key=value`（登録は `App.withStarts`）か `start shot:<場面>` で組み、撮る区間を `mark in_<名前>` ～ `mark out_<名前>` で囲んで `bin/fge video e2e/<名前>.flow`（→ `debug/video/`）。表紙から `wait` で歩いて行かない。見本は `e2e/tape.flow`。
 - 始まりから先でどうしても待つ所だけ `until <問い> max <秒>`（問いが無ければ `src/dev/E2e.flix` に足す）。`in_<名前>@4` は時間の流れそのものを縮めて見せたい区間だけ。
 - 撮る前に `bin/fge flow check e2e/<名前>.flow`（JVM なし）、通る確認は `bin/fge flow run`。
+
+## レポートとグラフ
+
+- 数は `Harvest`（月別・季節別・大きさ別。さかのぼりの起点もここ）で作り、並べ方は `Reports` と `Shore`、棒と線の絵・目盛りは `Chart` に置く。`App.withUi` の上では `Ui.canvas` が描けないので、絵は `MenuTheme.withCharts` が面の絵として描く。グラフを足したら `shown` にも足す（足さないと無地の板になる）。
+- 大きさの色は濃さの順、手段の色は `Catches.all` の順で固定。色や順番を変えるときは、隣り合う色の見分けを確かめ直す。

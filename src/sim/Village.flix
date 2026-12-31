@@ -8,7 +8,7 @@ mod Village {
     use Water.{Regime, Winter, Turn}
     use fge::Vec2
 
-    pub type alias Report = { year = Int32, season = Cal.Season, days = Int32, isFinal = Bool, ponds = List[Pond.Report] }
+    pub type alias Report = { year = Int32, season = Cal.Season, isFinal = Bool, ponds = List[Pond.Report] }
 
     pub type alias Village = {
         site = Site, day = Int32, clock = Float64, regime = Regime, known = Set[Skill], brought = Int32,
@@ -193,7 +193,7 @@ mod Village {
         let v2 = { ponds = List.map(fst, stepped) | v1 };
         let (v3, common) = announce(commonStories(v2), v2);
         let local = List.flatMap(x -> { let (p, stories) = x; List.map(s -> { site = Pond.site(p), story = s }, stories) }, stepped);
-        let (v4, report) = closeSeason(v3);
+        let (v4, report) = closeSeason(closeMonth(v3));
         ({ isDone = v4#isDone or isSettled(v4) | askWinter(v4) } |> keepFooting, local ::: List.map(s -> { site = v0#site, story = s }, common), report)
 
     /// 下の池の混みぐあいが、水路を上る数を決める。虫は、もう片方の池からも飛んでくる。
@@ -239,7 +239,7 @@ mod Village {
 
     def endings(site: Site, phase: Pond.Stage, p: Pond): List[Story] = match site {
         case Site.Terrace =>
-            if (p#quiet#days < 30 or Set.memberOf(Story.EradicationConfirmed, p#told)) Nil
+            if (p#quiet#days < Pond.quietDays() or Set.memberOf(Story.EradicationConfirmed, p#told)) Nil
             else if (Pond.survivors(p) > 0.0) Story.StragglersFound :: Nil else Story.EradicationConfirmed :: Nil
         case Site.Valley => onlyIf(phase == Pond.Stage.Gone, Story.EradicationAchieved) ::: onlyIf(Pond.isRecovered(p), Story.EcosystemRecovered(site))
         case _ => onlyIf(isPondSettled(p), Story.PondRecovered(site))
@@ -274,12 +274,30 @@ mod Village {
         if (not Cal.isSeasonStart(v#day)) (v, None)
         else {
             let season = Cal.seasonOf(v#day - 1);
-            let year = Cal.seasonYearOf(v#day - 1);
-            let days = List.head(v#ponds) |> Option.map(p -> v#day - p#mark#day) |> Option.getWithDefault(0);
             let closed = List.mapWithIndex((i, p) -> Pond.closeSeason(envOf(i, v), season, p), v#ponds);
             ({ ponds = List.map(snd, closed) | v },
-             Some({ year = year, season = season, days = days, isFinal = year == years(v#site) + 1 and season == Cal.Season.Spring, ponds = List.map(fst, closed) }))
+             Some(reportOf(true, v#day - 1, v#site, List.map(fst, closed))))
         }
+
+    def closeMonth(v: Village): Village =
+        if (Cal.isMonthStart(v#day)) { ponds = List.map(Pond.closeMonth(v#day), v#ponds) | v } else v
+
+    /// lastDay を含む季節のレポート。
+    def reportOf(isClosed: Bool, lastDay: Int32, site: Site, ponds: List[Pond.Report]): Report =
+        let season = Cal.seasonOf(lastDay);
+        let year = Cal.seasonYearOf(lastDay);
+        { year = year, season = season, isFinal = isClosed and year == years(site) + 1 and season == Cal.Season.Spring, ponds = ponds }
+
+    /// ago 回前に終わった季節のレポート。0 なら、いまの季節の途中まで。
+    pub def reportAgo(ago: Int32, v: Village): Option[Report] =
+        if (ago <= 0) Some(reportOf(false, v#day, v#site, List.mapWithIndex((i, p) -> Pond.reportSoFar(envOf(i, v), p), v#ponds)))
+        else match List.filterMap(p -> List.head(List.drop(ago - 1, p#reports)), v#ponds) {
+            case Nil => None
+            case r :: rest => Some(reportOf(true, r#end#day - 1, v#site, r :: rest))
+        }
+
+    /// さかのぼれる季節の数。
+    pub def seasonsClosed(v: Village): Int32 = List.head(v#ponds) |> Option.map(p -> List.length(p#reports)) |> Option.getWithDefault(0)
 
     /// 総合評価の星（0〜3）。いちばん遅れている池に合わせる。
     pub def stars(v: Village): Int32 = List.foldLeft((m, p) -> Int32.min(m, starsOf(p)), 3, v#ponds)

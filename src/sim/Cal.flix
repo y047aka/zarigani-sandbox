@@ -17,7 +17,7 @@ mod Cal {
 
     def monthStarts(): Vector[Int32] = Vector#{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
 
-    def monthOf(day: Int32): Int32 =
+    pub def monthOf(day: Int32): Int32 =
         let doy = doyOf(day);
         Vector.count(s -> s <= doy, monthStarts())
 
@@ -44,6 +44,8 @@ mod Cal {
     }
 
     pub def isSeasonStart(day: Int32): Bool = day > 0 and seasonOf(day) != seasonOf(day - 1)
+
+    pub def isMonthStart(day: Int32): Bool = day > 0 and monthOf(day) != monthOf(day - 1)
 
     pub def isWeekStart(day: Int32): Bool = Int32.modulo(day, 7) == 0
 

@@ -20,6 +20,17 @@ mod Panels {
         case Panel.Menu(tab) => menu(tab, s)
     }
 
+    /// いちばん上の窓に出ているグラフ。
+    pub def charts(w: World.World): List[Chart.Chart] = match World.sessionOf(w) {
+        case None => Nil
+        case Some(s) => match s#panels {
+            case Panel.Season :: _ => Reports.shown(1, s)
+            case Panel.Menu(Tab.Report) :: _ => Reports.shown(s#desk#ago, s)
+            case Panel.Menu(Tab.Waters) :: _ => Shore.shown(s)
+            case _ => Nil
+        }
+    }
+
     def window(name: String, w: Float64, children: List[Node]): Node =
         Ui.panel(Surface.Window, Ui.column(children) |> Ui.gap(Gap.Large)) |> Ui.padding(Gap.Px(24.0)) |> Ui.width(Size.Px(w)) |> Ui.modal |> Ui.key(Ui.Key.Name(name))
 
@@ -54,43 +65,16 @@ mod Panels {
 
     // ---- 季節のレポート ----
 
-    def season(s: Session): Node = match s#report {
+    /// 季節が終わった所で出す、その季節のレポート。
+    def season(s: Session): Node = match Village.reportAgo(1, s#village) {
         case None => Ui.none()
         case Some(r) =>
-            window("season ${r#year} ${r#season}", 1080.0,
-                (Ui.row(Ui.text(Role.Heading, "${r#year}年目・${Cal.seasonName(r#season)}のレポート") :: (if (r#isFinal) Ui.text(Role.Heading, starText(Village.stars(s#village))) :: Nil else Nil)) |> Ui.justify(Justify.SpaceBetween)) ::
-                report(r) :: footer(s) :: Nil) |> Ui.onPress(Press.Close) |> NamedItems.withUiName(ScreenPart.Kind.SeasonWindow)
+            window("season ${r#year} ${r#season}", 1232.0,
+                (Ui.row(Ui.text(Role.Heading, "${Reports.titleOf(1, r)}のレポート") :: (if (r#isFinal) Ui.text(Role.Heading, starText(Village.stars(s#village))) :: Nil else Nil) ::: Ui.spacer() :: Reports.pages(1, s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Center)) ::
+                Reports.view(1, r, s) :: footer(s) :: Nil) |> Ui.padding(Gap.Px(18.0)) |> NamedItems.withUiName(ScreenPart.Kind.SeasonWindow)
     }
 
     def starText(n: Int32): String = String.repeat(n, "★") + String.repeat(3 - n, "☆")
-
-    def report(r: Village.Report): Node =
-        Ui.row(List.map(p -> pondReport(List.length(r#ponds) > 1, p) |> Ui.width(Size.Grow(1.0)), r#ponds)) |> Ui.gap(Gap.Large)
-
-    def pondReport(isNamed: Bool, r: Pond.Report): Node =
-        let got = List.map(m -> (m, Census.total(Catches.got(m, r#caught))), Catches.all()) |> List.filter(x -> snd(x) >= 0.5) |> Sort.sortStableBy(x -> 0.0 - snd(x)) |> List.take(5);
-        let top = List.foldLeft((m, x) -> Float64.max(m, snd(x)), 1.0, got);
-        let all = Catches.total(r#caught);
-        let line = x -> {
-            let (m, n) = x;
-            Ui.row((Ui.oneLine(Role.Caption, Catches.label(m)) |> Ui.width(Size.Px(130.0))) :: (Ui.progressBar(n / top) |> Ui.width(Size.Grow(1.0)) |> Ui.height(Size.Px(10.0))) ::
-                (Ui.oneLine(Role.Caption, "${Num.roundInt(n)}匹") |> Ui.width(Size.Px(84.0)) |> Ui.textAlign(Ui.TextAlign.End)) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)
-        };
-        let change = (label, before, after, unit) -> Ui.row((Ui.text(Role.Caption, label) |> Ui.width(Size.Px(130.0))) :: Ui.text(Role.Body, "${before} → ${after}${unit}") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small);
-        let rest = match (r#start#remaining, r#end#remaining) {
-            case (Some(a), Some(b)) => change("のこり推定", Num.roundInt(a), Num.roundInt(b), "匹") :: Nil
-            case (None, Some(b)) => Ui.text(Role.Body, "のこり推定　${Hud.rough(b)}") :: Nil
-            case _ => Nil
-        };
-        let entered = if (r#end#entered > r#start#entered) Ui.text(Role.Caption, "水路から ${r#end#entered - r#start#entered}匹が入ってきた") :: Nil else Nil;
-        let yearAgo = Option.map(n -> Ui.text(Role.Caption, "1年前の同じ季節は ${Num.roundInt(n)}匹"), r#yearAgo) |> Option.toList;
-        Ui.column(
-            (if (isNamed) Ui.text(Role.Body, StoryText.siteName(r#site)) :: Nil else Nil) :::
-            (Ui.text(Role.Body, "この季節に ${Num.roundInt(all)}匹を捕獲") :: yearAgo) :::
-            ((Ui.column(List.map(line, got)) |> Ui.gap(Gap.Small)) ::
-            change("水草の広がり", Num.roundInt(100.0 * r#start#plant), Num.roundInt(100.0 * r#end#plant), "%") ::
-            change("水の透明度", Num.roundInt(r#start#transparency), Num.roundInt(r#end#transparency), "cm") :: rest ::: entered) :::
-            List.map(t -> Ui.panel(Surface.Item, Ui.text(Role.Body, TroubleText.line(t))) |> Ui.padding(Gap.Small), r#troubles)) |> Ui.gap(Gap.Medium)
 
     // ---- メニュー ----
 
@@ -103,44 +87,17 @@ mod Panels {
         let content = match tab {
             case Tab.Report => reports(s)
             case Tab.Skills => SkillTree.view(s)
-            case Tab.Waters => waters(s)
+            case Tab.Waters => Shore.view(s)
             case Tab.Events => events(s)
             case Tab.Library => library(s)
         };
         Ui.panel(Surface.Window, Ui.column(bar :: (content |> Ui.height(Size.Grow(1.0))) :: Nil) |> Ui.gap(Gap.Large) |> Ui.align(Align.Stretch) |> Ui.height(Size.Percent(1.0)))
             |> Ui.padding(Gap.Px(20.0)) |> Ui.width(Size.Px(1232.0)) |> Ui.height(Size.Px(684.0)) |> Ui.modal |> Ui.onPress(Press.Close) |> Ui.key(Ui.Key.Name("menu")) |> NamedItems.withUiName(ScreenPart.Kind.Menu)
 
+    /// 次の池へ移れるときは、そのボタンも出す。
     def reports(s: Session): Node =
-        let body = match s#report {
-            case None => Ui.text(Role.Body, "季節が変わると、ここにレポートが届きます。") :: Nil
-            case Some(r) => Ui.text(Role.Heading, "${r#year}年目・${Cal.seasonName(r#season)}のレポート") :: report(r) :: Nil
-        };
-        let onward = World.nextSite(s) |> Option.map(site -> Ui.button("${StoryText.siteName(site)}へ", Press.GoNext(site)) |> Ui.variant(Variant.Primary)) |> Option.toList;
-        Ui.column(body ::: onward) |> Ui.gap(Gap.Large) |> Ui.align(Align.Start)
-
-    def waters(s: Session): Node =
-        let v = s#village;
-        let pond = p -> {
-            let goal = (g: Pond.Goal) -> Ui.row(
-                (Ui.oneLine(Role.Caption, g#label) |> Ui.width(Size.Px(150.0))) ::
-                (Ui.progressBar(Num.clamp01(g#now / g#target)) |> Ui.width(Size.Grow(1.0)) |> Ui.height(Size.Px(12.0))) ::
-                (Ui.oneLine(Role.Caption, "${Num.floorInt(g#now)}／${Num.roundInt(g#target)}${g#unit}${if (Pond.isMet(g)) "●" else ""}") |> Ui.width(Size.Px(150.0)) |> Ui.textAlign(Ui.TextAlign.End)) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small);
-            let others = Natives.Native.Funa :: Natives.Native.Loach :: Natives.Native.Snail :: Nil;
-            Ui.column(
-                Ui.text(Role.Heading, StoryText.siteName(Pond.site(p))) ::
-                Ui.text(Role.Caption, if (Pond.site(p) == Site.Terrace) "この池の目標は、最後の1匹まで捕りきること。" else "すべてが目標に届くと、池がよみがえる。") ::
-                List.map(goal, Pond.goals(p)) :::
-                (Ui.text(Role.Body, "透明度 ${Num.roundInt(Pond.transparency(p))}cm　${phaseText(p)}") ::
-                Ui.text(Role.Caption, String.intercalate("　", List.map(n -> "${Natives.name(n)} ${Num.floorInt(Natives.countOf(n, p#natives))}", others)) + (if (p#carp > 0) "　コイ ${p#carp}" else "")) :: Nil)) |> Ui.gap(Gap.Medium) |> Ui.width(Size.Grow(1.0))
-        };
-        Ui.column((Ui.row(List.map(pond, v#ponds)) |> Ui.gap(Gap.Large)) :: Nil)
-
-    def phaseText(p: Pond): String = match Pond.phase(p) {
-        case Pond.Stage.Teeming => "ザリガニが大繁殖"
-        case Pond.Stage.Declining => "ザリガニが減ってきた"
-        case Pond.Stage.Sparse => "ザリガニはわずか"
-        case Pond.Stage.Gone => "ザリガニはいない"
-    }
+        let onward = World.nextSite(s) |> Option.map(site -> Ui.button("${StoryText.siteName(site)}へ", Press.GoNext(site)) |> Ui.variant(Variant.Primary) |> Ui.alignSelf(Align.End)) |> Option.toList;
+        Ui.column(Reports.browse(s) :: onward) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Stretch)
 
     def events(s: Session): Node =
         let rows = List.toVector(s#events);
