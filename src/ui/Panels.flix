@@ -75,7 +75,7 @@ mod Panels {
         case Some(r) =>
             window("season ${r#year} ${r#season}", 1232.0,
                 (Ui.row(Ui.text(Role.Heading, "${Reports.titleOf(1, r)}のレポート") :: (if (r#isFinal) Ui.text(Role.Heading, starText(Village.stars(s#village))) :: Nil else Nil) ::: Ui.spacer() :: Reports.pages(1, s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Center)) ::
-                Reports.view(1, r, s) :: footer(s) :: Nil) |> Ui.padding(Gap.Px(18.0)) |> NamedItems.withUiName(ScreenPart.Kind.SeasonWindow)
+                Reports.view(1, r, s) :: footer(s) :: Nil) |> NamedItems.withUiName(ScreenPart.Kind.SeasonWindow)
     }
 
     def starText(n: Int32): String = String.repeat(n, "★") + String.repeat(3 - n, "☆")
