@@ -57,11 +57,13 @@ mod Reports {
         let isPair = List.length(rs) > 1;
         let cell = line -> Ui.oneLine(Role.Body, line) |> Ui.textAlign(TextAlign.End) |> Ui.width(Size.Grow(1.0));
         let head = line -> Ui.oneLine(Role.Caption, line) |> Ui.textAlign(TextAlign.End) |> Ui.width(Size.Grow(1.0));
-        let row = (label, cells) -> Ui.row((Ui.oneLine(Role.Caption, label) |> Ui.width(Size.Px(116.0))) :: cells) |> Ui.gap(Gap.Small) |> Ui.align(Align.Center);
+        let row = (label, cells) -> Ui.row((Ui.oneLine(Role.Caption, label) |> Ui.width(Size.Px(if (isPair) 92.0 else 116.0))) :: cells) |> Ui.gap(if (isPair) Gap.Px(2.0) else Gap.Small) |> Ui.align(Align.Center);
         let arrow = () -> Ui.text(Role.Caption, "→") |> Ui.textAlign(TextAlign.Center) |> Ui.width(Size.Px(24.0));
-        // WhyNot: 2 つの池を並べるときは、始めの値に単位を付けない。1 つの欄に入りきらない。
+        // WhyNot: 2 つの池を並べるときは、本文の大きさにせず、間も空けない。1 つの欄に入りきらず、終わりの値が「…」になる。
+        // ブラウザ版は半角の字も全角の幅とみなすので、9 字まで入る大きさにする。
+        let both = line -> Ui.oneLine(Role.Custom("axis"), line) |> Ui.textAlign(TextAlign.End) |> Ui.width(Size.Grow(1.0));
         let change = (label, unit, f: Pond.Mark -> String) -> row(label, List.flatMap(x ->
-            if (isPair) cell("${f(x#start)} → ${f(x#end)}${unit}") :: Nil else cell(f(x#start) + unit) :: arrow() :: cell(f(x#end) + unit) :: Nil, rs));
+            if (isPair) both("${f(x#start)}→${f(x#end)}${unit}") :: Nil else cell(f(x#start) + unit) :: arrow() :: cell(f(x#end) + unit) :: Nil, rs));
         let top = if (isPair) row("", List.map(x -> head(StoryText.siteName(x#site)), rs))
             else row("", List.flatMap(x -> head(Cal.dayText(x#start#day)) :: arrow() :: head(Cal.dayText(x#end#day)) :: Nil, rs));
         let percent = v -> "${Num.roundInt(100.0 * v)}";
