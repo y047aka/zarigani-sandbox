@@ -31,3 +31,6 @@ bin/flix         text eol=lf
 *.zip   binary
 *.exe   binary
 *.wasm  binary
+
+# 書体のライセンス文は、配布元のまま置く。改行を直すと、project.json に控えた SHA-256 と合わなくなる。
+assets/fonts/**/OFL.txt -text
