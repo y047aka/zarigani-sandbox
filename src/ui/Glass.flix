@@ -71,9 +71,9 @@ mod Glass {
             plus(times(lit, minus(num(1.0), ref("mark"))), times(num(mark), ref("mark")))
         };
         // ふちの内側の細い光。上と左上が明るい
-        let rim = times(times(step(-2.2, -0.8, ref("edge")), num(0.9)), minus(num(1.0), times(Field.Uv({ axis = Axis.V }), num(0.55))));
+        let rim = times(times(step(-2.0, -0.6, ref("edge")), num(0.42)), minus(num(1.0), times(Field.Uv({ axis = Axis.V }), num(0.55))));
         // ガラスの厚み。ふちへ寄るほど、少し白む
-        let thick = times(square(step(-20.0, 0.0, ref("edge"))), num(0.16));
+        let thick = times(square(step(-20.0, 0.0, ref("edge"))), num(0.08));
         // 左上から差す、ゆるい光
         let sheen = times(square(minus(num(1.0), times(plus(Field.Uv({ axis = Axis.U }), Field.Uv({ axis = Axis.V })), num(0.75)))), num(0.14));
         { name = "glass_pane", cycleRate = 0.0,
