@@ -10,15 +10,17 @@ mod Hud {
 
     type alias Node = Ui.Node[Press]
 
-    pub type alias In = { session = Session, camera = Camera3d.Camera3d, game = GameDoc.Rec }
+    pub type alias In = { session = Session, camera = Camera3d.Camera3d }
+
+    /// 画面の端の余白（design px）。
+    pub def margin(): Float64 = 14.0
 
     pub def view(h: In): List[Node] =
         let s = h#session;
         (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
             (catches(s) |> Ui.anchor(Align.End, Align.Start)) ::
             (notices(s) |> Ui.anchor(Align.Center, Align.Start)) ::
-            (Ui.row(walkPad(s) ::: layerBar(s) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.End) |> Ui.anchor(Align.Start, Align.End)) ::
-            (controls(h) |> Ui.anchor(Align.End, Align.End)) :: Nil
+            (Ui.row(walkPad(s)) |> Ui.anchor(Align.Start, Align.End)) :: Nil
 
     // ---- 左上：日付とスキル ----
 
@@ -30,13 +32,15 @@ mod Hud {
         let date = Ui.panel(Surface.Window, Ui.column(
             Ui.text(Role.Caption, "${StoryText.siteName(v#site)}　${Cal.yearOf(v#day)}年目") ::
             (Ui.row(Ui.text(Role.Heading, Cal.dayText(v#day)) :: Ui.text(Role.Body, "${Cal.seasonName(Cal.seasonOf(v#day))}　水温${Num.roundInt(Cal.waterTemperature(v#day))}℃") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) ::
-            (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の●まで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
-            water) |> Ui.gap(Gap.Small));
-        let skill = Ui.button(if (points > 0) "スキル　●${points}" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
-            |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Normal);
+            (Ui.row((Ui.progressBar(progress) |> Ui.width(Size.Px(110.0)) |> Ui.height(Size.Px(10.0))) :: Ui.text(Role.Caption, "次の1ポイントまで ${more}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) ::
+            water) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0));
+        let skill = Ui.button(if (points > 0) "スキル　${points}ポイント" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
+            |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Custom("glass"));
+        let info = Ui.button("情報", Press.ChooseLayer(not s#isChoosingLayer)) |> Ui.variant(Variant.Custom("glass")) |> Ui.selected(s#layer != Layer.Bare or s#isChoosingLayer);
         Ui.column(
-            (date |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
-            (skill |> Ui.alignSelf(Align.Start) |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.blockPointer
+            (date |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
+            (Ui.row((skill |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: (info |> NamedItems.withUiName(ScreenPart.Kind.LayerButton)) :: Nil) |> Ui.gap(Gap.Small)) ::
+            layerBox(s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Start)
 
     def canLearn(v: Village): Bool = List.exists(k -> Village.refusalOf(k, v) == None, Skill.all())
 
@@ -44,7 +48,7 @@ mod Hud {
 
     def catches(s: Session): Node =
         let v = s#village;
-        let weeks = weekly(v);
+        let weeks = Village.weeklyCaught(v);
         let rest = List.mapWithIndex((i, p) -> Pond.estimate(Village.envOf(i, v), p), v#ponds) |> List.filterMap(identity);
         let guess = if (List.isEmpty(rest)) Nil
             else {
@@ -54,24 +58,17 @@ mod Hud {
         Ui.panel(Surface.Window, Ui.column(
             (Ui.row(Ui.text(Role.Caption, "捕獲") :: Ui.text(Role.Heading, "${Num.roundInt(Village.caught(v))}匹") :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium) |> Ui.justify(Ui.Justify.SpaceBetween)) ::
             bars(weeks) ::
-            Ui.text(Role.Caption, "この1週間　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0))
+            Ui.text(Role.Caption, "今週　${Num.roundInt(List.last(weeks) |> Option.getWithDefault(0.0))}匹") :: guess) |> Ui.gap(Gap.Small) |> Ui.minWidth(220.0)) |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0))
             |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.CatchBoard)
 
     // WhyNot: 推定を 1 匹の位まで出さない。数え切ったように見えてしまう。
-    pub def rough(n: Float64): String =
-        if (n < 20.0) "約${Num.roundInt(n)}匹"
-        else if (n < 1000.0) "約${10 * Num.roundInt(n / 10.0)}匹"
-        else if (n < 10000.0) "約${100 * Num.roundInt(n / 100.0)}匹"
-        else "約${Num.roundInt(n / 1000.0) * 1000}匹"
+    pub def approximate(n: Float64): Int32 =
+        if (n < 20.0) Num.roundInt(n)
+        else if (n < 1000.0) 10 * Num.roundInt(n / 10.0)
+        else if (n < 10000.0) 100 * Num.roundInt(n / 100.0)
+        else 1000 * Num.roundInt(n / 1000.0)
 
-    /// 週ごとの捕獲。古い順に 12 週。
-    def weekly(v: Village): List[Float64] =
-        let totals = List.map(p -> List.map(w -> Catches.total(w#caught), p#weeks), v#ponds);
-        let rows = List.map(ws -> List.toVector(List.take(12, ws)), totals);
-        let at = i -> List.foldLeft((s, ws) -> s + (Vector.nth(i, ws) |> Option.getWithDefault(0.0)), 0.0, rows);
-        let now = Village.caught(v);
-        // 先頭は、まだ終わっていない週
-        (now - at(0)) :: List.map(i -> at(i) - at(i + 1), List.range(0, 11)) |> List.map(n -> Float64.max(0.0, n)) |> List.reverse
+    def rough(n: Float64): String = "約${approximate(n)}匹"
 
     def bars(weeks: List[Float64]): Node =
         let top = List.foldLeft(Float64.max, 1.0, weeks);
@@ -86,33 +83,57 @@ mod Hud {
                 |> Ui.variant(Variant.Custom("notice")) |> Ui.appear |> Ui.key(Ui.Key.Item("notice", n#id)), s#notices))
             |> Ui.gap(Gap.Small) |> Ui.align(Align.Center) |> NamedItems.withUiName(ScreenPart.Kind.Notices)
 
-    // ---- 下：重ねる情報と操作 ----
+    // ---- 下：操作 ----
 
     /// 歩く人のいる池でだけ出す。
-    def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(s#steer), s#village#walker) |> Option.toList
+    def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(margin(), s#steer), s#village#walker) |> Option.toList
 
-    def layerBar(s: Session): Node =
-        let legend = if (s#layer == Layer.Bare) Nil
-            else {
-                let (low, high) = Layers.scale(s#layer);
-                let chip = i -> Ui.panel(Surface.Track, Ui.none()) |> Ui.variant(Variant.Custom("ramp${i}")) |> Ui.padding(Gap.None) |> Ui.width(Size.Px(16.0)) |> Ui.height(Size.Px(12.0));
-                (Ui.row(Ui.text(Role.Caption, low) :: (Ui.row(List.map(chip, List.range(0, 8))) |> Ui.gap(Gap.None)) :: Ui.text(Role.Caption, high) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) :: Nil
-            };
-        let need = match Layers.needs(s#layer) {
-            case Some(k) if not Layers.isOpen(s#layer, s#village) => Ui.text(Role.Caption, "「${SkillText.name(k)}」を身につけると見える") :: Nil
-            case _ => legend
+    // ---- 池に重ねる情報 ----
+
+    /// 一覧か、いま重ねている情報の凡例。どちらも無ければ何も出さない。
+    def layerBox(s: Session): List[Node] =
+        if (s#isChoosingLayer) layerList(s) :: Nil else if (s#layer == Layer.Bare) Nil else legend(s) :: Nil
+
+    def layerList(s: Session): Node =
+        let wide = 218.0;
+        let item = l -> match Layers.access(l, s#village) {
+            case Layers.Access.Open => Ui.button(Layers.name(l), Press.Show(l)) |> Ui.selected(s#layer == l) |> Ui.width(Size.Px(wide)) |> Some
+            case Layers.Access.Needs(k) => Ui.panel(Surface.Item, Ui.column(Ui.text(Role.Caption, Layers.name(l)) :: Ui.oneLine(Role.Custom("axis"), "「${SkillText.name(k)}」が必要") :: Nil) |> Ui.gap(Gap.None))
+                |> Ui.padding(Gap.Small) |> Ui.width(Size.Px(wide)) |> Some
+            case Layers.Access.Absent => None
         };
-        let name = if (s#layer == Layer.Bare) "池に情報を重ねる" else Layers.name(s#layer);
-        Ui.column(need ::: (Ui.button(name, Press.Show(World.nextLayer(s#layer))) :: Nil)) |> Ui.gap(Gap.Small) |> NamedItems.withUiName(ScreenPart.Kind.LayerBar)
+        let off = if (s#layer == Layer.Bare) Nil else (Ui.button("ふつうの表示にもどす", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil;
+        Ui.panel(Surface.Window, Ui.column(
+            (Ui.wrapRow(List.filterMap(item, Layers.all())) |> Ui.gap(Gap.Small) |> Ui.width(Size.Px(2.0 * wide + 6.0))) :: off) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch))
+            |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerList)
 
-    def controls(h: In): Node =
+    /// 色の帯と、両端と中ほどの値、読み方。
+    def legend(s: Session): Node =
+        let scale = Layers.scaleOf(s#layer, s#village);
+        let chip = i -> Ui.panel(Surface.Track, Ui.none()) |> Ui.variant(Variant.Custom(Layers.inkName(s#layer, i))) |> Ui.padding(Gap.None) |> Ui.width(Size.Px(10.0)) |> Ui.height(Size.Px(14.0));
+        let mark = (x, align) -> Ui.oneLine(Role.Custom("axis"), Layers.format(s#layer, x)) |> Ui.textAlign(align) |> Ui.width(Size.Grow(1.0));
+        Ui.panel(Surface.Window, Ui.column(
+            (Ui.row(Ui.text(Role.Custom("lead"), Layers.name(s#layer)) :: Ui.spacer() :: (Ui.button("消す", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil) |> Ui.align(Align.Center)) ::
+            (Ui.row(List.map(chip, List.range(0, Layers.steps()))) |> Ui.gap(Gap.None)) ::
+            Ui.row(mark(scale#low, Ui.TextAlign.Start) :: mark(scale#mid, Ui.TextAlign.Center) :: mark(scale#high, Ui.TextAlign.End) :: Nil) ::
+            Ui.text(Role.Custom("axis"), Layers.note(s#layer)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch) |> Ui.width(Size.Px(10.0 * Int32.toFloat64(Layers.steps()))))
+            |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
+
+    // WhyNot: 字の幅ちょうどに詰めない。ブラウザ版は、どの字も全角の幅とみなして並べるので、詰めると値が 2 行に折れる。
+    /// 値の札の幅。
+    def wideOf(line: String): Float64 = 18.0 * Int32.toFloat64(String.length(line)) + 10.0
+
+    /// 指しているマスの値。
+    def aimed(h: In): List[Node] =
         let s = h#session;
-        let walk = if (Option.isEmpty(s#village#walker)) Nil else ("WASD", h#game#walkHint) :: Nil;
-        let keys = if (List.exists(p -> not Map.isEmpty(p#traps), s#village#ponds)) walk ::: ("クリック", h#game#trapHint) :: Nil else walk;
-        Ui.column(
-            (Ui.keyHints(keys ::: ("M", h#game#menuHint) :: Nil) |> Ui.gap(Gap.Medium)) ::
-            Ui.button(h#game#menuHint, Press.Open(Panel.Menu(Tab.Report))) :: Nil)
-            |> Ui.gap(Gap.Small) |> Ui.align(Align.End) |> NamedItems.withUiName(ScreenPart.Kind.Controls)
+        let label = forM (
+            (i, k) <- if (s#grip == World.Grip.Free) s#aim else None;
+            p <- List.head(List.drop(i, s#village#ponds));
+            line <- Layers.valueAt(s#layer, i, k, s#village);
+            // 罠のあるマスでは、罠の数の札の上へ逃がす
+            node <- over(h#camera, Stage.toWorld(Stage.plotOf(Pond.site(p)), cellPoint(k, p), if (Map.memberOf(k, p#traps)) 1.9 else 0.8), { x = wideOf(line) / 2.0, y = 24.0 }, tag("value", line, wideOf(line)) |> Ui.width(Size.Px(wideOf(line))))
+        ) yield node |> Ui.key(Ui.Key.Item("value", i));
+        Option.toList(label)
 
     // ---- 池の上の札 ----
 
@@ -126,10 +147,10 @@ mod Hud {
     pub def overPond(h: In): List[Node] =
         let v = h#session#village;
         let each = List.flatMap(x -> { let (i, p) = x; trapCounts(h, i, p) ::: burrowCounts(h, i, p) ::: nameplate(h, i, p) }, List.mapWithIndex((i, p) -> (i, p), v#ponds));
-        each ::: pops(h)
+        each ::: aimed(h) ::: pops(h)
 
     def tag(name: String, s: String, w: Float64): Node =
-        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(4.0)) |> Ui.minWidth(w)
+        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(4.0)) |> Ui.minWidth(w) |> Ui.align(Align.Center) |> Ui.justify(Ui.Justify.Center)
 
     def trapCounts(h: In, i: Int32, p: Pond): List[Node] =
         let v = h#session#village;
@@ -181,7 +202,7 @@ mod Hud {
             let entering = if (isUpper and Set.memberOf(Skill.InflowSurvey, v#known)) Ui.text(Role.Caption, "水路から ${Option.map(w -> w#entered, p#canal) |> Option.getWithDefault(0)}匹") :: Nil else Nil;
             let plate = Ui.panel(Surface.Card, Ui.column(
                 (Ui.row(Ui.text(Role.Body, StoryText.siteName(site)) :: Ui.text(Role.Body, "仲間${here}人") ::
-                    (Ui.button("+", Press.Allot(next)) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.blockPointer;
+                    (Ui.button("+", Press.Allot(next)) |> Ui.minWidth(44.0) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.blockPointer;
             let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 4.0, y = 16.5 } else { x = 1.0, y = 5.0 }, 1.0);
             over(h#camera, at, { x = 300.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList
         }

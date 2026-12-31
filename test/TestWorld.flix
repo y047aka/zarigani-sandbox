@@ -6,7 +6,7 @@ mod TestWorld {
     use World.{Command, Mouse, Panel, Press, Session, Tab}
     use fge::Vec2
 
-    pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, wheel = 0.0, commands = Nil }
+    pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil }
 
     pub def playing(site: Site): World.World = Rehearsal.playing(site, 0, World.initial())
 
@@ -15,7 +15,7 @@ mod TestWorld {
     pub def session(f: Session -> a, w: World.World): Option[a] = Option.map(f, World.sessionOf(w))
 
     /// 歩いている人の、左からの位置。
-    def walkerX(w: World.World): Option[Float64] = World.sessionOf(w) |> Option.flatMap(s -> s#village#walker) |> Option.map(me -> me#at#x)
+    pub def walkerX(w: World.World): Option[Float64] = World.sessionOf(w) |> Option.flatMap(s -> s#village#walker) |> Option.map(me -> me#at#x)
 
     /// 出発すると 3 年の早送りを経て、説明の窓から始まる。
     @Test
@@ -66,7 +66,7 @@ mod TestWorld {
         Assert.assertFalse(World.isQuitting(World.press(Press.QuitNo, asked)));
         Assert.assertTrue(World.isQuitting(World.press(Press.QuitYes, asked)))
 
-    /// 次の池へは、身につけたスキルを持っていける。
+    /// 次の池へは、習得したスキルを持っていける。
     @Test
     def testSkillsAreCarriedOn(): Unit \ Assert =
         let w = World.mapSession(s -> { village = { known = Set#{Skill.DipNetting}, brought = 9 | s#village } | s }, playing(Site.Terrace));

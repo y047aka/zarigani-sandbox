@@ -1,0 +1,21 @@
+# 情報の一覧から水深を選び、マスを指して値を読み、元の表示へ戻す。見ている間も日は進む。
+start pond site=valley days=60
+tap layer
+expect choosing=yes
+# 「水深」
+tap 359,269
+expect layer=Depth
+expect choosing=no
+move 660,440
+wait 2f
+expect value!=none
+expect value!=なし
+# 凡例の上では、後ろの池の値を出さない
+move 160,250
+wait 2f
+expect value=none
+wait 1.2
+expect day>=61
+# 「消す」
+tap 265,211
+expect layer=Bare

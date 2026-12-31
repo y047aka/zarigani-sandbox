@@ -14,7 +14,8 @@
   "// glyphs": "起動時に焼く字。auto=出た字から順に焼く / used=ソースとアセットにある字を先に焼く / all=フォントの全字",
   "glyphs": "auto",
   "fonts": [
-    {"name": "default", "path": "assets/fonts/pixelmplus10/PixelMplus10-Regular.ttf", "fontSize": 10.0, "antialias": false, "license": "assets/fonts/pixelmplus10/LICENSE_E", "licenseSha256": "907e9f5ac24cba6ce2523cd2a66d6ba143e082c685344dfa8d30ef12f67410a0", "source": "bundled:templates/game-starter/assets/PixelMplus10-Regular.ttf", "sha256": "01b5e4aea5a3bbe80463c178e7868d5a34cd75e8ed7bc4d97097ebb1a71af7c7", "reason": "同梱で日本語がそろい、本文20・見出し30・題60の整数倍でくっきり出る"}
+    {"name": "default", "path": "assets/fonts/ibmplexsansjp-medium/IBMPlexSansJP-Medium.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/ibmplexsansjp-medium/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Medium.ttf", "sha256": "1d09f5e25b19e54b2c55da70de58f9962512c3e07ed7c3e1c9bad77ace5c22e6", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"},
+    {"name": "strong", "path": "assets/fonts/ibm-plex-sans-jp/IBMPlexSansJP-Bold.ttf", "fontSize": 48.0, "antialias": true, "license": "assets/fonts/ibm-plex-sans-jp/OFL.txt", "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsansjp/IBMPlexSansJP-Bold.ttf", "sha256": "bd8a98b9b55c9ea3f0fa1ed094c15981788cc9a41b0357f4453014fd1d44da19", "reason": "ガラスの面でも細くならない中太の線と、はっきりした数字にする"}
   ],
   "sounds": [
     {"name": "se_catch", "path": "atelier/sfx/se_catch.wav", "looping": false},
@@ -30,19 +31,13 @@
     {"name": "bgm_winter", "path": "atelier/bgm/bgm_winter.wav", "looping": true}
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
-  "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "skills", "report", "waters", "story", "winter_talk", "library", "quit"],
-  "// web": "ドット書体は 1 字 10 画素しか無いので、アトラスを縮めると字がつぶれる（fontAtlasScale は 1）。表紙で流れない曲は後から取る",
+  "shots": ["title", "travel", "terrace", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "layer", "layer_list", "skills", "report", "report_past", "report_sizes", "report_pond", "report_pair", "waters", "story", "winter_talk", "library", "quit"],
+  "// web": "表紙で流れない曲は後から取る",
   "web": {
-    "compress": {"fontAtlasScale": 1.0},
     "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",
     "keysDoc": "assets/player.keys.json",
     "virtualPad": {
-      "buttons": [
-        {"label": "上", "action": "up", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 182}, "visible": false},
-        {"label": "左", "action": "left", "size": 64, "anchor": "BottomLeft", "offset": {"x": 46, "y": 114}, "visible": false},
-        {"label": "右", "action": "right", "size": 64, "anchor": "BottomLeft", "offset": {"x": 182, "y": 114}, "visible": false},
-        {"label": "下", "action": "down", "size": 64, "anchor": "BottomLeft", "offset": {"x": 114, "y": 46}, "visible": false}
-      ],
+      "stick": {"size": 168, "anchor": "BottomLeft", "offset": {"x": 112, "y": 112}, "visible": false},
       "presets": {
         "off": {"buttons": [{"label": "", "action": "up", "size": 2, "anchor": "BottomLeft", "offset": {"x": 1, "y": 1}, "visible": false}]}
       }

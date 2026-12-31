@@ -51,7 +51,7 @@ mod Work {
 
     def calmDown(p: Pond): Pond = { wary = Map.map(v -> v * 0.25, p#wary) |> Map.filter(v -> v > 0.05) | p }
 
-    def isDiggable(k: Int32, d: Day): Bool = Site.tile(k, d#chart)#shore != Shore.Offshore or not Field.isWet(k, d)
+    pub def isDiggable(k: Int32, d: Day): Bool = Site.tile(k, d#chart)#shore != Shore.Offshore or not Field.isWet(k, d)
 
     /// 掘れば出てきそうな数。
     pub def burrowedAt(k: Int32, d: Day, p: Pond): Float64 =
@@ -237,7 +237,7 @@ mod Work {
         }
 
     /// 網を持った仲間が、その日に探る浅場。
-    pub def clubSpot(d: Day, e: Env): Option[Int32] =
+    def clubSpot(d: Day, e: Env): Option[Int32] =
         let spots = List.filter(k -> match Field.footingAt(k, d) {
             case Footing.Submerged(depth) => depth < 0.4
             case Footing.Exposed => false

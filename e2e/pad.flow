@@ -1,12 +1,27 @@
-# 左下の歩くボタンを、指かマウスで押している間だけ歩く。離すと止まる。
+# 左下のスティックを、つかんで倒した向きへ歩く。斜めにも歩け、台の外まで引いても歩き続け、離すと止まる。
 start pond site=terrace days=0
-hold 182,606 1.5
+hold 170,608 1.5
 expect x>12
-hold 46,606 2.5
+hold 54,608 2.5
 expect x<12
-hold 114,674 1
-wait 1
-hold 114,538 1
-hold 182,606 1.5
+# 左上へ倒すと、列も行も減る
+start pond site=terrace days=0
+hold 71,567 0.7
+expect x<10.7
+expect y<10.8
+start pond site=terrace days=0
+hold 112,608
+move 400,608 over 0.2
+wait 1.5
+release 400,608
+expect x>12
+hold 112,550 1
+hold 112,666 1
+hold 54,608 2
 expect caught>=1
 expect panel=no
+# 池を押したままにしても歩かない
+start pond site=terrace days=0
+expect x=11
+hold 900,400 2
+expect x=11

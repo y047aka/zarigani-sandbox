@@ -7,13 +7,13 @@ mod World {
     use Village.{Report, Told, Village}
     use fge::{Camera3d, Num, Sort, Vec2, Vec3}
 
-    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, wheel = Float64, commands = List[Command] }
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command] }
 
-    /// 左のボタン。画面の UI の上で押した分は分ける。
-    pub enum Mouse with Eq, ToString { case Up case Clicked case Held case HeldOverUi }
+    /// 左のボタン。Clicked は部品の無い所を、OnStick は歩くスティックの上で押している間。ほかの部品の上で押した分は Held になる。
+    pub enum Mouse with Eq, ToString { case Up case Clicked case OnStick case Held }
 
     /// キーで出す指示。
-    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer }
+    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case ToggleLayers }
 
     pub enum Quit with Eq, ToString { case Playing case Asking case Confirmed }
 
@@ -34,16 +34,24 @@ mod World {
         case Free
         case Trap(Int32, Int32)
         case Fence(Int32)
+        case Stick
     }
+
+    /// レポートの右に出すグラフの組。
+    pub enum Page with Eq, ToString { case Harvest case Sizes case Pond }
+
+    /// レポートと水辺で、いま見ている所。ago は何季節前か（0 は途中経過）、pond は何番目の池か、peek は押したグラフの名前と、その何本目か。
+    pub type alias Desk = { ago = Int32, page = Page, pond = Int32, peek = Option[(String, Int32)] }
 
     pub type alias Notice = { told = Told, left = Float64, id = Int32 }
     pub type alias Pop = { pond = Int32, cell = Int32, n = Int32, age = Float64 }
 
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
-        layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
-        zoom = Float64, chosen = Skill, topic = Int32, count = Int32,
-        steer = Vec2.Vec2 // キーか歩くボタンで、今歩かせている向き
+        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
+        zoom = Float64, chosen = Skill, topic = Int32, desk = Desk, count = Int32,
+        // aim は、部品の無い所で指しているマス（池と番号）
+        steer = Vec2.Vec2 // キーかスティックで、今歩かせている向き
     }
 
     /// 3 年ほうっておいた池を作りながら、池へ向かう場面。
@@ -66,9 +74,11 @@ mod World {
         case Choose(Skill)
         case Learn(Skill)
         case Decide(Water.Winter)
+        case ChooseLayer(Bool)
         case Show(Layer)
         case Allot(Int32)
         case Topic(Int32)
+        case Look(Desk)
         case GoNext(Site)
         case BackToTitle
         case AskQuit
@@ -114,6 +124,7 @@ mod World {
 
     def isStopped(s: Session): Bool = not List.isEmpty(s#panels) or (match s#grip {
         case Grip.Free => false
+        case Grip.Stick => false
         case _ => true
     })
 
@@ -151,35 +162,32 @@ mod World {
         if (last < Pond.spinUpDays()) { screen = Screen.Travel({ day = last, ponds = ponds | t }) | w }
         else { screen = Screen.Play(begin(Village.open(t#site, ponds, t#known, t#points))) | w }
 
+    def freshDesk(): Desk = { ago = 0, page = Page.Harvest, pond = 0, peek = None }
+
     pub def begin(v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
-          layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
-          zoom = 0.0, chosen = Skill.DipNetting, topic = 0, count = 0, steer = Vec2.zero() }
+          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
+          zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
-        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), steer = input#way, zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
-        let s2 = if (List.isEmpty(s1#panels)) handle(input, s1) else { grip = Grip.Free | s1 };
+        let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
+        let s2 = if (List.isEmpty(s1#panels)) steered(input, handle(input, { aim = if (input#isOnUi) None else cellUnder(s1) | s1 })) else { grip = Grip.Free, aim = None, steer = Vec2.zero() | s1 };
         if (isStopped(s2)) s2
         else {
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
                          notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - dt | n }, s2#notices)),
                          folk = Folk.step(s2#village, dt, s2#folk) | s2 };
-            advance(dt, walk(wayOf(input, aged), dt, aged))
+            advance(dt, walk(aged#steer, dt, aged))
         }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
-        case (Command.ToggleMenu, Nil) => { panels = Panel.Menu(Tab.Report) :: Nil | s }
+        case (Command.ToggleMenu, Nil) => { desk = freshDesk(), panels = Panel.Menu(Tab.Report) :: Nil | s }
         case (Command.ToggleMenu, Panel.Menu(_) :: rest) => { panels = rest | s }
         case (Command.OpenSkills, Nil) => { panels = Panel.Menu(Tab.Skills) :: Nil | s }
         case (Command.OpenSkills, Panel.Menu(_) :: rest) => { panels = rest | s }
-        case (Command.NextLayer, Nil) => { layer = nextLayer(s#layer) | s }
+        case (Command.ToggleLayers, Nil) => { isChoosingLayer = not s#isChoosingLayer | s }
         case _ => s
     }
-
-    def layers(): List[Layer] =
-        Layer.Bare :: Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
-
-    pub def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)
 
     // ---- マウス ----
 
@@ -202,7 +210,8 @@ mod World {
 
     def handle(input: Input, s: Session): Session = match s#grip {
         case Grip.Free =>
-            if (input#mouse != Mouse.Clicked or Water.isDrained(s#village#regime)) s
+            if (input#mouse == Mouse.OnStick) { grip = Grip.Stick | s }
+            else if (input#mouse != Mouse.Clicked or Water.isDrained(s#village#regime)) s
             else match trapUnder(s) {
                 case Some((i, k)) => { grip = Grip.Trap(i, k) | s }
                 case None => match cellUnder(s) {
@@ -222,7 +231,13 @@ mod World {
         case Grip.Fence(i) =>
             if (input#mouse != Mouse.Up) s
             else { village = Option.flatMap(plot -> Some(Village.moveFence(i, plot, s#village)), fenceDest(i, s)) |> Option.getWithDefault(s#village), grip = Grip.Free | s }
+        case Grip.Stick => if (input#mouse == Mouse.Up) { grip = Grip.Free | s } else s
     }
+
+    /// 歩かせる向き。キーと指のスティックが先で、無ければマウスでつかんだスティックの倒した向き。
+    def steered(input: Input, s: Session): Session =
+        if (s#grip == Grip.Stick) { aim = None, steer = if (Vec2.isZeroApprox(input#way)) WalkPad.wayTo(size(), input#cursor) else input#way | s }
+        else { steer = input#way | s }
 
     /// 囲いを離すと置かれる浅場。
     pub def fenceDest(i: Int32, s: Session): Option[List[Int32]] = match (s#pointer, List.nth(i, s#village#ponds)) {
@@ -231,16 +246,6 @@ mod World {
     }
 
     // ---- 歩く・日が進む ----
-
-    /// キーが先。キーを押していなければ、押したままのマウスの方へ歩く。
-    def wayOf(input: Input, s: Session): Vec2.Vec2 =
-        if (input#way#x != 0.0 or input#way#y != 0.0) input#way
-        else match (s#pointer, s#village#walker) {
-            case (Some((_, at)), Some(me)) if input#mouse == Mouse.Held or input#mouse == Mouse.Clicked =>
-                let (dx, dy) = (at#x - me#at#x, at#y - me#at#y);
-                if (dx * dx + dy * dy < 0.2) Vec2.zero() else { x = dx, y = dy }
-            case _ => Vec2.zero()
-        }
 
     def walk(way: Vec2.Vec2, days: Float64, s: Session): Session =
         let (v, got) = Village.walk(way, days, s#village);
@@ -275,7 +280,7 @@ mod World {
         let windows = List.map(t -> Panel.Told(t#site, t#story), endings)
             ::: (if (Option.nonEmpty(report)) Panel.Season :: Nil else Nil)
             ::: (if (s#village#isWinterPlan and not List.memberOf(Panel.Winter, s#panels)) Panel.Winter :: Nil else Nil);
-        { panels = s#panels ::: windows, report = if (Option.nonEmpty(report)) report else s#report | noted }
+        { panels = s#panels ::: windows, desk = if (Option.nonEmpty(report)) freshDesk() else s#desk, report = if (Option.nonEmpty(report)) report else s#report | noted }
 
     // ---- 窓とボタン ----
 
@@ -301,13 +306,15 @@ mod World {
     }
 
     def tap(p: Press, s: Session): Session = match p {
-        case Press.Open(panel) => { panels = panel :: closeMenu(s#panels) | s }
+        case Press.Open(panel) => { desk = freshDesk(), panels = panel :: closeMenu(s#panels) | s }
         case Press.Close => close(s)
         case Press.Choose(k) => { chosen = k | s }
         case Press.Learn(k) => let (v, told) = Village.tryLearn(k, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, { village = v | s })
         case Press.Decide(plan) => let (v, told) = Village.decideWinter(plan, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, close({ village = v | s }))
-        case Press.Show(l) => { layer = l | s }
+        case Press.ChooseLayer(isOpen) => { isChoosingLayer = isOpen | s }
+        case Press.Show(l) => { layer = l, isChoosingLayer = false | s }
         case Press.Allot(n) => { village = Village.allot(n, s#village) | s }
+        case Press.Look(d) => { desk = d | s }
         case Press.Topic(i) => { topic = i | s }
         case _ => s
     }

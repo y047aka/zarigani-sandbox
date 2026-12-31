@@ -22,7 +22,7 @@ mod TestSkill {
     def testLaterSkillsAreNotTaughtAtTerrace(): Unit \ Assert =
         Assert.assertEq(expected = Some(Refusal.NotTaughtHere(Site.Valley)), Village.refusalOf(Skill.SundayClass, terrace(20)))
 
-    /// 習得すると、点が減って、身につく。
+    /// 習得すると、点が減って、使えるようになる。
     @Test
     def testLearningSpendsPoints(): Unit \ Assert =
         let (v, _) = Village.tryLearn(Skill.DipNetting, terrace(5));
