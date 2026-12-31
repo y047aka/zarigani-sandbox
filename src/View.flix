@@ -8,7 +8,7 @@ mod View {
         let session = World.sessionOf(w);
         { t = w#t, village = v, folk = Option.map(s -> s#folk, session) |> Option.getWithDefault(Nil),
           lifted = Option.map(liftedOf, session) |> Option.getWithDefault({ trap = None, plot = None }),
-          tint = Option.flatMap(s -> Layers.colorOf(s#layer, v), session),
+          aim = Option.flatMap(s -> s#aim, session), tint = Option.flatMap(s -> Layers.colorOf(s#layer, v), session),
           eye = World.eyeOf(w), look = LookDoc.rec(res#look), land = Res.landOf(v#site, res), figures = res#figures, waters = res#waters }
 
     def liftedOf(s: World.Session): SceneView.Lifted = match (s#grip, s#pointer) {

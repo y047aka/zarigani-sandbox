@@ -7,13 +7,13 @@ mod World {
     use Village.{Report, Told, Village}
     use fge::{Camera3d, Num, Sort, Vec2, Vec3}
 
-    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, wheel = Float64, commands = List[Command] }
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command] }
 
     /// 左のボタン。画面の UI の上で押した分は分ける。
     pub enum Mouse with Eq, ToString { case Up case Clicked case Held case HeldOverUi }
 
     /// キーで出す指示。
-    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case NextLayer }
+    pub enum Command with Eq, ToString { case ToggleMenu case OpenSkills case ToggleLayers }
 
     pub enum Quit with Eq, ToString { case Playing case Asking case Confirmed }
 
@@ -47,8 +47,9 @@ mod World {
 
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
-        layer = Layer, grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
+        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
         zoom = Float64, chosen = Skill, topic = Int32, desk = Desk, count = Int32,
+        // aim は、部品の無い所で指しているマス（池と番号）
         steer = Vec2.Vec2 // キーか歩くボタンで、今歩かせている向き
     }
 
@@ -72,6 +73,7 @@ mod World {
         case Choose(Skill)
         case Learn(Skill)
         case Decide(Water.Winter)
+        case ChooseLayer(Bool)
         case Show(Layer)
         case Allot(Int32)
         case Topic(Int32)
@@ -162,12 +164,12 @@ mod World {
 
     pub def begin(v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
-          layer = Layer.Bare, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
+          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(v, 0.0, Nil),
           zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
     def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
         let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), steer = input#way, zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * 0.12) | s0 }, input#commands);
-        let s2 = if (List.isEmpty(s1#panels)) handle(input, s1) else { grip = Grip.Free | s1 };
+        let s2 = if (List.isEmpty(s1#panels)) handle(input, { aim = if (input#isOnUi) None else cellUnder(s1) | s1 }) else { grip = Grip.Free, aim = None | s1 };
         if (isStopped(s2)) s2
         else {
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
@@ -181,14 +183,9 @@ mod World {
         case (Command.ToggleMenu, Panel.Menu(_) :: rest) => { panels = rest | s }
         case (Command.OpenSkills, Nil) => { panels = Panel.Menu(Tab.Skills) :: Nil | s }
         case (Command.OpenSkills, Panel.Menu(_) :: rest) => { panels = rest | s }
-        case (Command.NextLayer, Nil) => { layer = nextLayer(s#layer) | s }
+        case (Command.ToggleLayers, Nil) => { isChoosingLayer = not s#isChoosingLayer | s }
         case _ => s
     }
-
-    def layers(): List[Layer] =
-        Layer.Bare :: Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
-
-    pub def nextLayer(l: Layer): Layer = List.dropWhile(x -> x != l, layers()) |> List.drop(1) |> List.head |> Option.getWithDefault(Layer.Bare)
 
     // ---- マウス ----
 
@@ -315,7 +312,8 @@ mod World {
         case Press.Choose(k) => { chosen = k | s }
         case Press.Learn(k) => let (v, told) = Village.tryLearn(k, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, { village = v | s })
         case Press.Decide(plan) => let (v, told) = Village.decideWinter(plan, s#village); absorb(List.map(t -> { site = v#site, story = t }, told), None, close({ village = v | s }))
-        case Press.Show(l) => { layer = l | s }
+        case Press.ChooseLayer(isOpen) => { isChoosingLayer = isOpen | s }
+        case Press.Show(l) => { layer = l, isChoosingLayer = false | s }
         case Press.Allot(n) => { village = Village.allot(n, s#village) | s }
         case Press.Look(d) => { desk = d | s }
         case Press.Topic(i) => { topic = i | s }

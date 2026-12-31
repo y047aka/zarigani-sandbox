@@ -21,7 +21,8 @@ mod Shots {
         ("fringe", Rehearsal.playing(Site.Fringe, 100)) ::
         ("fringe_clear", Rehearsal.playing(Site.Fringe, 1130)) ::
         ("winter_pond", Rehearsal.playing(Site.Valley, 215)) ::
-        ("layer", w -> World.press(World.Press.Show(World.Layer.TrapEase), Rehearsal.playing(Site.Valley, 60, w))) ::
+        ("layer", w -> World.press(World.Press.Show(World.Layer.Total), Rehearsal.playing(Site.Valley, 120, w))) ::
+        ("layer_list", w -> World.press(World.Press.ChooseLayer(true), Rehearsal.playing(Site.Valley, 60, w))) ::
         ("skills", opening(World.Panel.Menu(World.Tab.Skills), Site.Fringe, 60)) ::
         ("report", opening(World.Panel.Season, Site.Valley, 123)) ::
         ("report_past", looking({ ago = 2, page = World.Page.Harvest, pond = 0, peek = Some(("chart-months", 14)) }, Site.Valley, 820)) ::
@@ -36,7 +37,7 @@ mod Shots {
         Nil
 
     /// 何も押していない入力。
-    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, wheel = 0.0, commands = Nil }
+    def idle(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil }
 
     /// 池を進めてから、レポートの desk の所を開く。
     def looking(desk: World.Desk, site: Site, days: Int32, w: World.World): World.World =

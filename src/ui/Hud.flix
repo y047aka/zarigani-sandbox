@@ -17,7 +17,7 @@ mod Hud {
         (status(s) |> Ui.anchor(Align.Start, Align.Start)) ::
             (catches(s) |> Ui.anchor(Align.End, Align.Start)) ::
             (notices(s) |> Ui.anchor(Align.Center, Align.Start)) ::
-            (Ui.row(walkPad(s) ::: layerBar(s) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.End) |> Ui.anchor(Align.Start, Align.End)) ::
+            (Ui.row(walkPad(s)) |> Ui.anchor(Align.Start, Align.End)) ::
             (controls(h) |> Ui.anchor(Align.End, Align.End)) :: Nil
 
     // ---- 左上：日付とスキル ----
@@ -34,9 +34,11 @@ mod Hud {
             water) |> Ui.gap(Gap.Small));
         let skill = Ui.button(if (points > 0) "スキル　${points}ポイント" else "スキル", Press.Open(Panel.Menu(Tab.Skills)))
             |> Ui.variant(if (canLearn(v)) Variant.Primary else Variant.Normal);
+        let info = Ui.button("情報", Press.ChooseLayer(not s#isChoosingLayer)) |> Ui.selected(s#layer != Layer.Bare or s#isChoosingLayer);
         Ui.column(
-            (date |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
-            (skill |> Ui.alignSelf(Align.Start) |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.blockPointer
+            (date |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.DateBoard)) ::
+            (Ui.row((skill |> NamedItems.withUiName(ScreenPart.Kind.SkillButton)) :: (info |> NamedItems.withUiName(ScreenPart.Kind.LayerButton)) :: Nil) |> Ui.gap(Gap.Small)) ::
+            layerBox(s)) |> Ui.gap(Gap.Small) |> Ui.align(Align.Start)
 
     def canLearn(v: Village): Bool = List.exists(k -> Village.refusalOf(k, v) == None, Skill.all())
 
@@ -88,24 +90,53 @@ mod Hud {
                 |> Ui.variant(Variant.Custom("notice")) |> Ui.appear |> Ui.key(Ui.Key.Item("notice", n#id)), s#notices))
             |> Ui.gap(Gap.Small) |> Ui.align(Align.Center) |> NamedItems.withUiName(ScreenPart.Kind.Notices)
 
-    // ---- 下：重ねる情報と操作 ----
+    // ---- 下：操作 ----
 
     /// 歩く人のいる池でだけ出す。
     def walkPad(s: Session): List[Node] = Option.map(_ -> WalkPad.view(s#steer), s#village#walker) |> Option.toList
 
-    def layerBar(s: Session): Node =
-        let legend = if (s#layer == Layer.Bare) Nil
-            else {
-                let (low, high) = Layers.scale(s#layer);
-                let chip = i -> Ui.panel(Surface.Track, Ui.none()) |> Ui.variant(Variant.Custom("ramp${i}")) |> Ui.padding(Gap.None) |> Ui.width(Size.Px(16.0)) |> Ui.height(Size.Px(12.0));
-                (Ui.row(Ui.text(Role.Caption, low) :: (Ui.row(List.map(chip, List.range(0, 8))) |> Ui.gap(Gap.None)) :: Ui.text(Role.Caption, high) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Small)) :: Nil
-            };
-        let need = match Layers.needs(s#layer) {
-            case Some(k) if not Layers.isOpen(s#layer, s#village) => Ui.text(Role.Caption, "「${SkillText.name(k)}」を習得すると見える") :: Nil
-            case _ => legend
+    // ---- 池に重ねる情報 ----
+
+    /// 一覧か、いま重ねている情報の凡例。どちらも無ければ何も出さない。
+    def layerBox(s: Session): List[Node] =
+        if (s#isChoosingLayer) layerList(s) :: Nil else if (s#layer == Layer.Bare) Nil else legend(s) :: Nil
+
+    def layerList(s: Session): Node =
+        let wide = 218.0;
+        let item = l -> match Layers.access(l, s#village) {
+            case Layers.Access.Open => Ui.button(Layers.name(l), Press.Show(l)) |> Ui.selected(s#layer == l) |> Ui.width(Size.Px(wide)) |> Some
+            case Layers.Access.Needs(k) => Ui.panel(Surface.Item, Ui.column(Ui.text(Role.Caption, Layers.name(l)) :: Ui.oneLine(Role.Custom("axis"), "「${SkillText.name(k)}」が必要") :: Nil) |> Ui.gap(Gap.None))
+                |> Ui.padding(Gap.Small) |> Ui.width(Size.Px(wide)) |> Some
+            case Layers.Access.Absent => None
         };
-        let name = if (s#layer == Layer.Bare) "池に情報を重ねる" else Layers.name(s#layer);
-        Ui.column(need ::: (Ui.button(name, Press.Show(World.nextLayer(s#layer))) :: Nil)) |> Ui.gap(Gap.Small) |> NamedItems.withUiName(ScreenPart.Kind.LayerBar)
+        let off = if (s#layer == Layer.Bare) Nil else (Ui.button("ふつうの表示にもどす", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil;
+        Ui.panel(Surface.Window, Ui.column(
+            (Ui.wrapRow(List.filterMap(item, Layers.all())) |> Ui.gap(Gap.Small) |> Ui.width(Size.Px(2.0 * wide + 6.0))) :: off) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch))
+            |> Ui.padding(Gap.Medium) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerList)
+
+    /// 色の帯と、両端と中ほどの値、読み方。
+    def legend(s: Session): Node =
+        let scale = Layers.scaleOf(s#layer, s#village);
+        let chip = i -> Ui.panel(Surface.Track, Ui.none()) |> Ui.variant(Variant.Custom(Layers.inkName(s#layer, i))) |> Ui.padding(Gap.None) |> Ui.width(Size.Px(10.0)) |> Ui.height(Size.Px(14.0));
+        let mark = (x, align) -> Ui.oneLine(Role.Custom("axis"), Layers.format(s#layer, x)) |> Ui.textAlign(align) |> Ui.width(Size.Grow(1.0));
+        Ui.panel(Surface.Window, Ui.column(
+            (Ui.row(Ui.text(Role.Custom("lead"), Layers.name(s#layer)) :: Ui.spacer() :: (Ui.button("消す", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil) |> Ui.align(Align.Center)) ::
+            (Ui.row(List.map(chip, List.range(0, Layers.steps()))) |> Ui.gap(Gap.None)) ::
+            Ui.row(mark(scale#low, Ui.TextAlign.Start) :: mark(scale#mid, Ui.TextAlign.Center) :: mark(scale#high, Ui.TextAlign.End) :: Nil) ::
+            Ui.text(Role.Custom("axis"), Layers.note(s#layer)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch) |> Ui.width(Size.Px(10.0 * Int32.toFloat64(Layers.steps()))))
+            |> Ui.padding(Gap.Medium) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
+
+    /// 指しているマスの値。
+    def aimed(h: In): List[Node] =
+        let s = h#session;
+        let label = forM (
+            (i, k) <- if (s#grip == World.Grip.Free) s#aim else None;
+            p <- List.head(List.drop(i, s#village#ponds));
+            line <- Layers.valueAt(s#layer, i, k, s#village);
+            // 罠のあるマスでは、罠の数の札の上へ逃がす
+            node <- over(h#camera, Stage.toWorld(Stage.plotOf(Pond.site(p)), cellPoint(k, p), if (Map.memberOf(k, p#traps)) 1.9 else 0.8), { x = 38.0, y = 24.0 }, tag("value", line, 76.0) |> Ui.width(Size.Px(76.0)))
+        ) yield node |> Ui.key(Ui.Key.Item("value", i));
+        Option.toList(label)
 
     // WhyNot: Ui.keyHints にしない。説明の細い字で出るので、草の絵の上で読みにくい。
     def hint(x: (String, String)): Node =
@@ -133,10 +164,10 @@ mod Hud {
     pub def overPond(h: In): List[Node] =
         let v = h#session#village;
         let each = List.flatMap(x -> { let (i, p) = x; trapCounts(h, i, p) ::: burrowCounts(h, i, p) ::: nameplate(h, i, p) }, List.mapWithIndex((i, p) -> (i, p), v#ponds));
-        each ::: pops(h)
+        each ::: aimed(h) ::: pops(h)
 
     def tag(name: String, s: String, w: Float64): Node =
-        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(4.0)) |> Ui.minWidth(w)
+        Ui.panel(Surface.KeyCap, Ui.text(Role.Custom("tag"), s) |> Ui.textAlign(Ui.TextAlign.Center)) |> Ui.variant(Variant.Custom(name)) |> Ui.padding(Gap.Px(4.0)) |> Ui.minWidth(w) |> Ui.align(Align.Center) |> Ui.justify(Ui.Justify.Center)
 
     def trapCounts(h: In, i: Int32, p: Pond): List[Node] =
         let v = h#session#village;

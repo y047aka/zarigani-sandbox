@@ -13,7 +13,7 @@ mod SceneView {
     pub type alias Lifted = { trap = Option[(Int32, Int32, Vec2.Vec2)], plot = Option[(Int32, List[Int32])] }
 
     pub type alias In = {
-        t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, tint = Option[(Int32, Int32) -> Option[Color]],
+        t = Float64, village = Village.Village, folk = List[Folk.Person], lifted = Lifted, aim = Option[(Int32, Int32)], tint = Option[(Int32, Int32) -> Option[Color]],
         eye = Stage.Eye, look = LookDoc.Rec, land = Option[Land.Built], figures = Figures.Set3d, waters = Waters.Built
     }
 
@@ -288,20 +288,21 @@ mod SceneView {
     // ---- 重ねる情報 ----
 
     /// 下の水とザリガニが透ける、重ねた情報の札の材質。
-    def veil(): Scene3d.Material3d =
+    def veil(alpha: Float64): Scene3d.Material3d =
         let chan = c -> ShaderDoc.Field.VertexColor({ chan = c });
         let shade = ShaderDoc.Shade.Rgb({ r = chan(ShaderDoc.TexChan.R), g = chan(ShaderDoc.TexChan.G), b = chan(ShaderDoc.TexChan.B) });
-        Scene3d.material({ name = "veil", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(0.6) }) }) |> Scene3d.withAlphaBlend(true)
+        Scene3d.material({ name = "veil ${alpha}", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(alpha) }) }) |> Scene3d.withAlphaBlend(true)
 
     // WhyNot: MultiMesh3d で置かない。まとめ描きは半透明にならず、下の池が見えなくなる。
     def overlay(v: In, o: Place): List[Scene3d.Instance3d] = match v#tint {
         case None => Nil
         case Some(colorOf) =>
             let y = Float64.max(waterY(o), -0.3) + 0.06;
-            let glass = veil();
+            // 指しているマスだけ、透けない札にする
+            let (glass, solid) = (veil(0.72), veil(1.0));
             List.filterMap(k -> colorOf(o#i, k) |> Option.map(c -> {
                 let at = cellAt(k, o#p);
-                Scene3d.meshInstance(v#figures#tile, put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0)) |> Scene3d.withMaterial(glass) |> Scene3d.withTint(c)
+                Scene3d.meshInstance(v#figures#tile, put(o, at, Float64.max(y, Stage.groundAt(Pond.site(o#p), at) + 0.06), 0.0, 1.0)) |> Scene3d.withMaterial(if (v#aim == Some((o#i, k))) solid else glass) |> Scene3d.withTint(c)
             }), Pond.cells(o#p))
     }
 }

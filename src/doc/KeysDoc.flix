@@ -27,6 +27,6 @@ mod KeysDoc {
             DocField.keyList("right", r -> r#right, (v, r) -> { right = v | r }) |> DocField.label("右へ歩く"),
             DocField.keyList("menu", r -> r#menu, (v, r) -> { menu = v | r }) |> DocField.label("メニューを開く・閉じる"),
             DocField.keyList("skills", r -> r#skills, (v, r) -> { skills = v | r }) |> DocField.label("スキルを開く・閉じる"),
-            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報を切り替える")
+            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報の一覧を開く・閉じる")
         })
 }

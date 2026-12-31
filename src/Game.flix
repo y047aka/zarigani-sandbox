@@ -2,7 +2,8 @@ mod Game {
     use fge::{App, Resources}
 
     pub def app(loaded: Res.Res): App.App[Resources.With[Res.Res, World.World], {}] =
-        let theme = MenuTheme.build();
+        let inks = MenuTheme.inks();
+        let theme = MenuTheme.build(inks);
         App.game({
             init = Resources.of(loaded, World.initial()),
             update = Resources.system(Controls.update),
@@ -11,7 +12,7 @@ mod Game {
         })
             |> App.withUi({ view = Resources.read((res, w) -> MenuView.view(res, MenuView.inputOf(w))),
                             update = (press, h) -> Resources.mapWorld((_, w) -> World.press(press, w), h) })
-            |> App.withUiTheme(Resources.read((_, w) -> MenuTheme.withCharts(Panels.charts(w), theme)))
+            |> App.withUiTheme(Resources.read((_, w) -> MenuTheme.withCharts(inks, Panels.charts(w), theme)))
             |> App.withPostStack(Resources.read((res, _) -> res#post))
             |> App.withDocTable(DocRow.toDocTable(Res.docRows()))
             |> App.withAudio(ws -> Sound.cueNames({ before = ws#before#world, after = ws#after#world }))

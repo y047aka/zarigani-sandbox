@@ -1,4 +1,5 @@
-/// 池の上に重ねる情報（捕れた所・水温・深さ・水草・罠の入りやすさ・成体・巣穴）の値と色。
+/// 池の上に重ねる情報（捕獲・水温・水深・水草・罠の入りやすさ・成体・巣穴）の値と色。
+/// 見せるのは、池の計算が実際に使っている値か、記録した数だけ。
 mod Layers {
     use Pond.Pond
     use Skill.Skill
@@ -6,70 +7,156 @@ mod Layers {
     use World.Layer
     use fge::{Color, Num}
 
+    /// 見られるかどうか。
+    pub enum Access with Eq, ToString {
+        case Open
+        /// この調査を習得すると見られる。
+        case Needs(Skill)
+        /// この池では使わない。
+        case Absent
+    }
+
+    /// 色の幅。低い端・中ほど・高い端の値。
+    pub type alias Scale = { low = Float64, mid = Float64, high = Float64 }
+
+    /// 一覧に並べる順。
+    pub def all(): List[Layer] =
+        Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
+
     pub def name(l: Layer): String = match l {
         case Layer.Bare => "重ねない"
-        case Layer.Recent => "捕れた所（30日）"
-        case Layer.Total => "捕れた所（全期間）"
+        case Layer.Recent => "捕獲（30日）"
+        case Layer.Total => "捕獲（累計）"
         case Layer.Warmth => "水温"
-        case Layer.Depth => "水の深さ"
+        case Layer.Depth => "水深"
         case Layer.Plants => "水草"
         case Layer.TrapEase => "罠の入りやすさ"
-        case Layer.Adults => "成体の分布（推定）"
-        case Layer.Burrows => "巣穴"
+        case Layer.Adults => "成体の数"
+        case Layer.Burrows => "巣穴の数"
     }
 
-    /// 調査をまだ習得していなくて見られないとき、要るスキル。
-    pub def needs(l: Layer): Option[Skill] = match l {
-        case Layer.Adults => Some(Skill.SizeSurvey)
-        case Layer.Burrows => Some(Skill.BurrowSurvey)
-        case _ => None
+    /// 読み方のひとこと。
+    pub def note(l: Layer): String = match l {
+        case Layer.Bare => ""
+        case Layer.Recent => "この30日に、そのマスで捕獲した数です。罠の分は、回収したときに数えます。"
+        case Layer.Total => "この池で始めてから、そのマスで捕獲した数です。罠の分は、回収したときに数えます。"
+        case Layer.Warmth => "浅い所ほど早く温まり、早く冷えます。色は、池の平均との差です。"
+        case Layer.Depth => "いまの水位での深さです。"
+        case Layer.Plants => "水草が水面をおおう割合です。"
+        case Layer.TrapEase => "岸ぎわを1とした、入りやすさです。"
+        case Layer.Adults => "巣穴の中のものも入れた、MとLの推定数です。"
+        case Layer.Burrows => "そのマスにある巣穴の数です。"
     }
 
-    pub def isOpen(l: Layer, v: Village): Bool = Option.forAll(s -> Set.memberOf(s, v#known), needs(l))
+    pub def access(l: Layer, v: Village): Access =
+        let survey = k -> if (Set.memberOf(k, v#known)) Access.Open else if (Skill.isTaught(v#site, k)) Access.Needs(k) else Access.Absent;
+        match l {
+            case Layer.TrapEase => if (List.exists(p -> not Map.isEmpty(p#traps), v#ponds)) Access.Open else Access.Absent
+            case Layer.Adults => survey(Skill.SizeSurvey)
+            case Layer.Burrows => survey(Skill.BurrowSurvey)
+            case _ => Access.Open
+        }
 
-    /// 色の両端の意味。
-    pub def scale(l: Layer): (String, String) = match l {
-        case Layer.Warmth => ("5℃", "30℃")
-        case Layer.Depth => ("0m", "1.5m")
-        case Layer.Plants => ("なし", "いっぱい")
-        case Layer.TrapEase => ("入りにくい", "入りやすい")
-        case _ => ("少ない", "多い")
+    /// マスごとの値。水の無いマスと、1 匹もいないマスには値が無い。
+    def reading(l: Layer, e: Pond.Env, p: Pond): Int32 -> Option[Float64] =
+        let d = Pond.dayOf(e, p);
+        let counted = n -> if (n >= 0.5) Some(n) else None;
+        let wet = (k, f) -> match Field.footingAt(k, d) {
+            case Site.Footing.Exposed => None
+            case Site.Footing.Submerged(depth) => Some(f(depth))
+        };
+        k -> match l {
+            case Layer.Bare => None
+            case Layer.Recent => counted(List.foldLeft((s, m) -> s + Map.getWithDefault(k, 0.0, m), 0.0, p#recent))
+            case Layer.Total => counted(Map.getWithDefault(k, 0.0, p#places))
+            case Layer.Warmth => wet(k, _ -> Vector.get(k, d#warmth))
+            case Layer.Depth => wet(k, identity)
+            case Layer.Plants => wet(k, _ -> 100.0 * Vector.get(k, p#patches)#plant)
+            case Layer.TrapEase => wet(k, _ -> Work.sitingAt(k, d))
+            case Layer.Adults => counted(Census.adults(Vector.get(k, p#patches)#cray))
+            case Layer.Burrows => counted(Work.burrowedAt(k, d, p))
+        }
+
+    // WhyNot: 数えるものの色を、0 から最大まで均等に割らない。多いマスに引っぱられて、残りが同じ色に見えてしまう。
+    /// 池ぜんぶで同じ色の幅。数えるものは、中ほどの色が最大の 4 分の 1。
+    pub def scaleOf(l: Layer, v: Village): Scale =
+        let most = least -> {
+            let top = List.foldLeft((m, x) -> {
+                let (i, p) = x;
+                let at = reading(l, Village.envOf(i, v), p);
+                List.foldLeft((n, k) -> Float64.max(n, at(k) |> Option.getWithDefault(0.0)), m, Pond.cells(p))
+            }, least, List.mapWithIndex((i, p) -> (i, p), v#ponds));
+            { low = 0.0, mid = top / 4.0, high = top }
+        };
+        match l {
+            case Layer.Warmth => let mean = Cal.waterTemperature(v#day); { low = mean - 2.5, mid = mean, high = mean + 2.5 }
+            case Layer.Depth => { low = 0.0, mid = 1.0, high = 2.0 }
+            case Layer.Plants => { low = 0.0, mid = 50.0, high = 100.0 }
+            case Layer.TrapEase => { low = 0.0, mid = 0.5, high = 1.0 }
+            case Layer.Adults => most(4.0)
+            case Layer.Burrows => most(4.0)
+            case _ => most(8.0)
+        }
+
+    /// 値を、単位の付いた字にする。
+    pub def format(l: Layer, x: Float64): String = match l {
+        case Layer.Warmth => "${tenths(x)}℃"
+        case Layer.Depth => "${tenths(x)}m"
+        case Layer.Plants => "${Num.roundInt(x)}%"
+        case Layer.TrapEase => "${tenths(x)}倍"
+        case Layer.Burrows => "${Num.roundInt(x)}か所"
+        case _ => "${Num.roundInt(x)}匹"
     }
+
+    /// 小数第 1 位まで。冬の水温の幅は 0℃ を下回ることがある。
+    def tenths(x: Float64): String =
+        let n = Num.roundInt(Float64.abs(x) * 10.0);
+        "${if (x < 0.0 and n > 0) "-" else ""}${n / 10}.${Int32.modulo(n, 10)}"
 
     /// マスごとの色。値の無いマスは塗らない。
     pub def colorOf(l: Layer, v: Village): Option[(Int32, Int32) -> Option[Color]] =
-        if (l == Layer.Bare or not isOpen(l, v)) None
+        if (l == Layer.Bare or access(l, v) != Access.Open) None
         else {
-            let rows = List.mapWithIndex((i, p) -> valuesOf(l, Village.envOf(i, v), p), v#ponds) |> List.toVector;
-            Some((i, k) -> let x = Vector.get(k, Vector.get(i, rows)); if (x <= 0.001) None else Some(ramp(l, x)))
+            let scale = scaleOf(l, v);
+            let rows = List.mapWithIndex((i, p) -> reading(l, Village.envOf(i, v), p), v#ponds) |> List.toVector;
+            Some((i, k) -> (Vector.get(i, rows))(k) |> Option.map(x -> ramp(l, along(scale, x))))
         }
 
-    def valuesOf(l: Layer, e: Pond.Env, p: Pond): Vector[Float64] =
-        let d = Pond.dayOf(e, p);
-        let raw = f -> Vector.init(f, Site.size(p#chart));
-        let relative = f -> { let xs = raw(f); let top = Vector.foldLeft(Float64.max, 0.0001, xs); Vector.map(x -> Num.sqrt(x / top), xs) };
-        match l {
-            case Layer.Recent => relative(k -> List.foldLeft((s, m) -> s + Map.getWithDefault(k, 0.0, m), 0.0, p#recent))
-            case Layer.Total => relative(k -> Map.getWithDefault(k, 0.0, p#places))
-            case Layer.Warmth => raw(k -> Num.clamp(0.01, 1.0, (Vector.get(k, d#warmth) - 5.0) / 25.0))
-            case Layer.Depth => raw(k -> match Field.footingAt(k, d) {
-                case Site.Footing.Exposed => 0.0
-                case Site.Footing.Submerged(depth) => Num.clamp(0.02, 1.0, depth / 1.5)
-            })
-            case Layer.Plants => raw(k -> Vector.get(k, p#patches)#plant)
-            case Layer.TrapEase => raw(k -> if (Field.isWet(k, d)) Num.clamp01(Work.sitingAt(k, d)) else 0.0)
-            case Layer.Adults => relative(k -> Census.adults(Vector.get(k, p#patches)#cray))
-            case Layer.Burrows => relative(k -> Work.burrowedAt(k, d, p))
-            case Layer.Bare => raw(_ -> 0.0)
-        }
+    /// 指しているマスの値の字。
+    pub def valueAt(l: Layer, i: Int32, k: Int32, v: Village): Option[String] =
+        if (l == Layer.Bare or access(l, v) != Access.Open) None
+        else List.head(List.drop(i, v#ponds)) |> Option.map(p -> (reading(l, Village.envOf(i, v), p))(k) |> Option.map(format(l)) |> Option.getWithDefault("なし"))
 
-    /// 0〜1 の値の色。
-    pub def ramp(l: Layer, x: Float64): Color =
-        let (a, b, c) = match l {
-            case Layer.Depth => (Color.rgb(0.80, 0.94, 0.95), Color.rgb(0.30, 0.66, 0.86), Color.rgb(0.10, 0.22, 0.56))
-            case Layer.Plants => (Color.rgb(0.93, 0.93, 0.66), Color.rgb(0.52, 0.76, 0.36), Color.rgb(0.08, 0.42, 0.20))
-            case Layer.Warmth => (Color.rgb(0.30, 0.52, 0.88), Color.rgb(0.95, 0.88, 0.52), Color.rgb(0.88, 0.26, 0.16))
-            case _ => (Color.rgb(0.98, 0.92, 0.60), Color.rgb(0.96, 0.58, 0.24), Color.rgb(0.70, 0.10, 0.16))
+    /// 値の、色の帯の上の場所（0 から 1）。
+    pub def along(s: Scale, x: Float64): Float64 =
+        Num.clamp01(if (x <= s#mid) 0.5 * (x - s#low) / Float64.max(0.0001, s#mid - s#low) else 0.5 + 0.5 * (x - s#mid) / Float64.max(0.0001, s#high - s#mid))
+
+    /// 凡例の帯の、i 番目の色の名前。
+    pub def inkName(l: Layer, i: Int32): String = "ramp ${l} ${i}"
+
+    pub def steps(): Int32 = 27
+
+    /// 凡例の帯の色。名前から引く。
+    pub def inks(): Map[String, Color] =
+        List.toMap(List.flatMap(l -> List.map(i -> (inkName(l, i), ramp(l, Int32.toFloat64(i) / Int32.toFloat64(steps() - 1))), List.range(0, steps())), all()))
+
+    /// 量は 1 つの色あいの濃さで、水温だけは、平均をはさんだ青と赤で表す。
+    def ramp(l: Layer, x: Float64): Color =
+        let c = Color.rgb8;
+        let colors = match l {
+            case Layer.Warmth => c(23, 87, 172) :: c(106, 171, 241) :: c(239, 239, 239) :: c(240, 134, 120) :: c(184, 38, 38) :: Nil
+            case Layer.Depth => c(204, 227, 253) :: c(81, 156, 237) :: c(14, 61, 126) :: Nil
+            case Layer.Plants => c(233, 245, 214) :: c(110, 180, 80) :: c(20, 82, 36) :: Nil
+            case Layer.TrapEase => c(240, 232, 250) :: c(160, 122, 210) :: c(74, 38, 128) :: Nil
+            case Layer.Adults => c(253, 226, 220) :: c(230, 104, 90) :: c(122, 16, 22) :: Nil
+            case Layer.Burrows => c(246, 232, 208) :: c(178, 122, 66) :: c(78, 44, 18) :: Nil
+            case _ => c(255, 236, 208) :: c(240, 134, 40) :: c(128, 48, 8) :: Nil
         };
-        if (x < 0.5) Color.mix(a, b, x * 2.0) else Color.mix(b, c, x * 2.0 - 1.0)
+        let last = List.length(colors) - 1;
+        let at = Num.clamp01(x) * Int32.toFloat64(last);
+        let i = Int32.min(last - 1, Num.floorInt(at));
+        match List.drop(i, colors) {
+            case a :: b :: _ => Color.mix(a, b, at - Int32.toFloat64(i))
+            case _ => c(255, 255, 255)
+        }
 }
