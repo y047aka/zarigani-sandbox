@@ -1,7 +1,6 @@
 /// メニューの「水辺」。在来の生きものと水草・透明度・コイの、始めからの推移。
 mod Shore {
     use Chart.{Chart, Plot}
-    use Natives.Native
     use Pond.Pond
     use fge::Ui.{Align, Gap, Role, Size, Surface, TextAlign}
     use World.{Press, Session}

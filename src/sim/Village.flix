@@ -5,7 +5,7 @@ mod Village {
     use Skill.Skill
     use Story.Story
     use Walker.Walker
-    use Water.{Regime, Winter, Turn}
+    use Water.{Regime, Winter}
     use fge::Vec2
 
     pub type alias Report = { year = Int32, season = Cal.Season, isFinal = Bool, ponds = List[Pond.Report] }

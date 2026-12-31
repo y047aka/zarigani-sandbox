@@ -1,7 +1,6 @@
 // 池の計算が守る約束。
 mod TestPond {
     use Site.Site
-    use Skill.Skill
     use Village.Village
 
     def valley(): Village = Rehearsal.openedAt(Site.Valley)

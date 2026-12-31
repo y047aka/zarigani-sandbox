@@ -1,15 +1,11 @@
 /// 日を止めて読む窓。知らせの説明・冬の話し合い・季節のレポート・メニュー。
 mod Panels {
-    use Catches.Means
-    use Pond.Pond
     use Site.Site
-    use Skill.Skill
     use Story.Story
     use fge::Ui.{Align, Gap, Justify, Role, Size, Surface, Variant}
-    use Village.Village
     use Water.Winter
-    use World.{Layer, Panel, Press, Session, Tab}
-    use fge::{NamedItems, Num, Sort, Ui}
+    use World.{Panel, Press, Session, Tab}
+    use fge::{NamedItems, Ui}
 
     type alias Node = Ui.Node[Press]
 

@@ -2,13 +2,15 @@
 mod Figures {
     use Folk.Role
     use Shapes.{Faces, v}
-    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Vec3}
+    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Scene3d, ShaderDoc, Vec3}
 
     pub type alias Set3d = {
         adult = Mesh3d.Mesh3d, young = Mesh3d.Mesh3d, people = Map[Role, Mesh3d.Mesh3d], net = Mesh3d.Mesh3d, spade = Mesh3d.Mesh3d,
         cage = Mesh3d.Mesh3d, float = Mesh3d.Mesh3d, weed = Mesh3d.Mesh3d, pad = Mesh3d.Mesh3d, stake = Mesh3d.Mesh3d, mesh = Mesh3d.Mesh3d,
         bundle = Mesh3d.Mesh3d, tub = Mesh3d.Mesh3d, board = Mesh3d.Mesh3d, egret = Mesh3d.Mesh3d, dragonfly = Mesh3d.Mesh3d,
-        fish = Mesh3d.Mesh3d, carp = Mesh3d.Mesh3d, hole = Mesh3d.Mesh3d, tile = Mesh3d.Mesh3d
+        fish = Mesh3d.Mesh3d, carp = Mesh3d.Mesh3d, hole = Mesh3d.Mesh3d,
+        // 重ねた情報の札。glass は下の水とザリガニが透け、solid（指しているマス）は透けない
+        tile = Mesh3d.Mesh3d, glass = Scene3d.Material3d, solid = Scene3d.Material3d
     }
 
     pub def build(): Set3d =
@@ -22,7 +24,14 @@ mod Figures {
           net = m(net()), spade = m(spade()), cage = m(cage()), float = m(float()), weed = m(weed()), pad = m(pad()),
           stake = m(Shapes.lathe(5, (0.06, -0.5, Shapes.rgb(170, 128, 84)) :: (0.06, 0.95, Shapes.rgb(190, 148, 100)) :: (0.0, 1.05, Shapes.rgb(190, 148, 100)) :: Nil)),
           mesh = m(meshPanel()), bundle = m(bundle()), tub = m(tub()), board = m(board()), egret = m(egret()), dragonfly = m(dragonfly()),
-          fish = m(fish(Shapes.rgb(196, 206, 190), 1.0)), carp = m(fish(Shapes.rgb(72, 66, 58), 1.15)), hole = m(hole()), tile = m(tile()) }
+          fish = m(fish(Shapes.rgb(196, 206, 190), 1.0)), carp = m(fish(Shapes.rgb(72, 66, 58), 1.15)), hole = m(hole()), tile = m(tile()),
+          glass = veil(0.72), solid = veil(1.0) }
+
+    /// 重ねた情報の札の材質。色は 1 枚ごとに掛ける。
+    def veil(alpha: Float64): Scene3d.Material3d =
+        let chan = c -> ShaderDoc.Field.VertexColor({ chan = c });
+        let shade = ShaderDoc.Shade.Rgb({ r = chan(ShaderDoc.TexChan.R), g = chan(ShaderDoc.TexChan.G), b = chan(ShaderDoc.TexChan.B) });
+        Scene3d.material({ name = "veil ${alpha}", cycleRate = 0.0, bindings = Nil, out = ShaderDoc.Out.Fill({ shade = shade, alpha = ShaderDoc.Field.Const(alpha) }) }) |> Scene3d.withAlphaBlend(true)
 
     // ---- ザリガニ ----
 

@@ -7,8 +7,7 @@ mod Reports {
     use Site.Site
     use Skill.Skill
     use fge::Ui.{Align, Gap, Role, Size, Surface, TextAlign, Variant}
-    use Village.Village
-    use World.{Desk, Page, Press, Session}
+    use World.{Page, Press, Session}
     use fge::{Color, Num, Sort, Ui}
 
     type alias Node = Ui.Node[Press]

@@ -6,8 +6,7 @@ mod LookDoc {
         shadowStrength = Float64, shadowDistance = Float64, shadowMapSize = Int32,
         ambient = Color, hemisphere = Float64, fogNear = Float64, fogFar = Float64, fog = Color,
         skyTop = Color, skyHorizon = Color, skyGround = Color,
-        view = PostStack.ViewTransform, exposure = Float64, saturation = Float64, gain = Color, bloom = Float64, vignette = Float64, fxaa = Bool,
-        psx = Bool
+        view = PostStack.ViewTransform, exposure = Float64, saturation = Float64, gain = Color, bloom = Float64, vignette = Float64, fxaa = Bool
     }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
@@ -22,8 +21,7 @@ mod LookDoc {
           shadowStrength = 0.85, shadowDistance = 60.0, shadowMapSize = 2048,
           ambient = Color.rgb(0.435, 0.478, 0.580), hemisphere = 0.25, fogNear = 16.0, fogFar = 62.0, fog = Color.rgb(0.80, 0.88, 0.97),
           skyTop = Color.rgb(0.28, 0.50, 0.86), skyHorizon = Color.rgb(0.78, 0.88, 0.98), skyGround = Color.rgb(0.55, 0.60, 0.55),
-          view = PostStack.ViewTransform.AgX, exposure = 0.35, saturation = 1.12, gain = Color.rgb(1.05, 0.99, 0.9), bloom = 0.25, vignette = 0.22, fxaa = true,
-          psx = false }
+          view = PostStack.ViewTransform.AgX, exposure = 0.35, saturation = 1.12, gain = Color.rgb(1.05, 0.99, 0.9), bloom = 0.25, vignette = 0.22, fxaa = true }
 
     def spec(): DocSpec.Spec[Rec] =
         let sun = DocField.group("太陽と影");
@@ -51,8 +49,7 @@ mod LookDoc {
             DocField.rgb("gain", r -> r#gain, (v, r) -> { gain = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("明るい所の掛け目") |> post,
             DocField.float("bloom", r -> r#bloom, (v, r) -> { bloom = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("明るい所のにじみ（0 でにじませない）") |> post,
             DocField.float("vignette", r -> r#vignette, (v, r) -> { vignette = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("周りを暗く") |> post,
-            DocField.bool("fxaa", r -> r#fxaa, (v, r) -> { fxaa = v | r }) |> DocField.label("縁のならし（FXAA）") |> post,
-            DocField.bool("psx", r -> r#psx, (v, r) -> { psx = v | r }) |> DocField.label("PS1 風（粗い画素・頂点の揺れ・色数を落とす）") |> post
+            DocField.bool("fxaa", r -> r#fxaa, (v, r) -> { fxaa = v | r }) |> DocField.label("縁のならし（FXAA）") |> post
         })
 
     // WhyNot: AgX と Standard のほかを名前に出さない — Doc で選べるのは 2 つだけで、ほかの曲線は名前の無い値として agx に読み戻る。
