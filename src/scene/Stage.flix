@@ -7,7 +7,7 @@ mod Stage {
     pub type alias Plot = { site = Site, x = Float64, z = Float64, lift = Float64 }
 
     /// 深さ 1 m を、場面のどれだけの高さに見せるか。
-    def steep(): Float64 = 1.5
+    pub def steep(): Float64 = 1.5
 
     pub def plotOf(site: Site): Plot = match site {
         case Site.Fringe => { site = site, x = -1.5, z = 17.5, lift = 1.3 }

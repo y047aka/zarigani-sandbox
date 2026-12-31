@@ -51,28 +51,13 @@
       "normalLayers": true,
       "normalMap": true,
       "opaqueCopy": true,
-      "readsTextures": false,
-      "screenReflections": true,
-      "skinned": false,
-      "thinSheet": false,
-      "transmissionFresnel": true,
-      "uv": true
-    },
-    {
-      "blend": false,
-      "cutout": false,
-      "doubleSided": false,
-      "lightmap": false,
-      "metallicRoughness": true,
-      "normalLayers": true,
-      "normalMap": true,
-      "opaqueCopy": true,
-      "readsTextures": false,
+      "readsTextures": true,
       "screenReflections": false,
       "skinned": false,
       "thinSheet": false,
-      "transmissionFresnel": true,
-      "uv": true
+      "transmissionFresnel": false,
+      "uv": true,
+      "wind": true
     }
   ],
   "variants": [

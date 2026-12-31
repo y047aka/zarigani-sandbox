@@ -35,7 +35,7 @@ mod SceneView {
             case None => Nil
             case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(m -> MultiMesh3d.withColors(i -> leafTint(doy, i), m), land#leaves) ::: land#fixed
         };
-        { instances = ground ::: List.map(p -> waterOf(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
+        { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p), ponds)),
           sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple,
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
@@ -83,10 +83,10 @@ mod SceneView {
 
     def waterY(o: Place): Float64 = Stage.waterHeight(Pond.drawdown(o#e, o#p))
 
-    def waterOf(v: In, o: Place): Scene3d.Instance3d =
+    def waterOf(v: In, sky: Color, o: Place): Scene3d.Instance3d =
         let sheet = Map.get(Pond.site(o#p), v#waters#sheets) |> Option.getWithDefault(v#figures#pad);
         Scene3d.meshInstance(sheet, Mat4.translate(Vec3.v3(0.0, o#plot#lift + waterY(o), 0.0)))
-            |> Scene3d.withMaterial(Waters.materialAt(o#p#turbidity, v#waters)) |> Scene3d.withInstanceCastShadows(false)
+            |> Scene3d.withMaterial(Waters.materialAt(o#p#turbidity, sky, v#waters)) |> Scene3d.withInstanceCastShadows(false)
 
     def many(mesh: Mesh, at: List[Mat4.Mat4]): Many =
         let rows = List.toVector(at);
@@ -102,6 +102,10 @@ mod SceneView {
 
     /// その点の池底（水より深ければ、水面のすぐ下）。
     def floorAt(o: Place, at: Vec2.Vec2, dip: Float64): Float64 = Float64.max(Stage.groundAt(Pond.site(o#p), at), waterY(o) - dip)
+
+    // WhyNot: 水面の近くへ持ち上げない。深い所や濁った水では見えないのが正しく、見えない事が見つけにくさを伝える。
+    /// ザリガニが歩く、池の底。
+    def bedAt(o: Place, at: Vec2.Vec2): Float64 = Stage.groundAt(Pond.site(o#p), at) + 0.03
 
     def pondOf(v: In, o: Place): List[Many] =
         let d = Pond.dayOf(o#e, o#p);
@@ -128,8 +132,8 @@ mod SceneView {
         };
         let adults = List.flatMap(swarm(2, Census.active), Pond.cells(o#p));
         let small = List.flatMap(swarm(2, c -> 0.35 * Census.immature(c)), Pond.cells(o#p));
-        many(v#figures#adult, List.map(x -> { let (at, yaw, k) = x; put(o, at, floorAt(o, at, 0.22), yaw, 0.52 + 0.2 * k) }, adults))
-            :: many(v#figures#young, List.map(x -> { let (at, yaw, k) = x; put(o, at, floorAt(o, at, 0.12), yaw, 0.3 + 0.14 * k) }, small)) :: Nil
+        many(v#figures#adult, List.map(x -> { let (at, yaw, k) = x; put(o, at, bedAt(o, at), yaw, 0.52 + 0.2 * k) }, adults))
+            :: many(v#figures#young, List.map(x -> { let (at, yaw, k) = x; put(o, at, bedAt(o, at), yaw, 0.3 + 0.14 * k) }, small)) :: Nil
 
     def weeds(v: In, o: Place, d: Field.Day): List[Many] =
         let spots = List.flatMap(k -> {

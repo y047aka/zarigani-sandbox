@@ -1,0 +1,264 @@
+{
+  "//": "生成物: water の欄の宣言（DocSpec.make）から DocSpec.writeSchemas が書く。手で直さない",
+  "sections": {
+    "algaeBody": {
+      "default": "#4a693d",
+      "group": "濁った水",
+      "kind": "field",
+      "label": "濁りが中ほどのときの、藻の色",
+      "order": 5,
+      "type": "color"
+    },
+    "clearBody": {
+      "default": "#0a6b70",
+      "group": "澄んだ水",
+      "kind": "field",
+      "label": "水そのものの色（深い所ほど出る）",
+      "order": 1,
+      "type": "color"
+    },
+    "clearFoam": {
+      "default": "#cce6e0",
+      "group": "澄んだ水",
+      "kind": "field",
+      "label": "岸のあわの色",
+      "order": 4,
+      "type": "color"
+    },
+    "clearLoss": {
+      "default": [
+        1.3,
+        0.8,
+        0.9
+      ],
+      "group": "澄んだ水",
+      "kind": "field",
+      "label": "深さで見えなくなる早さ（R・G・B）",
+      "max": 3,
+      "min": 0,
+      "order": 3,
+      "type": {
+        "list": "float"
+      }
+    },
+    "clearTint": {
+      "default": "#dbfff5",
+      "group": "澄んだ水",
+      "kind": "field",
+      "label": "透けた底に掛かる色",
+      "order": 2,
+      "type": "color"
+    },
+    "cloud": {
+      "default": 0.5,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "濁りのむら（泥の多い所と少ない所の差）",
+      "max": 1,
+      "min": 0,
+      "order": 12,
+      "type": "float"
+    },
+    "fineSize": {
+      "default": 2.7,
+      "group": "波",
+      "kind": "field",
+      "label": "細かい波の大きさ（マス）",
+      "max": 20,
+      "min": 0.3,
+      "order": 22,
+      "type": "float"
+    },
+    "fineSpeed": {
+      "default": 0.17,
+      "group": "波",
+      "kind": "field",
+      "label": "細かい波の速さ（1 秒に進むマス）",
+      "max": 2,
+      "min": 0,
+      "order": 24,
+      "type": "float"
+    },
+    "fineStrength": {
+      "default": 0.4,
+      "group": "波",
+      "kind": "field",
+      "label": "細かい波の強さ",
+      "max": 3,
+      "min": 0,
+      "order": 23,
+      "type": "float"
+    },
+    "foamWidth": {
+      "default": 0.03,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "あわの出る深さ（m。0 で出さない）",
+      "max": 0.5,
+      "min": 0,
+      "order": 15,
+      "type": "float"
+    },
+    "glint": {
+      "default": 0.3,
+      "group": "波",
+      "kind": "field",
+      "label": "きらめきの強さ",
+      "max": 4,
+      "min": 0,
+      "order": 18,
+      "type": "float"
+    },
+    "loss": {
+      "default": 2.2,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "見えなくなる早さ（2 で、透明度の深さにある物がほぼ消える）",
+      "max": 6,
+      "min": 0.2,
+      "order": 10,
+      "type": "float"
+    },
+    "murkyBody": {
+      "default": "#6e5839",
+      "group": "濁った水",
+      "kind": "field",
+      "label": "水そのものの色（深い所ほど出る）",
+      "order": 6,
+      "type": "color"
+    },
+    "murkyFoam": {
+      "default": "#bda173",
+      "group": "濁った水",
+      "kind": "field",
+      "label": "岸のあわの色",
+      "order": 9,
+      "type": "color"
+    },
+    "murkyLoss": {
+      "default": [
+        0.9,
+        1,
+        1.25
+      ],
+      "group": "濁った水",
+      "kind": "field",
+      "label": "深さで見えなくなる早さ（R・G・B）",
+      "max": 3,
+      "min": 0,
+      "order": 8,
+      "type": {
+        "list": "float"
+      }
+    },
+    "murkyTint": {
+      "default": "#f5d69e",
+      "group": "濁った水",
+      "kind": "field",
+      "label": "透けた底に掛かる色",
+      "order": 7,
+      "type": "color"
+    },
+    "refraction": {
+      "default": 0.006,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "水の中のゆらぎ",
+      "max": 0.2,
+      "min": 0,
+      "order": 11,
+      "type": "float"
+    },
+    "rippleSize": {
+      "default": 4.6,
+      "group": "波",
+      "kind": "field",
+      "label": "さざ波の大きさ（マス）",
+      "max": 20,
+      "min": 0.5,
+      "order": 19,
+      "type": "float"
+    },
+    "rippleSpeed": {
+      "default": 0.22,
+      "group": "波",
+      "kind": "field",
+      "label": "さざ波の速さ（1 秒に進むマス）",
+      "max": 2,
+      "min": 0,
+      "order": 21,
+      "type": "float"
+    },
+    "rippleStrength": {
+      "default": 0.5,
+      "group": "波",
+      "kind": "field",
+      "label": "さざ波の強さ",
+      "max": 3,
+      "min": 0,
+      "order": 20,
+      "type": "float"
+    },
+    "roughness": {
+      "default": 0.12,
+      "group": "波",
+      "kind": "field",
+      "label": "水面のざらつき（小さいほど、光が小さくまとまる）",
+      "max": 1,
+      "min": 0.02,
+      "order": 16,
+      "type": "float"
+    },
+    "sheen": {
+      "default": 0.06,
+      "group": "波",
+      "kind": "field",
+      "label": "水面に映る空の明るさ",
+      "max": 1,
+      "min": 0,
+      "order": 17,
+      "type": "float"
+    },
+    "swellHeight": {
+      "default": 0.006,
+      "group": "波",
+      "kind": "field",
+      "label": "ゆるい波の高さ（m。0 でゆらさない）",
+      "max": 0.2,
+      "min": 0,
+      "order": 26,
+      "type": "float"
+    },
+    "swellLength": {
+      "default": 2.4,
+      "group": "波",
+      "kind": "field",
+      "label": "ゆるい波の長さ（m）",
+      "max": 20,
+      "min": 0.5,
+      "order": 25,
+      "type": "float"
+    },
+    "web": {
+      "default": 0.7,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "底に映る光の網の強さ（澄むほど出る）",
+      "max": 3,
+      "min": 0,
+      "order": 13,
+      "type": "float"
+    },
+    "webSize": {
+      "default": 2.6,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "光の網の目の大きさ（マス）",
+      "max": 20,
+      "min": 0.5,
+      "order": 14,
+      "type": "float"
+    }
+  },
+  "version": 1
+}
