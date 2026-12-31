@@ -166,9 +166,9 @@ mod SceneView {
             let (seed, m) = x;
             let (n, up) = match m#kind {
                 case Ripple.Kind.Wade => (0, 0.0)
-                case Ripple.Kind.Dip => (5, 1.7)
-                case Ripple.Kind.Put => (10, 2.3)
-                case Ripple.Kind.Catch(_) => (14, 2.9)
+                case Ripple.Kind.Dip => (3, 1.7)
+                case Ripple.Kind.Put => (6, 2.3)
+                case Ripple.Kind.Catch(_) => (8, 2.9)
             };
             List.filterMap(i -> {
                 let a = Num.tau() * (Int32.toFloat64(i) + scatter(i, seed)) / Int32.toFloat64(n);

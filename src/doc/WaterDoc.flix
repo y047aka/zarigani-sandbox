@@ -29,7 +29,7 @@ mod WaterDoc {
         rippleSize = 4.6, rippleStrength = 0.5, rippleSpeed = 0.22,
         fineSize = 2.7, fineStrength = 0.4, fineSpeed = 0.17,
         swellLength = 2.4, swellHeight = 0.006,
-        ringSize = 1.0, ringStrength = 0.55, splashHeight = 1.0
+        ringSize = 0.8, ringStrength = 0.32, splashHeight = 0.6
     }
 
     def spec(): DocSpec.Spec[Rec] =
