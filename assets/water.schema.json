@@ -180,7 +180,7 @@
       "type": "float"
     },
     "ringStrength": {
-      "default": 0.32,
+      "default": 0.24,
       "group": "人や網が立てる波",
       "kind": "field",
       "label": "広がる丸い波の強さ（0 で出さない）",
@@ -240,7 +240,7 @@
       "type": "float"
     },
     "splashHeight": {
-      "default": 0.6,
+      "default": 0.45,
       "group": "人や網が立てる波",
       "kind": "field",
       "label": "しぶきの高さ（1 が元の高さ。0 で出さない）",

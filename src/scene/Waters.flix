@@ -8,7 +8,7 @@ mod Waters {
 
     pub def build(look: WaterDoc.Doc): Built =
         let ripple = rippleMap();
-        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.05, 0.073, 0.05), Color.rgb(1.0, 1.0, 1.0))),
+        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
           sheets = Map#{Site.Terrace => sheet(Site.Terrace, 6.0, 17.0, 7.6), Site.Valley => sheet(Site.Valley, -1.0, 24.0, -0.8),
                         Site.Fringe => sheet(Site.Fringe, 4.6, 18.4, 6.4), Site.Lake => sheet(Site.Lake, -1.0, 24.0, -0.8)} }
 
