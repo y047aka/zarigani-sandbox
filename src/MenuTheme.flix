@@ -22,7 +22,7 @@ mod MenuTheme {
             // エンジンは、選んでいる面にこの色を 3 割の濃さで重ねる
             |> UiTheme.withColor(Slot.Accent, Color.rgb8(120, 200, 150))
             |> UiTheme.withColor(Slot.Fill, green())
-            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(88, 102, 94));
+            |> UiTheme.withColor(Slot.QuietInk, Color.rgb8(40, 53, 46));
         // fge font display: 下の 1 行は題名の書体と大きさ。fge font add が書き替える
         let display = { font = "strong", size = 58.0 };
         let text = (font, size, lines, ink) -> { font = font, size = size, lineHeight = lines, spacing = 0.0, isUppercase = false, ink = ink };
@@ -68,10 +68,11 @@ mod MenuTheme {
             case Variant.Primary => green()
             case Variant.Danger => Color.rgb8(196, 62, 48)
             case Variant.Quiet => Color.mix(plain, white(), 0.55)
-            case Variant.Custom("glass") => white()
+            // 後ろがいちばん暗い所でも字が読める色を選ばせる
+            case Variant.Custom("glass") => Glass.darkest(glassOf(f))
             case Variant.Custom("learned") => Color.rgb8(184, 224, 197)
             case Variant.Custom("later") => Color.mix(plain, white(), 0.8)
-            case Variant.Custom("notice") => white()
+            case Variant.Custom("notice") => Glass.darkest(glassOf(f))
             case Variant.Custom("tag") => white()
             case Variant.Custom("value") => white()
             // WhyNot: 赤にしない。強い赤は、池のザリガニだけの色
@@ -115,8 +116,26 @@ mod MenuTheme {
         };
         Float64.min(most, Float64.min(size#x, size#y) / 2.0)
 
-    /// 後ろの池が、うっすら透ける面か。
+    /// 後ろの池が透けるガラスの面か。
     def isGlass(v: Variant): Bool = v == Variant.Custom("glass") or v == Variant.Custom("notice")
+
+    // WhyNot: 窓を、池の上の部品と同じ薄さにしない。字と図が多く、後ろの模様が読む邪魔になる。
+    /// 面ごとのガラスの濃さ。
+    def glassOf(f: FaceInput): Glass.Look =
+        let isHud = isGlass(f#variant);
+        let press = if (f#flags#pressed) 0.2 else 0.0;
+        { white = (if (isHud) 0.7 else 0.84) + press, round = roundOf(f), spread = if (isHud) 9.0 else 16.0, picked = f#flags#selected }
+
+    /// 押せる物や枠の地。ガラスの上では、緑がかった影を薄く重ねて凹みに見せる。
+    def inset(f: FaceInput): Option[(Color, Float64)] =
+        let flags = f#flags;
+        if (f#variant != Variant.Normal or flags#selected or flags#pressed or flags#disabled) None
+        else match f#surface {
+            case Surface.Button => Some((white(), 0.62))
+            case Surface.Item => Some((white(), 0.38))
+            case Surface.Track => Some((Color.rgb8(20, 50, 32), 0.14))
+            case _ => None
+        }
 
     def board(inks: Map[String, Color], f: FaceInput): List[Render.PlacedItem] =
         let size = f#rect#size;
@@ -128,14 +147,18 @@ mod MenuTheme {
             case Surface.Track if size#x < 11.0 => { at = at, item = RawDraw.box({ x = size#x + 0.5, y = size#y }, color, 0) } :: Nil
             case Surface.Card =>
                 let edge = if (f#flags#selected) (green(), 3.0) else (Color.rgb8(216, 225, 218), 1.5);
-                { at = at, item = whole |> Render.outline(fst(edge), snd(edge)) } :: Nil
-            case Surface.Window => shadow(14.0, f) ::: { at = at, item = if (isGlass(f#variant)) Render.fade(0.93, whole) else whole } :: Nil
+                if (isGlass(f#variant)) Glass.pane(glassOf(f), f#rect) :: Nil
+                else { at = at, item = whole |> Render.fade(0.5) |> Render.outline(fst(edge), snd(edge)) } :: Nil
+            case Surface.Window => Glass.pane(glassOf(f), f#rect) :: Nil
             case Surface.KeyCap => shadow(4.0, f) ::: { at = at, item = whole } :: Nil
-            // WhyNot: 選んでいる時は影を付けない。エンジンが選びの色を、いちばん広い面（影）に重ねてしまう。
-            case _ if isGlass(f#variant) => (if (f#flags#selected) Nil else shadow(6.0, f)) ::: { at = at, item = Render.fade(0.93, whole) } :: Nil
+            // WhyNot: 選んでいる時はガラスにしない。エンジンが選びの色を、形の分からない面には四角く重ねてしまう。
+            case _ if isGlass(f#variant) and not f#flags#selected => Glass.pane(glassOf(f), f#rect) :: Nil
             // スキルの札は面の色で習得を表すので、選んでいる札はふちで示す
             case Surface.Button if f#flags#selected and f#variant != Variant.Normal => { at = at, item = whole |> Render.outline(green(), 3.0) } :: Nil
-            case _ => { at = at, item = whole } :: Nil
+            case _ => match inset(f) {
+                case Some((ink, alpha)) => { at = at, item = RawDraw.box(size, ink, 0) |> Render.rounded(roundOf(f)) |> Render.fade(alpha) } :: Nil
+                case None => { at = at, item = whole } :: Nil
+            }
         }
 
     // WhyNot: 濃い影を 1 枚だけ敷かない。ふちがくっきり出て、厚みのある板に見える。

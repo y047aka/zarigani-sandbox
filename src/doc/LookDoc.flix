@@ -71,4 +71,5 @@ mod LookDoc {
             |> PostStack.withBloom(if (l#bloom > 0.0) Some({ threshold = 1.0, smoothness = 0.5, size = 0.04, strength = l#bloom | PostStack.bloom() }) else None)
             |> PostStack.withVignette(Some({ strength = l#vignette, inner = 0.45, outer = 1.1, center = { x = 0.5, y = 0.5 } }))
             |> PostStack.withFxaa(l#fxaa)
+            |> PostStack.withCustom(Glass.passes())
 }

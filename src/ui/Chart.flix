@@ -72,11 +72,11 @@ mod Chart {
         let base = at#y + f#top + f#height;
         let yOf = v -> base - f#height * Num.clamp01(v / Float64.max(0.0001, c#top));
         let left = at#x + f#left;
-        let rule = Color.rgb8(226, 232, 227);
+        let rule = Color.rgb8(206, 217, 209);
         let isSpark = match c#plot { case Plot.Spark(_, _, _) => true case _ => false };
         let grid = if (isSpark) piece(left, base, f#width, 1.0, rule, 2) :: Nil
             else List.map(k -> piece(left, yOf(c#top * k), f#width, 1.0, rule, 2), 0.0 :: 0.5 :: 1.0 :: Nil);
-        let back = { at = at, item = RawDraw.box(c#size, Color.rgb8(255, 255, 255), 0) |> Render.rounded(6.0) };
+        let back = { at = at, item = RawDraw.box(c#size, Color.rgb8(255, 255, 255), 0) |> Render.rounded(12.0) |> Render.fade(0.55) };
         let mark = match c#picked {
             case Some(i) if not List.isEmpty(periods(c)) => piece(left + slot(c) * Int32.toFloat64(i), at#y + f#top, slot(c), f#height, Color.rgb8(216, 238, 224), 1) :: Nil
             case _ => Nil
