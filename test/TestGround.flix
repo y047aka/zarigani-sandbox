@@ -7,11 +7,11 @@ mod TestGround {
 
     @Test
     def testLowSideStaysFlat(): Unit \ Assert =
-        Assert.assertEq(expected = 0.0, Ground.riseAt({ x = -8.5, y = -7.5 }, steps()))
+        Assert.assertEq(expected = 0.0, Ground.riseAt({ x = -1.5, y = -5.5 }, steps()))
 
     @Test
     def testHighSideRisesByLevels(): Unit \ Assert =
-        Assert.assertEq(expected = 1.0, Ground.riseAt({ x = 1.5, y = -7.5 }, steps()))
+        Assert.assertEq(expected = 1.0, Ground.riseAt({ x = 8.5, y = -5.5 }, steps()))
 
     /// 地図が読めない時は、平らな草地で続ける。
     @Test
@@ -21,5 +21,5 @@ mod TestGround {
     /// 段の境目の斜面には、木も草も植えない。
     @Test
     def testNothingGrowsOnTheStep(): Unit \ Assert =
-        Assert.assertFalse(Ground.isMeadow({ x = -4.0, y = -7.5 }, steps()))
+        Assert.assertFalse(Ground.isMeadow({ x = 3.0, y = -5.5 }, steps()))
 }

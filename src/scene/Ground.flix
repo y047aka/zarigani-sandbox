@@ -5,14 +5,14 @@ mod Ground {
     use fge::ShaderDoc.{Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
 
     /// 地図から起こした割合（0〜1）。マスの境目をぼかしてある。floors は「何段目より上か」を段ごとに持つ。
-    pub type alias Plan = { cols = Int32, rows = Int32, step = Float64, floors = List[Vector[Float64]], soil = Vector[Float64], stone = Vector[Float64] }
+    pub type alias Plan = { cols = Int32, rows = Int32, step = Float64, floors = List[Vector[Float64]], soil = Vector[Float64], stone = Vector[Float64], brook = Vector[Float64] }
 
     pub type alias Built = { mesh = Mesh3d.Mesh3d, material = Scene3d.Material3d, textures = List[Texture3d.Texture3d] }
 
     // ---- 地図を読む ----
 
     /// 地図の左上のマスの角（池の盤の上の点）。
-    def corner(): Vec2.Vec2 = { x = -10.0, y = -10.0 }
+    def corner(): Vec2.Vec2 = { x = -3.0, y = -8.0 }
 
     pub def planOf(r: GroundDoc.Rec): Plan =
         // 隣のマスとつなぐので、地図が空でも 2 マスは持つ
@@ -23,8 +23,8 @@ mod Ground {
         let kindAt = charAt(r#kinds);
         let of = f -> blurred(cols, rows, Vector.init(n -> if (f(Int32.modulo(n, cols), n / cols)) 1.0 else 0.0, cols * rows));
         let level = (i, j) -> Char.digit(radix = 10, levelAt(i, j)) |> Option.getWithDefault(0);
-        { cols = cols, rows = rows, step = r#stepHeight, floors = List.map(k -> of((i, j) -> level(i, j) >= k), List.range(1, 10)) |> List.filter(Vector.exists(x -> x > 0.0)),
-          soil = of((i, j) -> kindAt(i, j) == 'd'), stone = of((i, j) -> kindAt(i, j) == 's') }
+        { cols = cols, rows = rows, step = r#stepHeight, floors = List.map(k -> blurred(cols, rows, of((i, j) -> level(i, j) >= k)), List.range(1, 10)) |> List.filter(Vector.exists(x -> x > 0.0)),
+          soil = of((i, j) -> kindAt(i, j) == 'd'), stone = of((i, j) -> kindAt(i, j) == 's'), brook = of((i, j) -> kindAt(i, j) == 'w') }
 
     /// 隣のマスと混ぜて、角を丸める。
     def blurred(cols: Int32, rows: Int32, v: Vector[Float64]): Vector[Float64] =
@@ -44,13 +44,14 @@ mod Ground {
         let (s, t) = (x - Int32.toFloat64(i), y - Int32.toFloat64(j));
         Num.lerp(Num.lerp(get(i, j), get(i + 1, j), s), Num.lerp(get(i, j + 1), get(i + 1, j + 1), s), t)
 
+    // WhyNot: 段の境目は 1 度のぼかしで済ませない。斜めの境目に、マスの階段が残る。
     /// 段の高さ。段の間は急な斜面でつなぐ。
     pub def riseAt(at: Vec2.Vec2, p: Plan): Float64 =
-        List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors)
+        List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors) - 0.22 * ease(0.2, 0.55, sample(at, p#brook, p))
 
     /// 木や草を植えてよい、平らな草地か。
     pub def isMeadow(at: Vec2.Vec2, p: Plan): Bool =
-        sample(at, p#soil, p) < 0.25 and List.forAll(f -> { let c = sample(at, f, p); c < 0.3 or c > 0.72 }, p#floors)
+        sample(at, p#soil, p) < 0.25 and sample(at, p#brook, p) < 0.1 and List.forAll(f -> { let c = sample(at, f, p); c < 0.3 or c > 0.72 }, p#floors)
 
     def ease(lo: Float64, hi: Float64, x: Float64): Float64 = let t = Num.clamp01((x - lo) / (hi - lo)); t * t * (3.0 - 2.0 * t)
 
@@ -58,7 +59,7 @@ mod Ground {
 
     /// heightAt は場面の (x, z) の高さ、shoreAt は池の中心からの近さ（1 で岸）。頂点の色に、土・泥・石の割合を入れる。
     pub def build(heightAt: (Float64, Float64) -> Float64, shoreAt: Vec2.Vec2 -> Float64, toBoard: (Float64, Float64) -> Vec2.Vec2, p: Plan): Built =
-        let (x0, z0, step, nx, nz) = (-21.0, -19.0, 1.0 / 3.0, 126, 108);
+        let (x0, z0, step, nx, nz) = (-14.0, -27.0, 1.0 / 3.0, 126, 126);
         let spot = n -> (x0 + step * Int32.toFloat64(Int32.modulo(n, nx + 1)), z0 + step * Int32.toFloat64(n / (nx + 1)));
         let count = (nx + 1) * (nz + 1);
         let heights = Vector.init(n -> { let (x, z) = spot(n); heightAt(x, z) }, count);
@@ -70,8 +71,9 @@ mod Ground {
         let weights = Vector.init(n -> {
             let (x, z) = spot(n);
             let at = toBoard(x, z);
-            let wet = if (at#y < 13.8) 1.0 - ease(1.0, 1.16, shoreAt(at)) else 0.0;
-            Vec3.v3(sample(at, p#soil, p), wet, sample(at, p#stone, p))
+            let wet = if (at#y < 13.8) 0.85 * (1.0 - ease(1.0, 1.16, shoreAt(at))) else 0.0;
+            // 0.9 までは湿った泥、その上は流れの水
+            Vec3.v3(sample(at, p#soil, p), Float64.max(wet, 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
         }, count);
         let flat = (f: Int32 -> Vec3.Vec3) -> Vector.init(n -> { let q = f(n / 3); match Int32.modulo(n, 3) { case 0 => q#x case 1 => q#y case _ => q#z } }, count * 3);
         let indices = Vector.init(n -> {
@@ -106,25 +108,25 @@ mod Ground {
         // 境目を模様で崩す。まっすぐな線や、三角形の形が見えなくなる
         let ragged = (w, lo, hi) -> rise(lo, hi, add(w, mul(add(ref("fine"), k(-0.5)), k(0.34))));
         let shared = ("large", ground(0.045, 0.05, TexChan.R)) :: ("fine", ground(0.21, 0.24, TexChan.G))
-            :: ("blade", ground(0.62, 0.27, TexChan.G))
+            :: ("blade", ground(0.27, 0.62, TexChan.G))
             :: ("wall", Field.Triplanar({ scale = 0.42, sharpness = 4.0, of = tex(TexChan.B) }))
             :: ("steep", rise(0.12, 0.34, invert(Field.Normal({ axis = Axis3.Y }))))
-            :: ("soil", mul(ragged(weight(TexChan.R), 0.26, 0.4), invert(ref("steep")))) :: ("mud", ragged(weight(TexChan.G), 0.3, 0.6))
-            :: ("stone", mul(ragged(add(weight(TexChan.B), mul(add(ref("large"), k(-0.5)), k(0.5))), 0.44, 0.56), ref("steep"))) :: Nil;
+            :: ("soil", mul(ragged(weight(TexChan.R), 0.26, 0.4), invert(ref("steep")))) :: ("mud", ragged(weight(TexChan.G), 0.3, 0.6)) :: ("brook", rise(0.95, 1.1, weight(TexChan.G)))
+            :: ("stone", mul(ragged(add(weight(TexChan.B), mul(add(ref("large"), k(-0.5)), k(0.5))), 0.44, 0.56), rise(0.05, 0.16, invert(Field.Normal({ axis = Axis3.Y }))))) :: Nil;
         let blend = (a, b, by) -> Field.Blend({ a = a, b = b, by = by });
         // 1 つの色の明るい所と暗い所。c は R・G・B のどれか
         let color = (c, season) -> {
-            let (shadeG, lightG, dryG, bankG, soilA, soilB, mudA, mudB, stoneA, stoneB) = c;
+            let (shadeG, lightG, dryG, bankG, soilA, soilB, mudA, mudB, stoneA, stoneB, brook) = c;
             let meadow = mul(blend(blend(k(shadeG), k(lightG), rise(0.25, 0.75, ref("large"))), k(dryG), mul(rise(0.55, 0.85, ref("fine")), k(0.45))), add(k(0.84), mul(ref("blade"), k(0.32))));
             let grass = mul(blend(meadow, mul(k(bankG), add(k(0.78), mul(ref("blade"), k(0.5)))), mul(ref("steep"), k(0.8))), season);
             let earth = mul(blend(k(soilA), k(soilB), ref("large")), add(k(0.8), mul(ref("fine"), k(0.4))));
             let wet = mul(blend(k(mudA), k(mudB), ref("large")), add(k(0.84), mul(ref("fine"), k(0.32))));
             let rock = mul(blend(k(stoneA), k(stoneB), ref("wall")), add(k(0.85), mul(ref("fine"), k(0.3))));
-            blend(blend(blend(grass, earth, ref("soil")), rock, ref("stone")), wet, ref("mud"))
+            blend(blend(blend(grass, earth, ref("soil")), rock, ref("stone")), blend(wet, mul(k(brook), add(k(0.8), mul(ref("large"), k(0.4)))), ref("brook")), ref("mud"))
         };
-        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70), Field.Param({ name = "season_r" })),
-                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66), Field.Param({ name = "season_g" })),
-                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54), Field.Param({ name = "season_b" })) });
+        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70, 0.42), Field.Param({ name = "season_r" })),
+                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66, 0.52), Field.Param({ name = "season_g" })),
+                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54, 0.50), Field.Param({ name = "season_b" })) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----

@@ -130,9 +130,12 @@ mod World {
 
     def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
 
+    /// 表紙で首を振る真ん中。棚田の池は、地面の端が入らない側へ寄せる。
+    def titleSway(site: Site): Float64 = if (site == Site.Terrace) -0.15 else 0.0
+
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
-        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { target = Vec3.v3(e#target#x, e#target#y, e#target#z - 0.17 * e#distance),  yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
-        case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
+        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = e#yaw + titleSway(v#site) + 0.17 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | Stage.lowered(0.17 * e#distance, e) }
+        case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = e#yaw + 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
         case Screen.Play(s) =>
             let e = Stage.eyeOf(s#village#site);
             match s#village#walker {
@@ -252,7 +255,7 @@ mod World {
     // ---- 歩く・日が進む ----
 
     def walk(tune: TuneDoc.Rec, way: Vec2.Vec2, days: Float64, s: Session): Session =
-        let (v, got) = Village.walk(tune, way, days, s#village);
+        let (v, got) = Village.walk(tune, Stage.wayOn(s#village#site, way), days, s#village);
         match got {
             case Some((k, n)) if n >= 1.0 => { village = v, pops = { pond = 0, cell = k, n = Num.roundInt(n), age = 0.0 } :: s#pops | s }
             case _ => { village = v | s }

@@ -1,13 +1,14 @@
+# 棚田の池は横の斜面から見るので、画面の上が盤の右、画面の右が堤。
 # WASD でも矢印でも歩けて、歩くとザリガニが捕れる。窓を開いている間は日が進まない。
 start pond site=terrace days=0
 expect panel=no
-hold right 1.5
+hold up 1.5
 expect x>12
-hold Left 2.5
+hold Down 2.5
 expect x<12
-hold right 2
-hold left 2
-hold right 2
+hold up 2
+hold down 2
+hold up 2
 expect caught>=1
 tap menu
 expect panel=yes

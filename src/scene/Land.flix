@@ -40,8 +40,12 @@ mod Land {
 
     def isWater(site: Site, at: Vec2.Vec2): Bool = at#y < 13.6 and Site.radiusAt(site, at#x, Float64.min(at#y, 13.4)) < 1.0
 
+    /// 田んぼ。地図で高くした山すそには作らない。
+    def isField(plan: Option[Ground.Plan], site: Site, at: Vec2.Vec2): Bool =
+        Stage.isPaddy(site, at) and Option.forAll(g -> Ground.riseAt(at, g) < 0.05, plan) and (site != Site.Terrace or Float64.abs(at#x - 11.5) < 5.3)
+
     def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
-        let (x0, z0, nx, nz) = if (stage == 1) (-21.0, -19.0, 84, 72) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
+        let (x0, z0, nx, nz) = if (stage == 1) (-14.0, -27.0, 84, 84) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
         let step = 0.5;
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
@@ -67,7 +71,7 @@ mod Land {
         let mud = Shapes.rgb(150, 124, 88);
         let silt = Shapes.rgb(132, 118, 92);
         if (isWater(site, at) or (at#y >= 13.3 and at#y < 13.7 and h < 0.1)) (Kind.Bed, Color.mix(mud, silt, Num.clamp01(0.0 - h / 1.8)))
-        else if (stage != 3 and Stage.isPaddy(site, at) or (site == Site.Lake and Stage.isPaddy(site, at))) (Kind.Paddy, Shapes.rgb(178, 194, 178))
+        else if (stage != 3 and isField(plan, site, at) or (site == Site.Lake and Stage.isPaddy(site, at))) (Kind.Paddy, Shapes.rgb(178, 194, 178))
         else if (at#y >= 13.9 and at#y < 14.9 and rise < 0.3) (Kind.Bed, Shapes.rgb(196, 170, 122))
         else if (h < 0.26 and Site.radiusAt(site, at#x, at#y) < 1.14 and at#y < 13.6) (Kind.Bed, Shapes.rgb(158, 134, 92))
         else if (site == Site.Terrace and rise > 0.4 and at#y < 13.5) (Kind.Bed, Shapes.rgb(134, 124, 86))
@@ -81,13 +85,13 @@ mod Land {
         let at = List.flatMap(iz -> List.filterMap(ix -> {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
             let (h, site, p) = heightAt(stage, plan, x, z);
-            if (Stage.isPaddy(site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
-        }, List.range(0 - halfX, halfX + 1)), List.range(-30, z1)) |> List.toVector;
+            if (isField(plan, site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
+        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -30, z1)) |> List.toVector;
         MultiMesh3d.build(Mesh3d.fromPolygons(blades(4, 0.7, 0.05, Shapes.rgb(170, 200, 110))), Vector.length(at), i -> Vector.get(i, at)) |> MultiMesh3d.withCastShadows(false)
 
     /// 種類（0 広葉樹・1 杉・2 茂み・3 草むら・4 石・5 ヨシ）と、置く所・向き・大きさ。
     def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Int32, Mat4.Mat4)] =
-        let (halfX, z0, z1) = if (stage == 1) (20, -18, 16) else if (stage == 2) (28, -21, 21) else (33, -20, 41);
+        let (halfX, z0, z1) = if (stage == 1) (27, -26, 14) else if (stage == 2) (28, -21, 21) else (33, -20, 41);
         List.flatMap(iz -> List.filterMap(ix -> {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
             let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
@@ -98,11 +102,13 @@ mod Land {
             let isForest = up > (if (site == Site.Terrace) 1.9 else 1.0);
             if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
             else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(3, 0.8 + 0.4 * s(6)) else None)
-            else if (Stage.isPaddy(site, at)) None
+            else if (isField(plan, site, at)) None
+            // WhyNot: 目の前の斜面に高い木を植えない。池が隠れる。
+            else if (stage == 1 and at#x < 7.0 and r >= 1.10) (if (s(5) < 0.07) put(2, 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
             else if (r < 1.0) None
             else if (r < 1.10) (if (s(5) < 0.3) put(5, 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(4, 0.35 + 0.4 * s(6)) else None)
             // WhyNot: 手前の田んぼの側に高い木を植えない。池が隠れる。
-            else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
+            else if (stage != 1 and at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
             else if (isForest and s(5) < 0.5) put(if (s(7) < 0.42) 1 else 0, 0.75 + 0.6 * s(6))
             else if (r > 1.18 and s(5) > 0.93) put(0, 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(2, 0.5 + 0.6 * s(6))
@@ -153,7 +159,7 @@ mod Land {
     // ---- 人の作った物 ----
 
     def works(stage: Int32): List[Faces] =
-        if (stage == 1) sluice(Site.Terrace) :: hut(Site.Terrace, { x = 20.0, y = 14.4 }) :: Nil
+        if (stage == 1) sluice(Site.Terrace) :: hut(Site.Terrace, { x = 18.0, y = 14.5 }) :: Nil
         else if (stage == 2) sluice(Site.Valley) :: hut(Site.Valley, { x = -2.0, y = 13.6 }) :: Nil
         else sluice(Site.Lake) :: hut(Site.Lake, { x = 25.0, y = 13.6 }) :: ditch() :: Nil
 

@@ -25,7 +25,7 @@ mod TestWalkPad {
     /// つかんだまま台の外へ出ても歩き続け、離すと止まる。
     @Test
     def testGrabbedStickKeepsWalking(): Unit \ Assert =
-        let grabbed = World.step({ cursor = center(), mouse = Mouse.OnStick | TestWorld.still() }, 0.01, TestWorld.playing(Site.Terrace));
+        let grabbed = World.step({ cursor = center(), mouse = Mouse.OnStick | TestWorld.still() }, 0.01, TestWorld.playing(Site.Valley));
         let pulled = World.step({ cursor = { x = 700.0, y = 608.0 }, mouse = Mouse.Held | TestWorld.still() }, 0.01, grabbed);
         Assert.assertEq(expected = Some("1.0 0.0"), TestWorld.session(s -> text(s#steer), pulled));
         Assert.assertTrue(TestWorld.walkerX(TestWorld.ran(1, { cursor = { x = 700.0, y = 608.0 }, mouse = Mouse.Held | TestWorld.still() }, pulled)) > TestWorld.walkerX(pulled));

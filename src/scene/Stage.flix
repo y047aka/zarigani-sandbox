@@ -56,7 +56,9 @@ mod Stage {
             else if (y < 14.8) crest
             else {
                 let field = -0.9 - 0.45 * Float64.floor(Num.clamp(0.0, 4.0, (y - 15.9) / 2.4)) + Float64.max(0.0, hill) * 0.35;
-                Num.lerp(crest, field, ease((y - 14.8) / 1.0))
+                // 棚田の池の堤は、両わきの山すそで終わる
+                let wing = if (site == Site.Terrace) ease((Float64.abs(x - 11.5) - 5.6) / 3.0) else 0.0;
+                Num.lerp(crest, Num.lerp(field, crest, wing), ease((y - 14.8) / 1.0))
             }
         }
 
@@ -68,10 +70,20 @@ mod Stage {
     pub type alias Eye = { target = Vec3.Vec3, distance = Float64, pitch = Float64, yaw = Float64 }
 
     pub def eyeOf(site: Site): Eye = match Skill.stage(site) {
-        case 1 => { target = Vec3.v3(0.0, 0.2, -3.4), distance = 20.0, pitch = 0.74, yaw = 0.0 }
+        // WhyNot: 堤の正面から見ない。堤の内側が死角になる。横の斜面から谷を渡して見ると、右に堤、左に上流が来る。
+        case 1 => { target = Vec3.v3(0.0, 0.2, -3.6), distance = 20.0, pitch = 0.74, yaw = 1.9 }
         case 2 => { target = Vec3.v3(-1.0, 0.0, -2.4), distance = 33.5, pitch = 0.80, yaw = 0.0 }
         case _ => { target = Vec3.v3(0.0, 0.0, 5.2), distance = 47.0, pitch = 0.82, yaw = 0.0 }
     }
+
+    /// 画面の向き（右が x、下が y）を、その池の盤の向きへ直す。
+    pub def wayOn(site: Site, way: Vec2.Vec2): Vec2.Vec2 =
+        let yaw = eyeOf(site)#yaw;
+        { x = way#x * Num.cos(yaw) - way#y * Num.sin(yaw), y = way#x * Num.sin(yaw) + way#y * Num.cos(yaw) }
+
+    /// 画面の手前へ d だけずらした目。映る物は上へ動く。
+    pub def lowered(d: Float64, e: Eye): Eye =
+        { target = Vec3.v3(e#target#x - d * Num.sin(e#yaw), e#target#y, e#target#z - d * Num.cos(e#yaw)) | e }
 
     /// 注目する点 focus へ、zoom（0〜1）だけ寄る。
     pub def closer(focus: Vec3.Vec3, zoom: Float64, e: Eye): Eye =
