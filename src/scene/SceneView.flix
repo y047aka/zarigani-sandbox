@@ -253,11 +253,9 @@ mod SceneView {
             else List.map(dx -> { let at = { x = 11.0 + dx, y = 14.6 }; put(o, at, Stage.groundAt(Pond.site(o#p), at), dx, 1.0) }, 0.0 :: 1.3 :: Nil);
         // 巣穴の調査を習得すると、岸の巣穴が見える
         let holes = if (not has(Skill.BurrowSurvey)) Nil
-            else List.flatMap(k -> {
-                let n = Work.burrowedAt(k, d, o#p);
-                if (Site.tile(k, o#p#chart)#shore == Shore.Offshore) Nil
-                else List.map(i -> { let c = cellAt(k, o#p); let at = { x = c#x + 0.7 * (scatter(k, i) - 0.5), y = c#y + 0.7 * (scatter(k, i + 9) - 0.5) }; put(o, at, Float64.max(Stage.groundAt(Pond.site(o#p), at), waterY(o) - 0.05), 0.0, 0.8) }, List.range(0, shown(n, 3, 0.0)))
-            }, Pond.cells(o#p));
+            else Option.flatMap(land -> List.find(x -> fst(x) == Pond.site(o#p), land#burrows), v#land)
+                |> Option.map(x -> List.flatMap(k -> List.take(shown(Work.burrowedAt(k, d, o#p), 3, 0.0), Vector.get(k, snd(x))), Pond.cells(o#p)))
+                |> Option.getWithDefault(Nil);
         // 水を下げている間だけ、池のまわりに波板を立てる
         let isLow = match o#e#regime { case Water.Regime.Full => false case _ => true };
         let boards = if (not has(Skill.SheetFence) or not isLow) Nil else rim(o);

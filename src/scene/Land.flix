@@ -5,7 +5,7 @@ mod Land {
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
 
     /// ground・paddy・rice・plants は季節の色を掛ける。fixed は掛けない。
-    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brook = Option[Mesh3d.Mesh3d] }
+    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brook = Option[Mesh3d.Mesh3d], burrows = List[(Site, Vector[List[Mat4.Mat4]])] }
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
@@ -21,7 +21,50 @@ mod Land {
               let (h, site, at) = heightAt(stage, plan, x, z);
               (h, match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) })
           }),
-          brook = Option.flatMap(g -> brookOf(stage, g), plan) }
+          brook = Option.flatMap(g -> brookOf(stage, g), plan),
+          burrows = List.map(site -> (site, burrowsOf(stage, plan, site)), if (stage == 1) Site.Terrace :: Nil else if (stage == 2) Site.Valley :: Nil else Site.Fringe :: Site.Lake :: Nil) }
+
+    // ---- 岸の巣穴 ----
+
+    // WhyNot: 池のマスの中に置かない。満水では水の上に浮いて見える。
+    /// 岸に接するマスごとの、巣穴の置き場所。水ぎわのすぐ上の斜面に、斜面の向きへ口を開ける。
+    pub def burrowsOf(stage: Int32, plan: Option[Ground.Plan], site: Site): Vector[List[Mat4.Mat4]] =
+        let chart = Site.chart(site);
+        Vector.map(t -> if (t#shore == Site.Shore.Offshore) Nil
+            else {
+                let out = outward(t#x, t#y, chart);
+                List.filterMap(i -> {
+                    let s = n -> Shapes.scatter(t#x * 5 + i + n, t#y * 3 + n);
+                    let aside = 0.32 * Int32.toFloat64(i - 1) + 0.2 * (s(1) - 0.5);
+                    let along = d -> { x = Int32.toFloat64(t#x) + d * out#x - aside * out#y, y = Int32.toFloat64(t#y) + d * out#y + aside * out#x };
+                    let isDry = d -> { let w = Stage.toWorld(Stage.plotOf(site), along(d), 0.0); meshHeight(stage, plan, w#x, w#z) > w#y + 0.08 };
+                    List.map(n -> 0.15 * Int32.toFloat64(n), List.range(0, 15)) |> List.find(isDry) |> Option.map(d -> seated(stage, plan, Stage.toWorld(Stage.plotOf(site), along(d + 0.05 + 0.2 * s(2)), 0.0)))
+                }, List.range(0, 3))
+            }, chart#tiles)
+
+    /// マスから見た、岸の方角。斜めにだけ岸へ接するマスもあるので、8 方を見る。
+    def outward(x: Int32, y: Int32, chart: Site.Chart): Vec2.Vec2 =
+        let sides = List.filter(d -> Site.terrainOf(x + fst(d), y + snd(d), chart) != Site.Terrain.Water, (1, 0) :: (-1, 0) :: (0, 1) :: (0, -1) :: (1, 1) :: (-1, 1) :: (1, -1) :: (-1, -1) :: Nil);
+        let sum = List.foldLeft((acc, d) -> Vec2.add(acc, { x = Int32.toFloat64(fst(d)), y = Int32.toFloat64(snd(d)) }), Vec2.zero(), sides);
+        if (Vec2.isZeroApprox(sum)) { x = 1.0, y = 0.0 } else Vec2.normalized(sum)
+
+    // WhyNot: heightAt をそのまま使わない。岸の段差は地面の網目より細かく、物が浮いたり埋まったりする。
+    /// 描いている地面の面の高さ。網目の四隅から求める。
+    def meshHeight(stage: Int32, plan: Option[Ground.Plan], x: Float64, z: Float64): Float64 =
+        let a = areaOf(stage);
+        let (gx, gz) = ((x - a#x0) / a#step, (z - a#z0) / a#step);
+        let (ix, iz) = (Float64.floor(gx), Float64.floor(gz));
+        let corner = (i, j) -> { let (h, _, _) = heightAt(stage, plan, a#x0 + (ix + i) * a#step, a#z0 + (iz + j) * a#step); h };
+        Num.lerp(Num.lerp(corner(0.0, 0.0), corner(1.0, 0.0), gx - ix), Num.lerp(corner(0.0, 1.0), corner(1.0, 1.0), gx - ix), gz - iz)
+
+    /// 物の上向きを、地面の面の向きに合わせて置く。
+    def seated(stage: Int32, plan: Option[Ground.Plan], w: Vec3.Vec3): Mat4.Mat4 =
+        let h = (dx, dz) -> meshHeight(stage, plan, w#x + dx, w#z + dz);
+        let e = 0.2;
+        let n = Vec3.normalized(Vec3.v3(h(-e, 0.0) - h(e, 0.0), 2.0 * e, h(0.0, -e) - h(0.0, e)));
+        let a = Vec3.normalized(Vec3.v3(n#y, 0.0 - n#x, 0.0));
+        let b = Vec3.cross(a, n);
+        Mat4.mul(Mat4.translate(Vec3.v3(w#x, h(0.0, 0.0), w#z)), Mat4.ofLinearRows(Vec3.v3(a#x, n#x, b#x), Vec3.v3(a#y, n#y, b#y), Vec3.v3(a#z, n#z, b#z)))
 
     /// 流れの水面。曲がりに沿った帯で、両わきは岸の地面の下に隠れる。波の模様は池と同じく場面の座標で貼る。
     def brookOf(stage: Int32, plan: Ground.Plan): Option[Mesh3d.Mesh3d] =
