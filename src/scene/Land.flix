@@ -2,20 +2,24 @@
 mod Land {
     use Shapes.Faces
     use Site.Site
-    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Vec2, Vec3}
+    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
 
-    /// turf と leaves は季節の色を掛ける。bed・paddy・fixed は掛けない。
-    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, leaves = List[MultiMesh3d.MultiMesh3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Option[Ground.Built], brook = Option[Mesh3d.Mesh3d] }
+    /// turf と plants は季節の色を掛ける。bed・paddy・fixed は掛けない。
+    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Option[Ground.Built], brook = Option[Mesh3d.Mesh3d] }
 
-    pub def build(stage: Int32, plan: Option[Ground.Plan]): Built =
+    pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let ground = groundOf(stage, plan);
         let of = kind -> Mesh3d.fromPolygons(List.filter(g -> fst(g) == kind, ground) |> List.map(snd));
         let spots = growthOf(stage, plan);
         // 地図のある場面の草地と土は、ground の 1 枚が受け持つ
         let bare = kind -> if (Option.isEmpty(plan)) of(kind) else Mesh3d.fromPolygons(Nil);
         { turf = bare(Kind.Turf), bed = bare(Kind.Bed), paddy = of(Kind.Paddy), rice = rice(stage, plan),
-          leaves = scattered(canopy(), 0, spots) :: scattered(pine(), 1, spots) :: scattered(bush(), 2, spots) :: scattered(tuft(), 3, spots) :: Nil,
-          fixed = scattered(trunk(), 0, spots) :: scattered(trunk(), 1, spots) :: scattered(rock(), 4, spots) :: scattered(cane(), 5, spots)
+          plants = List.map(p -> {
+              let many = scattered(p#mesh, Growth.Plant(p#kind), spots);
+              (p#tint, Option.map(m -> MultiMesh3d.withMaterial(m, many), p#material) |> Option.getWithDefault(many))
+          }, plants#parts),
+          textures = plants#textures,
+          fixed = scattered(Mesh3d.fromPolygons(rock()), Growth.Rock, spots)
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)),
           ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan),
           brook = Option.flatMap(g -> brookOf(stage, g), plan) }
@@ -125,8 +129,10 @@ mod Land {
         let t = (z - foot) / (top - foot);
         t > -0.3 and t < 1.3 and Float64.abs(ditchAt(Num.clamp01(t))#x - x) < 1.8
 
-    /// 種類（0 広葉樹・1 杉・2 茂み・3 草むら・4 石・5 ヨシ）と、置く所・向き・大きさ。
-    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Int32, Mat4.Mat4)] =
+    enum Growth with Eq { case Plant(Plants.Kind), case Rock }
+
+    /// 生える物と、置く所・向き・大きさ。
+    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
         let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-41, 21, -41, 20) else (-23, 53, -46, 32);
         // 見ている向きの、ds だけ先のどこかに水がある所
         let hides = (ds, x, z) -> List.exists(d -> {
@@ -143,46 +149,28 @@ mod Land {
             let put = (kind, k) -> Some((kind, Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.85 + 0.35 * s(4)), k))));
             let isForest = up > (if (site == Site.Terrace) 1.9 else 1.0);
             if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
-            else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(3, 0.8 + 0.4 * s(6)) else None)
+            else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(Growth.Plant(Plants.Kind.Grass), 0.8 + 0.4 * s(6)) else None)
             else if (isField(plan, site, at)) None
             // WhyNot: 目の前の斜面に高い木を植えない。池と流れが隠れる。
-            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and r >= 1.10) (if (s(5) < 0.07) put(2, 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
+            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and r >= 1.10) (if (s(5) < 0.07) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             else if (r < 1.0) None
-            else if (r < 1.10) (if (s(5) < 0.3) put(5, 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(4, 0.35 + 0.4 * s(6)) else None)
-            else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
+            else if (r < 1.10) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Reed), 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(Growth.Rock, 0.35 + 0.4 * s(6)) else None)
+            else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(Growth.Plant(Plants.Kind.Bush), 0.6 + 0.4 * s(6)) else None)
             // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
             else if (stage == 3 and isDitch(x, z)) None
-            else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(2, 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(3, 0.7 + 0.5 * s(6)) else None)
+            else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             // 手前の林は、画面の下を埋めないようにまばらにする
-            else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
-            else if (isForest and s(5) < 0.5) put(if (s(7) < 0.42) 1 else 0, 0.75 + 0.6 * s(6))
-            else if (r > 1.18 and s(5) > 0.93) put(0, 0.6 + 0.3 * s(6))
-            else if (s(5) < 0.62 and s(5) > 0.5) put(2, 0.5 + 0.6 * s(6))
-            else if (s(5) > 0.7 and s(5) < 0.86) put(3, 0.7 + 0.5 * s(6))
+            else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
+            else if (isForest and s(5) < 0.5) put(Growth.Plant(if (s(7) < 0.42) Plants.Kind.Cedar else Plants.Kind.Tree), 0.75 + 0.6 * s(6))
+            else if (r > 1.18 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
+            else if (s(5) < 0.62 and s(5) > 0.5) put(Growth.Plant(Plants.Kind.Bush), 0.5 + 0.6 * s(6))
+            else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
         }, List.range(x0, x1 + 1)), List.range(z0, z1 + 1))
 
-    def scattered(faces: Faces, kind: Int32, spots: List[(Int32, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
+    def scattered(mesh: Mesh3d.Mesh3d, kind: Growth, spots: List[(Growth, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
         let at = List.filter(s -> fst(s) == kind, spots) |> List.map(snd) |> List.toVector;
-        MultiMesh3d.build(Mesh3d.fromPolygons(faces), Vector.length(at), i -> Vector.get(i, at))
-
-    def canopy(): Faces =
-        let c = Shapes.rgb(104, 146, 72);
-        Shapes.move(Vec3.v3(0.0, 1.55, 0.0), Shapes.ball(7, Vec3.v3(1.7, 1.5, 1.7), c))
-            ::: Shapes.move(Vec3.v3(0.42, 2.05, 0.15), Shapes.ball(6, Vec3.v3(1.05, 0.95, 1.05), Shapes.shade(1.12, c)))
-            ::: Shapes.move(Vec3.v3(-0.5, 1.35, -0.25), Shapes.ball(6, Vec3.v3(1.0, 0.9, 1.0), Shapes.shade(0.92, c)))
-
-    def pine(): Faces =
-        let c = Shapes.rgb(74, 118, 72);
-        let tier = (y, r, h, k) -> Shapes.lathe(7, (r, y, Shapes.shade(k * 0.8, c)) :: (r * 0.96, y + 0.06, Shapes.shade(k, c)) :: (0.0, y + h, c) :: Nil);
-        tier(0.7, 0.85, 1.3, 0.92) ::: tier(1.4, 0.66, 1.2, 1.0) ::: tier(2.1, 0.46, 1.1, 1.1)
-
-    def trunk(): Faces = Shapes.lathe(6, (0.17, -0.1, Shapes.rgb(112, 84, 60)) :: (0.12, 0.8, Shapes.rgb(112, 84, 60)) :: (0.09, 1.4, Shapes.rgb(112, 84, 60)) :: Nil)
-
-    def bush(): Faces =
-        let c = Shapes.rgb(118, 158, 80);
-        Shapes.move(Vec3.v3(0.0, 0.25, 0.0), Shapes.ball(6, Vec3.v3(1.0, 0.75, 0.9), c))
-            ::: Shapes.move(Vec3.v3(0.4, 0.2, 0.25), Shapes.ball(6, Vec3.v3(0.6, 0.5, 0.6), Shapes.shade(1.1, c)))
+        MultiMesh3d.build(mesh, Vector.length(at), i -> Vector.get(i, at))
 
     /// 根元を原点に置いた、細い葉の束。
     def blades(n: Int32, h: Float64, w: Float64, c: Color): Faces =
@@ -195,10 +183,6 @@ mod Land {
             let (l, r) = (Vec3.v3(dx * root - dz * w, 0.0, dz * root + dx * w), Vec3.v3(dx * root + dz * w, 0.0, dz * root - dx * w));
             Shapes.facing(Vec3.v3(dx, 0.4, dz), l :: r :: tip :: Nil, c) :: Shapes.facing(Vec3.v3(0.0 - dx, 0.4, 0.0 - dz), l :: r :: tip :: Nil, Shapes.shade(0.9, c)) :: Nil
         }, List.range(0, n))
-
-    def tuft(): Faces = blades(7, 0.42, 0.06, Shapes.rgb(150, 186, 90))
-
-    def cane(): Faces = blades(9, 1.25, 0.05, Shapes.rgb(150, 160, 84))
 
     def rock(): Faces = Shapes.ball(6, Vec3.v3(1.2, 0.8, 1.0), Shapes.rgb(150, 148, 140))
 

@@ -37,11 +37,11 @@ mod SceneView {
         };
         let plants = match v#land {
             case None => Nil
-            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(m -> MultiMesh3d.withColors(i -> leafTint(doy, i), m), land#leaves) ::: land#fixed
+            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(x -> { let (tint, m) = x; MultiMesh3d.withColors(plantTint(doy, tint), m) }, land#plants) ::: land#fixed
         };
         { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf({ sunAzimuth = l#sunAzimuth + Stage.sunTurn(v#village#site) | l })),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p) ::: splashes(v, p), ponds)),
-          sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple ::: (Option.flatMap(l1 -> l1#ground, v#land) |> Option.map(g -> g#textures) |> Option.getWithDefault(Nil)),
+          sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple ::: (Option.map(l1 -> l1#textures, v#land) |> Option.getWithDefault(Nil)) ::: (Option.flatMap(l1 -> l1#ground, v#land) |> Option.map(g -> g#textures) |> Option.getWithDefault(Nil)),
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
 
@@ -76,6 +76,14 @@ mod SceneView {
 
     /// 田植えの若い緑から、秋の黄金色、冬の刈り株へ。
     def riceTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.82, 1.08, 0.62), Color.rgb(0.62, 0.95, 0.48), Color.rgb(1.45, 1.05, 0.42), Color.rgb(0.95, 0.76, 0.62))
+
+    /// i 番目の株に掛ける色。
+    def plantTint(doy: Int32, tint: Plants.Tint): Int32 -> Color = match tint {
+        case Plants.Tint.Broadleaf => i -> leafTint(doy, i)
+        case Plants.Tint.Evergreen => i -> Shapes.shadeAny(0.9 + 0.2 * scatter(i, 5), seasonal(doy, Color.rgb(1.06, 1.06, 0.98), Color.rgb(0.94, 1.0, 0.92), Color.rgb(1.06, 1.0, 0.86), Color.rgb(1.12, 1.0, 0.98)))
+        case Plants.Tint.Turf      => i -> Shapes.shadeAny(0.94 + 0.16 * scatter(i, 5), turfTint(doy))
+        case Plants.Tint.Fixed     => _ -> Color.rgb(1.0, 1.0, 1.0)
+    }
 
     def leafTint(doy: Int32, i: Int32): Color =
         let warm = scatter(i, 21);
