@@ -28,8 +28,12 @@ mod SceneView {
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                Scene3d.withTint(turfTint(doy), Scene3d.meshInstance(land#turf, Mat4.identity())) :: Scene3d.meshInstance(land#bed, Mat4.identity())
-                    :: Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.identity())) :: Nil
+                let soil = match land#ground {
+                    case Some(g) => Scene3d.withMaterial(Ground.materialAt(turfTint(doy), g), Scene3d.meshInstance(g#mesh, Mat4.identity())) :: Nil
+                    case None => Scene3d.withTint(turfTint(doy), Scene3d.meshInstance(land#turf, Mat4.identity())) :: Scene3d.meshInstance(land#bed, Mat4.identity()) :: Nil
+                };
+                // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
+                Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, if (Option.isEmpty(land#ground)) 0.0 else 0.03, 0.0)))) :: soil
         };
         let plants = match v#land {
             case None => Nil
@@ -37,7 +41,7 @@ mod SceneView {
         };
         { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(l)),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p) ::: splashes(v, p), ponds)),
-          sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple,
+          sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple ::: (Option.flatMap(l1 -> l1#ground, v#land) |> Option.map(g -> g#textures) |> Option.getWithDefault(Nil)),
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
 
@@ -50,7 +54,7 @@ mod SceneView {
     def sunOf(l: LookDoc.Rec): Scene3d.DirectionalLight =
         { intensity = l#sunIntensity, color = l#sunColor,
           shadow = if (l#shadowMapSize <= 0) None
-                   else Some({ mapSize = l#shadowMapSize, strength = l#shadowStrength, pcfRadius = 2, distance = l#shadowDistance, bias = 0.03, normalBias = 1.2 | Scene3d.directionalShadow() })
+                   else Some({ mapSize = l#shadowMapSize, strength = l#shadowStrength, pcfRadius = 2, distance = l#shadowDistance, bias = 0.03, normalBias = 2.6 | Scene3d.directionalShadow() })
           | Scene3d.directionalLight(sunDirection(l)) }
 
     // ---- 季節の色 ----

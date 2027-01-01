@@ -5,25 +5,28 @@ mod Land {
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Vec2, Vec3}
 
     /// turf と leaves は季節の色を掛ける。bed・paddy・fixed は掛けない。
-    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, leaves = List[MultiMesh3d.MultiMesh3d], fixed = List[MultiMesh3d.MultiMesh3d] }
+    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, leaves = List[MultiMesh3d.MultiMesh3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Option[Ground.Built] }
 
-    pub def build(stage: Int32): Built =
-        let ground = groundOf(stage);
+    pub def build(stage: Int32, plan: Option[Ground.Plan]): Built =
+        let ground = groundOf(stage, plan);
         let of = kind -> Mesh3d.fromPolygons(List.filter(g -> fst(g) == kind, ground) |> List.map(snd));
-        let spots = growthOf(stage);
-        { turf = of(Kind.Turf), bed = of(Kind.Bed), paddy = of(Kind.Paddy), rice = rice(stage),
+        let spots = growthOf(stage, plan);
+        // 地図のある場面の草地と土は、ground の 1 枚が受け持つ
+        let bare = kind -> if (Option.isEmpty(plan)) of(kind) else Mesh3d.fromPolygons(Nil);
+        { turf = bare(Kind.Turf), bed = bare(Kind.Bed), paddy = of(Kind.Paddy), rice = rice(stage, plan),
           leaves = scattered(canopy(), 0, spots) :: scattered(pine(), 1, spots) :: scattered(bush(), 2, spots) :: scattered(tuft(), 3, spots) :: Nil,
           fixed = scattered(trunk(), 0, spots) :: scattered(trunk(), 1, spots) :: scattered(rock(), 4, spots) :: scattered(cane(), 5, spots)
-              :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)) }
+              :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)),
+          ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan) }
 
     enum Kind with Eq { case Turf case Bed case Paddy }
 
     /// 場面の (x, z) の高さと、そこが盤のどこか。
-    def heightAt(stage: Int32, x: Float64, z: Float64): (Float64, Site, Vec2.Vec2) =
+    def heightAt(stage: Int32, plan: Option[Ground.Plan], x: Float64, z: Float64): (Float64, Site, Vec2.Vec2) =
         let on = site -> {
             let p = Stage.plotOf(site);
             let at = Stage.toBoard(p, Vec3.v3(x, 0.0, z));
-            (p#lift + Stage.groundAt(site, at), site, at)
+            (p#lift + Stage.groundAt(site, at) + (match plan { case Some(g) => Ground.riseAt(at, g) case None => 0.0 }), site, at)
         };
         if (stage == 1) on(Site.Terrace)
         else if (stage == 2) on(Site.Valley)
@@ -37,28 +40,28 @@ mod Land {
 
     def isWater(site: Site, at: Vec2.Vec2): Bool = at#y < 13.6 and Site.radiusAt(site, at#x, Float64.min(at#y, 13.4)) < 1.0
 
-    def groundOf(stage: Int32): List[(Kind, Mesh3d.Polygon)] =
+    def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
         let (x0, z0, nx, nz) = if (stage == 1) (-21.0, -19.0, 84, 72) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
         let step = 0.5;
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
             let (x, z) = (x0 + Int32.toFloat64(ix) * step, z0 + Int32.toFloat64(iz) * step);
-            let (h, _, _) = heightAt(stage, x, z);
+            let (h, _, _) = heightAt(stage, plan, x, z);
             Vec3.v3(x + 0.12 * (Shapes.scatter(ix, iz) - 0.5), h, z + 0.12 * (Shapes.scatter(iz, ix + 7) - 0.5))
         }, (nx + 1) * (nz + 1));
         let corner = (ix, iz) -> Vector.get(iz * (nx + 1) + ix, heights);
         List.flatMap(iz -> List.flatMap(ix -> {
             let (a, b, c, d) = (corner(ix, iz), corner(ix, iz + 1), corner(ix + 1, iz + 1), corner(ix + 1, iz));
             let mid = Vec3.v3((a#x + c#x) / 2.0, (a#y + b#y + c#y + d#y) / 4.0, (a#z + c#z) / 2.0);
-            let (kind, color) = paint(stage, mid, Float64.max(a#y, Float64.max(b#y, Float64.max(c#y, d#y))) - Float64.min(a#y, Float64.min(b#y, Float64.min(c#y, d#y))));
+            let (kind, color) = paint(stage, plan, mid, Float64.max(a#y, Float64.max(b#y, Float64.max(c#y, d#y))) - Float64.min(a#y, Float64.min(b#y, Float64.min(c#y, d#y))));
             let tone = k -> Shapes.shade(0.95 + 0.1 * Shapes.scatter(ix * 3 + k, iz * 5 + 1), color);
             let up = Vec3.v3(0.0, 1.0, 0.0);
             // WhyNot: 四角のまま渡さない。4 点が平らでないので、面が折れて見える所が決まらない。
             (kind, Shapes.facing(up, a :: b :: c :: Nil, tone(0))) :: (kind, Shapes.facing(up, a :: c :: d :: Nil, tone(1))) :: Nil
         }, List.range(0, nx)), List.range(0, nz))
 
-    def paint(stage: Int32, mid: Vec3.Vec3, rise: Float64): (Kind, Color) =
-        let (_, site, at) = heightAt(stage, mid#x, mid#z);
+    def paint(stage: Int32, plan: Option[Ground.Plan], mid: Vec3.Vec3, rise: Float64): (Kind, Color) =
+        let (_, site, at) = heightAt(stage, plan, mid#x, mid#z);
         let p = Stage.plotOf(site);
         let h = mid#y - p#lift;
         let mud = Shapes.rgb(150, 124, 88);
@@ -73,27 +76,28 @@ mod Land {
     // ---- 生えている物 ----
 
     /// 田んぼに並ぶ稲の株。
-    def rice(stage: Int32): MultiMesh3d.MultiMesh3d =
+    def rice(stage: Int32, plan: Option[Ground.Plan]): MultiMesh3d.MultiMesh3d =
         let (halfX, z1) = if (stage == 1) (40, -5) else if (stage == 2) (40, -7) else (40, -7);
         let at = List.flatMap(iz -> List.filterMap(ix -> {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
-            let (h, site, p) = heightAt(stage, x, z);
+            let (h, site, p) = heightAt(stage, plan, x, z);
             if (Stage.isPaddy(site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
         }, List.range(0 - halfX, halfX + 1)), List.range(-30, z1)) |> List.toVector;
         MultiMesh3d.build(Mesh3d.fromPolygons(blades(4, 0.7, 0.05, Shapes.rgb(170, 200, 110))), Vector.length(at), i -> Vector.get(i, at)) |> MultiMesh3d.withCastShadows(false)
 
     /// 種類（0 広葉樹・1 杉・2 茂み・3 草むら・4 石・5 ヨシ）と、置く所・向き・大きさ。
-    def growthOf(stage: Int32): List[(Int32, Mat4.Mat4)] =
+    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Int32, Mat4.Mat4)] =
         let (halfX, z0, z1) = if (stage == 1) (20, -18, 16) else if (stage == 2) (28, -21, 21) else (33, -20, 41);
         List.flatMap(iz -> List.filterMap(ix -> {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
             let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
-            let (h, site, at) = heightAt(stage, x, z);
+            let (h, site, at) = heightAt(stage, plan, x, z);
             let r = Site.radiusAt(site, at#x, Float64.min(at#y, 13.4));
             let up = h - Stage.plotOf(site)#lift;
             let put = (kind, k) -> Some((kind, Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.85 + 0.35 * s(4)), k))));
             let isForest = up > (if (site == Site.Terrace) 1.9 else 1.0);
-            if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(3, 0.8 + 0.4 * s(6)) else None)
+            if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
+            else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(3, 0.8 + 0.4 * s(6)) else None)
             else if (Stage.isPaddy(site, at)) None
             else if (r < 1.0) None
             else if (r < 1.10) (if (s(5) < 0.3) put(5, 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(4, 0.35 + 0.4 * s(6)) else None)

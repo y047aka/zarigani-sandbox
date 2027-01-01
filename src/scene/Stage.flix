@@ -28,7 +28,7 @@ mod Stage {
 
     /// 山の高さと、段々に刻む高さ。
     def hillOf(site: Site): (Float64, Float64) = match site {
-        case Site.Terrace => (4.2, 0.55)
+        case Site.Terrace => (0.0, 0.0)
         case Site.Valley => (6.5, 0.0)
         case Site.Fringe => (1.6, 0.0)
         case Site.Lake => (1.5, 0.0)

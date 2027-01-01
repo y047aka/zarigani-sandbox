@@ -1,0 +1,36 @@
+{
+  "//": "生成物: ground の欄の宣言（DocSpec.make）から DocSpec.writeSchemas が書く。手で直さない",
+  "sections": {
+    "kinds": {
+      "default": [],
+      "group": "地図",
+      "kind": "field",
+      "label": "地面（. は草、d は道、s は石。石は斜面だけに出る）",
+      "order": 3,
+      "type": {
+        "list": "text"
+      }
+    },
+    "levels": {
+      "default": [],
+      "group": "地図",
+      "kind": "field",
+      "label": "何段目か（0 から 9。0 は池のまわりの高さ）",
+      "order": 2,
+      "type": {
+        "list": "text"
+      }
+    },
+    "stepHeight": {
+      "default": 0.7,
+      "group": "地図",
+      "kind": "field",
+      "label": "1 段の高さ（m）",
+      "max": 3,
+      "min": 0,
+      "order": 1,
+      "type": "float"
+    }
+  },
+  "version": 1
+}
