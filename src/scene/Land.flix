@@ -5,7 +5,7 @@ mod Land {
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
 
     /// ground・paddy・rice・plants は季節の色を掛ける。fixed は掛けない。
-    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brook = Option[Mesh3d.Mesh3d], burrows = List[(Site, Vector[List[Mat4.Mat4]])] }
+    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brook = Option[Mesh3d.Mesh3d], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
@@ -28,20 +28,17 @@ mod Land {
 
     // ---- 岸の巣穴 ----
 
-    // WhyNot: 池のマスの中に置かない。満水では水の上に浮いて見える。
-    /// 岸に接するマスごとの、巣穴の置き場所。水ぎわのすぐ上の斜面に、斜面の向きへ口を開ける。
-    pub def burrowsOf(stage: Int32, plan: Option[Ground.Plan], site: Site): Vector[List[Mat4.Mat4]] =
+    // WhyNot: 1 マスにいくつも並べない。小さな穴の集まりは、見るのがつらい人がいる。
+    /// 岸に接するマスごとの、巣穴の置き場所。満水の水ぎわに、斜面の向きへ口を開ける。
+    pub def burrowsOf(stage: Int32, plan: Option[Ground.Plan], site: Site): Vector[Option[Mat4.Mat4]] =
         let chart = Site.chart(site);
-        Vector.map(t -> if (t#shore == Site.Shore.Offshore) Nil
+        Vector.map(t -> if (t#shore == Site.Shore.Offshore) None
             else {
                 let out = outward(t#x, t#y, chart);
-                List.filterMap(i -> {
-                    let s = n -> Shapes.scatter(t#x * 5 + i + n, t#y * 3 + n);
-                    let aside = 0.32 * Int32.toFloat64(i - 1) + 0.2 * (s(1) - 0.5);
-                    let along = d -> { x = Int32.toFloat64(t#x) + d * out#x - aside * out#y, y = Int32.toFloat64(t#y) + d * out#y + aside * out#x };
-                    let isDry = d -> { let w = Stage.toWorld(Stage.plotOf(site), along(d), 0.0); meshHeight(stage, plan, w#x, w#z) > w#y + 0.08 };
-                    List.map(n -> 0.15 * Int32.toFloat64(n), List.range(0, 15)) |> List.find(isDry) |> Option.map(d -> seated(stage, plan, Stage.toWorld(Stage.plotOf(site), along(d + 0.05 + 0.2 * s(2)), 0.0)))
-                }, List.range(0, 3))
+                let aside = 0.7 * (Shapes.scatter(t#x * 5 + 1, t#y * 3 + 1) - 0.5);
+                let along = d -> Stage.toWorld(Stage.plotOf(site), { x = Int32.toFloat64(t#x) + d * out#x - aside * out#y, y = Int32.toFloat64(t#y) + d * out#y + aside * out#x }, 0.0);
+                let isDry = d -> { let w = along(d); meshHeight(stage, plan, w#x, w#z) > w#y };
+                List.map(n -> 0.06 * Int32.toFloat64(n), List.range(0, 36)) |> List.find(isDry) |> Option.map(d -> seated(stage, plan, along(d)))
             }, chart#tiles)
 
     /// マスから見た、岸の方角。斜めにだけ岸へ接するマスもあるので、8 方を見る。

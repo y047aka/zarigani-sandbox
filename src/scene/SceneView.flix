@@ -254,13 +254,18 @@ mod SceneView {
         // 巣穴の調査を習得すると、岸の巣穴が見える
         let holes = if (not has(Skill.BurrowSurvey)) Nil
             else Option.flatMap(land -> List.find(x -> fst(x) == Pond.site(o#p), land#burrows), v#land)
-                |> Option.map(x -> List.flatMap(k -> List.take(shown(Work.burrowedAt(k, d, o#p), 3, 0.0), Vector.get(k, snd(x))), Pond.cells(o#p)))
+                |> Option.map(x -> List.filterMap(k -> if (isDugMost(k, d, o#p)) Vector.get(k, snd(x)) else None, Pond.cells(o#p)))
                 |> Option.getWithDefault(Nil);
         // 水を下げている間だけ、池のまわりに波板を立てる
         let isLow = match o#e#regime { case Water.Regime.Full => false case _ => true };
         let boards = if (not has(Skill.SheetFence) or not isLow) Nil else rim(o);
         let canal = if (Pond.site(o#p) == Site.Fringe) channel(v, o) else Nil;
         fence ::: (many(v#figures#bundle, bundles) :: many(v#figures#tub, tubs) :: many(v#figures#hole, holes) :: many(v#figures#board, boards) :: canal)
+
+    /// となりのどのマスよりも、巣穴の多いマスか。掘る目安になる所だけに穴を出す。
+    def isDugMost(k: Int32, d: Field.Day, p: Pond): Bool =
+        let n = Work.burrowedAt(k, d, p);
+        n >= 4.0 and List.forAll(j -> { let m = Work.burrowedAt(j, d, p); m < n or (m == n and j > k) }, Site.tile(k, p#chart)#near)
 
     def rim(o: Place): List[Mat4.Mat4] =
         let edge = List.filter(k -> Site.tile(k, o#p#chart)#shore == Shore.Natural, Pond.cells(o#p));
