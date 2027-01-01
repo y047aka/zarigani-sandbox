@@ -76,7 +76,7 @@ mod Land {
 
     def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
         // 棚田の池は、田んぼの所だけ作る。ほかは Ground の 1 枚が受け持つ
-        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-26.0, -37.0, 124, 114) else (-42.0, -32.0, 130, 150);
+        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-42.0, -42.0, 128, 130) else (-24.0, -47.0, 156, 160);
         let step = 0.5;
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
@@ -116,7 +116,7 @@ mod Land {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
             let (h, site, p) = heightAt(stage, plan, x, z);
             if (isField(plan, site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
-        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -60, z1)) |> List.toVector;
+        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -77, z1)) |> List.toVector;
         MultiMesh3d.build(Mesh3d.fromPolygons(blades(4, 0.7, 0.05, Shapes.rgb(170, 200, 110))), Vector.length(at), i -> Vector.get(i, at)) |> MultiMesh3d.withCastShadows(false)
 
     /// 上の池と下の池をつなぐ水路か、そのすぐわきか。
@@ -127,7 +127,7 @@ mod Land {
 
     /// 種類（0 広葉樹・1 杉・2 茂み・3 草むら・4 石・5 ヨシ）と、置く所・向き・大きさ。
     def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Int32, Mat4.Mat4)] =
-        let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-25, 35, -36, 19) else (-41, 22, -31, 42);
+        let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-41, 21, -41, 20) else (-23, 53, -46, 32);
         // 見ている向きの、ds だけ先のどこかに水がある所
         let hides = (ds, x, z) -> List.exists(d -> {
             let (bx, bz) = Stage.beyond(stage, d, x, z);
