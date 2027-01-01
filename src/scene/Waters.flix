@@ -126,7 +126,13 @@ mod Waters {
         let fine = { size = small * l#fineSize, strength = l#fineStrength, move = if (isBrook) Vec2.v2(0.0, 1.4 * l#brookSpeed) else Vec2.v2(-0.7 * l#fineSpeed, 0.71 * l#fineSpeed) };
         // 向きの違う 2 つの波が打ち消し合う細い線。底では光の網に、水面では光の筋に見える
         let lines = (width, stretch, one, two) -> pow(invert(rise(0.0, width, Field.Un({ op = UnOp.Abs, of = add(add(readFlow(ripple, stretch, one), readFlow(ripple, stretch, two)), k(-1.0)) }))), 2.0);
-        let web = lines(0.07, 1.0, { size = l#webSize, strength = 0.0, move = Vec2.v2(0.12, 0.05) }, { size = 1.37 * l#webSize, strength = 0.0, move = Vec2.v2(-0.09, 0.08) });
+        let bedWave = Field.Un({ op = UnOp.Abs, of = add(add(readFlow(ripple, 1.0, { size = l#webSize, strength = 0.0, move = Vec2.v2(0.12, 0.05) }), readFlow(ripple, 1.0, { size = 1.37 * l#webSize, strength = 0.0, move = Vec2.v2(-0.09, 0.08) })), k(-1.0)) });
+        // 光の網は、細く明るい筋のまわりに、淡いにじみを持つ
+        let band = width -> pow(invert(rise(0.0, width, Field.Ref("wave"))), 2.0);
+        // 日の差し込む所。ゆっくり動いて、網が集まっては消える
+        let pool = rise(0.38, 0.66, readFlow(ripple, 1.0, { size = l#poolSize, strength = 0.0, move = Vec2.v2(0.35, -0.22) }));
+        // 網の筋を所々で切り、明るい所を走らせる。つながったままだと、水面にかいた線に見える
+        let twinkle = rise(0.42, 0.68, readFlow(ripple, 1.0, { size = 0.9 * l#webSize, strength = 0.0, move = Vec2.v2(-0.3, -0.26) }));
         let silt = Field.Shift({ dx = Field.Time({ scale = 0.05, offset = k(0.0) }), dy = Field.Time({ scale = 0.02, offset = k(0.0) }), of = Field.Fbm({ octaves = 3, scale = 0.4, seed = 11 }) });
         let depth = Field.SceneDepthDifference({ vertical = true });
         let keep = c -> Field.Bin({ op = BinOp.PowPositive, a = k(0.36788), b = mul(Field.Ref("thick"), param("lost_" + c)) });
@@ -135,7 +141,9 @@ mod Waters {
             :: ("keep_r", keep("r")) :: ("keep_g", keep("g")) :: ("keep_b", keep("b"))
             :: ("rim", mul(invert(rise(0.0, Float64.max(0.001, l#foamWidth * Stage.steep()), depth)), k(if (l#foamWidth > 0.0) 0.45 else 0.0)))
             // 浅い岸では網がつぶれ、深い底には光が届かない
-            :: ("web", mul(mul(web, k(l#web)), mul(rise(0.05, 0.5, depth), pow(invert(param("murk")), 2.0))))
+            :: ("wave", bedWave)
+            :: ("sun", mul(mul(rise(0.05, 0.5, depth), pow(invert(param("murk")), 2.0)), add(k(0.12), mul(k(1.2), pool))))
+            :: ("web", mul(mul(add(mul(mul(band(0.07), k(1.6)), twinkle), mul(k(0.5), band(0.45))), k(l#web)), Field.Ref("sun")))
             // WhyNot: 照り返しを太陽の反射に任せない。太陽がカメラの後ろにあり、反射した光が目に届かない。
             // さざ波の斜面が空を映す。遠くの水面のように横長の帯にして、その中だけに光の筋を走らせる
             :: ("sheen", mul(rise(0.5, 0.72, mul(add(readFlow(ripple, 3.0 * wide, { size = 1.6 * l#rippleSize | broad }), readFlow(ripple, 2.2 * wide, { size = 2.0 * l#fineSize | fine })), k(0.5))),
@@ -145,7 +153,10 @@ mod Waters {
         let seen = (c, chan) -> {
             let bed = pow(mul(Field.SceneColor({ chan = chan, refraction = l#refraction, dx = k(0.0), dy = k(0.0) }), param("tint_" + c)), 2.2);
             let through = mul(mul(bed, mul(Field.Ref("keep_" + c), invert(Field.Ref("rim")))), add(k(1.0), Field.Ref("web")));
-            pow(add(through, mul(pow(param("sky_" + c), 2.2), Field.Ref("sheen"))), 0.4545)
+            // 深い所は底が見えないので、水そのものに差した光として足す
+            // WhyNot: 白い光を足さない。水面の照り返しに見える。水の色を明るくした青緑にする。
+            let glow = mul(mul(add(param("body_" + c), mul(param("foam_" + c), k(0.12))), k(l#shaft)), mul(add(Field.Ref("web"), mul(k(0.6), Field.Ref("sun"))), invert(Field.Ref("keep_" + c))));
+            pow(add(add(through, glow), mul(pow(param("sky_" + c), 2.2), Field.Ref("sheen"))), 0.4545)
         };
         Scene3d.material({ name = if (isBrook) "brook" else "pond", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = lit("r"), g = lit("g"), b = lit("b") }), alpha = k(1.0) }) })
             |> Scene3d.withEmission(Shade.Rgb({ r = seen("r", TexChan.R), g = seen("g", TexChan.G), b = seen("b", TexChan.B) }))

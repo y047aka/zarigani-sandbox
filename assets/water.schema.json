@@ -16,7 +16,7 @@
       "label": "池へ入る水のはやさ（1 秒にすすむマス）",
       "max": 4,
       "min": 0,
-      "order": 30,
+      "order": 32,
       "type": "float"
     },
     "clearBody": {
@@ -76,7 +76,7 @@
       "label": "細かい波の大きさ（マス）",
       "max": 20,
       "min": 0.3,
-      "order": 22,
+      "order": 24,
       "type": "float"
     },
     "fineSpeed": {
@@ -86,7 +86,7 @@
       "label": "細かい波のはやさ（1 秒にすすむマス）",
       "max": 2,
       "min": 0,
-      "order": 24,
+      "order": 26,
       "type": "float"
     },
     "fineStrength": {
@@ -96,7 +96,7 @@
       "label": "細かい波のつよさ",
       "max": 3,
       "min": 0,
-      "order": 23,
+      "order": 25,
       "type": "float"
     },
     "foamWidth": {
@@ -106,17 +106,17 @@
       "label": "あわの出る深さ（m。0 で出さない）",
       "max": 0.5,
       "min": 0,
-      "order": 15,
+      "order": 17,
       "type": "float"
     },
     "glint": {
-      "default": 0.3,
+      "default": 0.1,
       "group": "波",
       "kind": "field",
       "label": "きらめきのつよさ",
       "max": 4,
       "min": 0,
-      "order": 18,
+      "order": 20,
       "type": "float"
     },
     "loss": {
@@ -169,6 +169,16 @@
       "order": 7,
       "type": "color"
     },
+    "poolSize": {
+      "default": 11,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "光の集まる所の大きさ（マス）",
+      "max": 40,
+      "min": 1,
+      "order": 15,
+      "type": "float"
+    },
     "refraction": {
       "default": 0.006,
       "group": "水の中と岸",
@@ -186,7 +196,7 @@
       "label": "広がるまるい波の大きさ（1 が元の大きさ）",
       "max": 3,
       "min": 0.2,
-      "order": 27,
+      "order": 29,
       "type": "float"
     },
     "ringStrength": {
@@ -196,7 +206,7 @@
       "label": "広がるまるい波のつよさ（0 で出さない）",
       "max": 1,
       "min": 0,
-      "order": 28,
+      "order": 30,
       "type": "float"
     },
     "rippleSize": {
@@ -206,7 +216,7 @@
       "label": "さざ波の大きさ（マス）",
       "max": 20,
       "min": 0.5,
-      "order": 19,
+      "order": 21,
       "type": "float"
     },
     "rippleSpeed": {
@@ -216,7 +226,7 @@
       "label": "さざ波のはやさ（1 秒にすすむマス）",
       "max": 2,
       "min": 0,
-      "order": 21,
+      "order": 23,
       "type": "float"
     },
     "rippleStrength": {
@@ -226,7 +236,7 @@
       "label": "さざ波のつよさ",
       "max": 3,
       "min": 0,
-      "order": 20,
+      "order": 22,
       "type": "float"
     },
     "roughness": {
@@ -236,17 +246,27 @@
       "label": "水面のざらつき（小さいほど、光が小さくまとまる）",
       "max": 1,
       "min": 0.02,
+      "order": 18,
+      "type": "float"
+    },
+    "shaft": {
+      "default": 0.3,
+      "group": "水の中と岸",
+      "kind": "field",
+      "label": "深い水の中に見える光のつよさ",
+      "max": 1,
+      "min": 0,
       "order": 16,
       "type": "float"
     },
     "sheen": {
-      "default": 0.06,
+      "default": 0.03,
       "group": "波",
       "kind": "field",
       "label": "水面にうつる空の明るさ",
       "max": 1,
       "min": 0,
-      "order": 17,
+      "order": 19,
       "type": "float"
     },
     "splashHeight": {
@@ -256,7 +276,7 @@
       "label": "しぶきの高さ（1 が元の高さ。0 で出さない）",
       "max": 3,
       "min": 0,
-      "order": 29,
+      "order": 31,
       "type": "float"
     },
     "swellHeight": {
@@ -266,7 +286,7 @@
       "label": "ゆるい波の高さ（m。0 でゆらさない）",
       "max": 0.2,
       "min": 0,
-      "order": 26,
+      "order": 28,
       "type": "float"
     },
     "swellLength": {
@@ -276,11 +296,11 @@
       "label": "ゆるい波の長さ（m）",
       "max": 20,
       "min": 0.5,
-      "order": 25,
+      "order": 27,
       "type": "float"
     },
     "web": {
-      "default": 0.7,
+      "default": 1.3,
       "group": "水の中と岸",
       "kind": "field",
       "label": "底にうつる光の網のつよさ（澄むほど出る）",

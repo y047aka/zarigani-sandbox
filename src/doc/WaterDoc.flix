@@ -6,7 +6,7 @@ mod WaterDoc {
     pub type alias Rec = {
         clearBody = Color, clearTint = Color, clearLoss = Color, clearFoam = Color,
         murkyBody = Color, murkyTint = Color, murkyLoss = Color, murkyFoam = Color,
-        loss = Float64, refraction = Float64, cloud = Float64, web = Float64, webSize = Float64, foamWidth = Float64,
+        loss = Float64, refraction = Float64, cloud = Float64, web = Float64, webSize = Float64, poolSize = Float64, shaft = Float64, foamWidth = Float64,
         roughness = Float64, sheen = Float64, glint = Float64, algaeBody = Color,
         rippleSize = Float64, rippleStrength = Float64, rippleSpeed = Float64,
         fineSize = Float64, fineStrength = Float64, fineSpeed = Float64,
@@ -24,8 +24,8 @@ mod WaterDoc {
     def defaultRec(): Rec = {
         clearBody = Color.rgb(0.04, 0.42, 0.44), clearTint = Color.rgb(0.86, 1.0, 0.96), clearLoss = Color.rgb(1.3, 0.8, 0.9), clearFoam = Color.rgb(0.80, 0.90, 0.88),
         murkyBody = Color.rgb(0.43, 0.345, 0.225), murkyTint = Color.rgb(0.96, 0.84, 0.62), murkyLoss = Color.rgb(0.9, 1.0, 1.25), murkyFoam = Color.rgb(0.74, 0.63, 0.45),
-        loss = 2.2, refraction = 0.006, cloud = 0.5, web = 0.7, webSize = 2.6, foamWidth = 0.03,
-        roughness = 0.12, sheen = 0.06, glint = 0.3, algaeBody = Color.rgb(0.29, 0.41, 0.24),
+        loss = 2.2, refraction = 0.006, cloud = 0.5, web = 1.3, webSize = 2.6, poolSize = 11.0, shaft = 0.3, foamWidth = 0.03,
+        roughness = 0.12, sheen = 0.03, glint = 0.1, algaeBody = Color.rgb(0.29, 0.41, 0.24),
         rippleSize = 4.6, rippleStrength = 0.5, rippleSpeed = 0.22,
         fineSize = 2.7, fineStrength = 0.4, fineSpeed = 0.17,
         swellLength = 2.4, swellHeight = 0.006,
@@ -53,6 +53,8 @@ mod WaterDoc {
             DocField.float("cloud", r -> r#cloud, (v, r) -> { cloud = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("濁りのむら（泥の多い所と少ない所の差）") |> both,
             DocField.float("web", r -> r#web, (v, r) -> { web = v | r }) |> DocField.range(0.0, 3.0) |> DocField.label("底にうつる光の網のつよさ（澄むほど出る）") |> both,
             DocField.float("webSize", r -> r#webSize, (v, r) -> { webSize = v | r }) |> DocField.range(0.5, 20.0) |> DocField.label("光の網の目の大きさ（マス）") |> both,
+            DocField.float("poolSize", r -> r#poolSize, (v, r) -> { poolSize = v | r }) |> DocField.range(1.0, 40.0) |> DocField.label("光の集まる所の大きさ（マス）") |> both,
+            DocField.float("shaft", r -> r#shaft, (v, r) -> { shaft = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("深い水の中に見える光のつよさ") |> both,
             DocField.float("foamWidth", r -> r#foamWidth, (v, r) -> { foamWidth = v | r }) |> DocField.range(0.0, 0.5) |> DocField.label("あわの出る深さ（m。0 で出さない）") |> both,
             DocField.float("roughness", r -> r#roughness, (v, r) -> { roughness = v | r }) |> DocField.range(0.02, 1.0) |> DocField.label("水面のざらつき（小さいほど、光が小さくまとまる）") |> wave,
             DocField.float("sheen", r -> r#sheen, (v, r) -> { sheen = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水面にうつる空の明るさ") |> wave,
