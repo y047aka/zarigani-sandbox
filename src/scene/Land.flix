@@ -4,11 +4,8 @@ mod Land {
     use Site.Site
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
 
-    /// 流れる水の面と、濁りを合わせる池の番号。
-    pub type alias Brook = { pond = Int32, mesh = Mesh3d.Mesh3d }
-
     /// ground・paddy・rice・plants は季節の色を掛ける。fixed は掛けない。
-    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brooks = List[Brook], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
+    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brooks = List[Mesh3d.Mesh3d], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
@@ -37,11 +34,13 @@ mod Land {
         let chart = Site.chart(site);
         Vector.map(t -> if (t#shore == Site.Shore.Offshore) None
             else {
-                let out = outward(t#x, t#y, chart);
+                let ahead = outward(t#x, t#y, chart);
                 let aside = 0.7 * (Shapes.scatter(t#x * 5 + 1, t#y * 3 + 1) - 0.5);
-                let along = d -> Stage.toWorld(Stage.plotOf(site), { x = Int32.toFloat64(t#x) + d * out#x - aside * out#y, y = Int32.toFloat64(t#y) + d * out#y + aside * out#x }, 0.0);
-                let isDry = d -> { let w = along(d); meshHeight(stage, plan, w#x, w#z) > w#y };
-                List.map(n -> 0.06 * Int32.toFloat64(n), List.range(0, 36)) |> List.find(isDry) |> Option.map(d -> seated(stage, plan, along(d)))
+                let along = (out: Vec2.Vec2, d) -> Stage.toWorld(Stage.plotOf(site), { x = Int32.toFloat64(t#x) + d * out#x - aside * out#y, y = Int32.toFloat64(t#y) + d * out#y + aside * out#x }, 0.0);
+                let isDry = (out, d) -> { let w = along(out, d); meshHeight(stage, plan, w#x, w#z) > w#y };
+                // 流れ込みの真ん中では、正面に乾いた岸が無い。両わきの岸も探す
+                List.findMap(out -> List.map(n -> 0.06 * Int32.toFloat64(n), List.range(0, 36)) |> List.find(isDry(out)) |> Option.map(d -> seated(stage, plan, along(out, d))),
+                    ahead :: { x = 0.0 - ahead#y, y = ahead#x } :: { x = ahead#y, y = 0.0 - ahead#x } :: Nil)
             }, chart#tiles)
 
     /// マスから見た、岸の方角。斜めにだけ岸へ接するマスもあるので、8 方を見る。
@@ -71,14 +70,14 @@ mod Land {
     // ---- 流れる水 ----
 
     /// 池へ注ぐ流れと、池をつなぐ水路の水面。
-    pub def brooksOf(stage: Int32, plan: Option[Ground.Plan]): List[Brook] =
-        let on = (pond, site, course) -> Option.toList(streamOf(stage, plan, site, if (Option.isEmpty(plan)) { deep = 0.22, half = 0.95, low = -99.0 } else { deep = 0.065, half = 0.7, low = -0.03 }, course)) |> List.map(m -> { pond = pond, mesh = m });
+    pub def brooksOf(stage: Int32, plan: Option[Ground.Plan]): List[Mesh3d.Mesh3d] =
+        let on = (site, course) -> streamOf(stage, plan, site, if (Option.isEmpty(plan)) { deep = 0.22, half = 0.95, low = -99.0 } else { deep = 0.065, half = 0.7, low = -0.03 }, course);
         match plan {
-            case Some(g) => on(0, Site.Terrace, Ground.courseOf(g))
+            case Some(g) => on(Site.Terrace, Ground.courseOf(g)) |> Option.toList
             case None =>
-                if (stage == 2) on(0, Site.Valley, Stage.courseOf(Site.Valley))
-                else on(0, Site.Fringe, Stage.courseOf(Site.Fringe)) ::: on(1, Site.Lake, Stage.courseOf(Site.Lake))
-                    ::: (ribbon(0.46, _ -> 1.0, Vector.init(i -> ditchAt(culvert() * (1.0 - Int32.toFloat64(i) / 16.0)), 17)) |> Option.toList |> List.map(m -> { pond = 0, mesh = m }))
+                if (stage == 2) on(Site.Valley, Stage.courseOf(Site.Valley)) |> Option.toList
+                else List.filterMap(identity, on(Site.Fringe, Stage.courseOf(Site.Fringe))
+                    :: ribbon(0.46, _ -> 1.0, Vector.init(i -> ditchAt(culvert() * (1.0 - Int32.toFloat64(i) / 16.0)), 17)) :: Nil)
         }
 
     /// 谷底を下る流れの水面。deep は底からの深さ、half は幅の半分、low は下流の端の高さ（満水の水面から）。両わきは岸の地面の下に隠れる。

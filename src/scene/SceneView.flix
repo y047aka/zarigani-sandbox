@@ -43,7 +43,7 @@ mod SceneView {
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
 
     def brooksOf(v: In, sky: Color, land: Land.Built): List[Scene3d.Instance3d] =
-        List.map(b -> Scene3d.meshInstance(b#mesh, Mat4.identity()) |> Scene3d.withMaterial(Waters.brookAt(List.head(List.drop(b#pond, v#village#ponds)) |> Option.map(p -> p#turbidity) |> Option.getWithDefault(0.0), sky, v#waters)) |> Scene3d.withInstanceCastShadows(false), land#brooks)
+        List.map(m -> Scene3d.meshInstance(m, Mat4.identity()) |> Scene3d.withMaterial(Waters.brookAt(List.head(v#village#ponds) |> Option.map(p -> p#turbidity) |> Option.getWithDefault(0.0), sky, v#waters)) |> Scene3d.withInstanceCastShadows(false), land#brooks)
 
     // WhyNot: 太陽の向きと取り違えない。travel は光の進む向き（太陽の向きの逆）。
     def sunDirection(l: LookDoc.Rec): Vec3.Vec3 =

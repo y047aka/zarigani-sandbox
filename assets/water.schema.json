@@ -240,7 +240,7 @@
       "type": "float"
     },
     "roughness": {
-      "default": 0.12,
+      "default": 0.42,
       "group": "波",
       "kind": "field",
       "label": "水面のざらつき（小さいほど、光が小さくまとまる）",

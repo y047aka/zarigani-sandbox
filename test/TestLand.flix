@@ -22,8 +22,8 @@ mod TestLand {
     def testTheStreamRunsBelowItsBanks(): Unit \ Assert =
         Assert.assertTrue(List.forAll(at -> Stage.groundAt(Site.Valley, at) < Stage.groundAt(Site.Valley, { x = at#x + 2.5 | at }), Stage.courseOf(Site.Valley)))
 
-    /// 2 つの池の面では、それぞれの流れ込みと、あいだの水路に水が流れる。
+    /// 2 つの池の面では、上の池への流れ込みと、あいだの水路に水が流れる。
     @Test
     def testEveryWaterwayHasWater(): Unit \ Assert =
-        Assert.assertEq(expected = 0 :: 1 :: 0 :: Nil, List.map(b -> b#pond, Land.brooksOf(3, None)))
+        Assert.assertEq(expected = 2, List.length(Land.brooksOf(3, None)))
 }
