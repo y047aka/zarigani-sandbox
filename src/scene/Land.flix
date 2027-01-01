@@ -16,7 +16,7 @@ mod Land {
           }, plants#parts),
           textures = plants#textures,
           fixed = scattered(Mesh3d.fromPolygons(rock()), Growth.Rock, spots)
-              :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)),
+              :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage, plan)),
           ground = Ground.build(areaOf(stage), (x, z) -> {
               let (h, site, at) = heightAt(stage, plan, x, z);
               (h, match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) })
@@ -204,10 +204,10 @@ mod Land {
 
     // ---- 人の作った物 ----
 
-    def works(stage: Int32): List[Faces] =
-        if (stage == 1) sluice(Site.Terrace) :: hut(Site.Terrace, { x = 6.9, y = 14.2 }) :: Nil
-        else if (stage == 2) sluice(Site.Valley) :: hut(Site.Valley, { x = 5.4, y = 14.3 }) :: Nil
-        else sluice(Site.Lake) :: hut(Site.Lake, { x = 17.8, y = 14.3 }) :: ditch() :: Nil
+    def works(stage: Int32, plan: Option[Ground.Plan]): List[Faces] =
+        if (stage == 1) sluice(Site.Terrace) :: hut(stage, plan, Site.Terrace, { x = 16.7, y = 12.6 }) :: Nil
+        else if (stage == 2) sluice(Site.Valley) :: hut(stage, plan, Site.Valley, { x = 5.4, y = 14.3 }) :: Nil
+        else sluice(Site.Lake) :: hut(stage, plan, Site.Lake, { x = 17.8, y = 14.3 }) :: ditch() :: Nil
 
     /// 堤の内側に立つ、水を抜く水門。
     def sluice(site: Site): Faces =
@@ -222,8 +222,10 @@ mod Land {
             ::: (Shapes.lathe(8, (0.2, 0.0, iron) :: (0.2, 0.06, iron) :: (0.0, 0.07, iron) :: Nil) |> Shapes.move(Vec3.v3(base#x, base#y + 1.42, base#z)))
 
     /// 道具をしまう小屋。
-    def hut(site: Site, at: Vec2.Vec2): Faces =
-        let p = Stage.toWorld(Stage.plotOf(site), at, Stage.groundAt(site, at));
+    def hut(stage: Int32, plan: Option[Ground.Plan], site: Site, at: Vec2.Vec2): Faces =
+        let q = Stage.toWorld(Stage.plotOf(site), at, 0.0);
+        let (h0, _, _) = heightAt(stage, plan, q#x, q#z);
+        let p = Vec3.v3(q#x, h0, q#z);
         let wall = Shapes.rgb(186, 148, 104);
         let roof = Shapes.rgb(96, 112, 132);
         let (w, d, h) = (1.8, 1.4, 1.25);
