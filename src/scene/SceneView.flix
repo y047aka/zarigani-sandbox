@@ -28,7 +28,7 @@ mod SceneView {
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
+                let soil = Scene3d.withMaterial(Ground.materialAt(meadowTint(doy), levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
                 Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, 0.03, 0.0)))) :: soil
         };
@@ -68,6 +68,10 @@ mod SceneView {
             |> Option.getWithDefault(winter)
 
     def turfTint(doy: Int32): Color = seasonal(doy, Color.rgb(1.0, 1.0, 0.92), Color.rgb(0.82, 0.96, 0.78), Color.rgb(1.22, 0.98, 0.66), Color.rgb(1.28, 1.08, 0.94))
+
+    // WhyNot: 草むらと同じ明るさにしない。地面が木や池より目立ち、斜面の草の筋も気になる。
+    /// 地面の緑の、季節の色。草むらより暗くする。
+    def meadowTint(doy: Int32): Color = Shapes.shadeAny(0.7, turfTint(doy))
 
     def paddyTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.50, 0.78, 0.98), Color.rgb(0.52, 0.80, 0.50), Color.rgb(0.98, 0.78, 0.44), Color.rgb(0.80, 0.64, 0.50))
 
