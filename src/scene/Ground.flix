@@ -107,9 +107,9 @@ mod Ground {
 
     // ---- 塗り ----
 
-    /// 2 つの池のいまの水面の高さを渡した材質。
-    pub def materialAt(level: (Float64, Float64), b: Built): Scene3d.Material3d =
-        Scene3d.withParamValues(("level_0", fst(level)) :: ("level_1", snd(level)) :: Nil, b#material)
+    /// 草の季節の色と、2 つの池のいまの水面の高さを渡した材質。
+    pub def materialAt(season: Color, level: (Float64, Float64), b: Built): Scene3d.Material3d =
+        Scene3d.withParamValues(("season_r", season#r) :: ("season_g", season#g) :: ("season_b", season#b) :: ("level_0", fst(level)) :: ("level_1", snd(level)) :: Nil, b#material)
 
     def k(x: Float64): Field = Field.Const(x)
     def add(a: Field, b: Field): Field = Field.Bin({ op = BinOp.Add, a = a, b = b })
@@ -134,18 +134,17 @@ mod Ground {
             // 水の下と、水ぎわの少し上までは濡れて暗い。その上は乾いていく。流れの底はいつも濡れている
             :: ("wet", Field.Bin({ op = BinOp.Max, a = invert(rise(0.02, 0.42, add(above, mul(add(ref("fine"), k(-0.5)), k(0.2))))), b = rise(0.95, 1.1, weight(TexChan.G)) })) :: Nil;
         // WhyNot: 緑に模様を付けない。急な斜面で引き伸ばされる。木の葉と影だけで、絵の細かさは足りている。
-        // WhyNot: 緑を季節で変えない。春夏を鮮やかにすると木や池より地面が目立つ。季節は木と田んぼと光が見せる。
         // 1 つの色の明るい所と暗い所。c は R・G・B のどれか
-        let color = c -> {
+        let color = (c, season) -> {
             let (green, soilA, soilB, mudA, mudB, wet) = c;
             let earth = mul(blend(k(soilA), k(soilB), ref("large")), add(k(0.8), mul(ref("fine"), k(0.4))));
             let dry = mul(blend(k(mudA), k(mudB), ref("large")), add(k(0.84), mul(ref("fine"), k(0.32))));
             let soaked = mul(k(wet), add(k(0.78), mul(ref("fine"), k(0.44))));
-            blend(blend(k(green), earth, ref("soil")), blend(dry, soaked, ref("wet")), ref("mud"))
+            blend(blend(mul(k(green), season), earth, ref("soil")), blend(dry, soaked, ref("wet")), ref("mud"))
         };
-        let shade = Shade.Rgb({ r = color((0.252, 0.64, 0.74, 0.46, 0.55, 0.47)),
-                                g = color((0.344, 0.53, 0.62, 0.38, 0.45, 0.375)),
-                                b = color((0.126, 0.37, 0.45, 0.26, 0.32, 0.235)) });
+        let shade = Shade.Rgb({ r = color((0.252, 0.53, 0.61, 0.46, 0.55, 0.47), Field.Param({ name = "season_r" })),
+                                g = color((0.344, 0.43, 0.505, 0.38, 0.45, 0.375), Field.Param({ name = "season_g" })),
+                                b = color((0.126, 0.295, 0.36, 0.26, 0.32, 0.235), Field.Param({ name = "season_b" })) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----
