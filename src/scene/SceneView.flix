@@ -28,7 +28,7 @@ mod SceneView {
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
+                let soil = Scene3d.withMaterial(Ground.materialAt(levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
                 Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, 0.03, 0.0)))) :: soil
         };
