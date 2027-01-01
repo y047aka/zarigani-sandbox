@@ -10,6 +10,7 @@ mod Land {
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
         let area = areaOf(stage);
+        let floor = Woods.floorOf(area#x0, area#z0, Int32.toFloat64(area#nx) * area#step, Int32.toFloat64(area#nz) * area#step, standing(spots));
         { paddy = Mesh3d.fromPolygons(paddies(stage, plan)), rice = rice(stage, plan),
           plants = List.map(p -> {
               let many = scattered(p#mesh, Growth.Plant(p#kind), spots);
@@ -21,7 +22,7 @@ mod Land {
           ground = Ground.build(area, (x, z) -> {
               let (h, site, at) = heightAt(stage, plan, x, z);
               let w = match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) };
-              (h, Vec3.v3(w#x, w#y, if (site == Site.Lake) 1.0 else 0.0))
+              (h, Vec3.v3(Ground.littered(floor(x, z), w#x), w#y, if (site == Site.Lake) 1.0 else 0.0))
           }),
           brooks = brooksOf(stage, plan),
           burrows = List.map(site -> (site, burrowsOf(stage, plan, site)), if (stage == 1) Site.Terrace :: Nil else if (stage == 2) Site.Valley :: Nil else Site.Fringe :: Site.Lake :: Nil) }
@@ -295,6 +296,15 @@ mod Land {
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
         }, List.range(x0, x1 + 1)), List.range(z0, z1 + 1))
+
+    /// 生えている物のうちの木。
+    def standing(spots: List[(Growth, Mat4.Mat4)]): List[Woods.Standing] =
+        let tree = (m, reach, isCedar) -> Some({ at = Mat4.apply(m, Vec3.zero()), reach = reach * Vec3.length(Mat4.applyDir(m, Vec3.v3(1.0, 0.0, 0.0))), isCedar = isCedar });
+        List.filterMap(s -> match s {
+            case (Growth.Plant(Plants.Kind.Tree), m) => tree(m, 2.6, false)
+            case (Growth.Plant(Plants.Kind.Cedar), m) => tree(m, 2.4, true)
+            case _ => None
+        }, spots)
 
     def scattered(mesh: Mesh3d.Mesh3d, kind: Growth, spots: List[(Growth, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
         let at = List.filter(s -> fst(s) == kind, spots) |> List.map(snd) |> List.toVector;

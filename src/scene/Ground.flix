@@ -79,6 +79,9 @@ mod Ground {
         // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
         { x = sample(at, p#soil, p), y = Float64.max(wetAt(at, away), 4.0 * (sample(at, p#brook, p) - 0.14)) }
 
+    /// 土の割合に、林床の濃さを重ねる。林床は、土の割合を負にして伝える（頂点の色に、ほかの空きが無い）。
+    pub def littered(floor: Float64, soil: Float64): Float64 = soil - floor * (1.0 - Num.clamp01(4.0 * soil))
+
     /// 水ぎわの泥の割合。
     pub def wetAt(at: Vec2.Vec2, away: Float64): Float64 = if (at#y < 13.8) 0.85 * (1.0 - ease(0.0, 0.7, away)) else 0.0
 
@@ -118,7 +121,7 @@ mod Ground {
     def ref(name: String): Field = Field.Ref(name)
     def rise(lo: Float64, hi: Float64, a: Field): Field = Field.Smoothstep({ lo = lo, hi = hi, of = a })
 
-    /// 草・土・泥を、頂点の割合と細かな模様で混ぜる。
+    /// 草・落ち葉・土・泥を、頂点の割合と細かな模様で混ぜる。
     def material(grain: String): Scene3d.Material3d =
         let tex = chan -> Field.Sampler({ filter = ShaderDoc.FilterMode.Linear, of = Field.Tex({ name = grain, chan = chan }) });
         let ground = (sx, sz, chan) -> Field.At({ u = mul(Field.World({ axis = Axis3.X }), k(sx)), v = mul(Field.World({ axis = Axis3.Z }), k(sz)), of = tex(chan) });
@@ -129,22 +132,27 @@ mod Ground {
         // いまの水面から、どれだけ上にあるか。池が 2 つある面では、頂点の色の B がどちらの池かを持つ
         let above = add(Field.World({ axis = Axis3.Y }), mul(blend(Field.Param({ name = "level_0" }), Field.Param({ name = "level_1" }), weight(TexChan.B)), k(-1.0)));
         let shared = ("large", ground(0.045, 0.05, TexChan.R)) :: ("fine", ground(0.21, 0.24, TexChan.G))
+            :: ("blade", ground(0.27, 0.62, TexChan.G))
             :: ("steep", rise(0.12, 0.34, invert(Field.Normal({ axis = Axis3.Y }))))
             :: ("soil", mul(ragged(weight(TexChan.R), 0.26, 0.4), invert(ref("steep")))) :: ("mud", ragged(weight(TexChan.G), 0.3, 0.6))
+            :: ("litter", ragged(mul(weight(TexChan.R), k(-1.0)), 0.25, 0.85)) :: ("needles", rise(1.15, 1.75, mul(weight(TexChan.R), k(-1.0))))
             // 水の下と、水ぎわの少し上までは濡れて暗い。その上は乾いていく。流れの底はいつも濡れている
             :: ("wet", Field.Bin({ op = BinOp.Max, a = invert(rise(0.02, 0.42, add(above, mul(add(ref("fine"), k(-0.5)), k(0.2))))), b = rise(0.95, 1.1, weight(TexChan.G)) })) :: Nil;
-        // WhyNot: 緑に模様を付けない。急な斜面で引き伸ばされる。木の葉と影だけで、絵の細かさは足りている。
         // 1 つの色の明るい所と暗い所。c は R・G・B のどれか
         let color = (c, season) -> {
-            let (green, soilA, soilB, mudA, mudB, wet) = c;
+            let (shadeG, lightG, dryG, bankG, soilA, soilB, mudA, mudB, wet, leafA, leafB, needleA, needleB) = c;
+            let meadow = mul(blend(blend(k(shadeG), k(lightG), rise(0.25, 0.75, ref("large"))), k(dryG), mul(rise(0.55, 0.85, ref("fine")), k(0.45))), add(k(0.84), mul(ref("blade"), k(0.32))));
+            let grass = mul(blend(meadow, mul(k(bankG), add(k(0.78), mul(ref("blade"), k(0.5)))), mul(ref("steep"), k(0.8))), season);
+            let fallen = mul(mul(blend(k(leafA), k(leafB), ref("fine")), season), add(k(0.8), mul(ref("blade"), k(0.4))));
+            let needles = mul(blend(k(needleA), k(needleB), ref("fine")), add(k(0.8), mul(ref("large"), k(0.4))));
             let earth = mul(blend(k(soilA), k(soilB), ref("large")), add(k(0.8), mul(ref("fine"), k(0.4))));
             let dry = mul(blend(k(mudA), k(mudB), ref("large")), add(k(0.84), mul(ref("fine"), k(0.32))));
             let soaked = mul(k(wet), add(k(0.78), mul(ref("fine"), k(0.44))));
-            blend(blend(mul(k(green), season), earth, ref("soil")), blend(dry, soaked, ref("wet")), ref("mud"))
+            blend(blend(blend(grass, blend(fallen, needles, ref("needles")), mul(ref("litter"), k(0.8))), earth, ref("soil")), blend(dry, soaked, ref("wet")), ref("mud"))
         };
-        let shade = Shade.Rgb({ r = color((0.252, 0.53, 0.61, 0.46, 0.55, 0.47), Field.Param({ name = "season_r" })),
-                                g = color((0.344, 0.43, 0.505, 0.38, 0.45, 0.375), Field.Param({ name = "season_g" })),
-                                b = color((0.126, 0.295, 0.36, 0.26, 0.32, 0.235), Field.Param({ name = "season_b" })) });
+        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.47, 0.31, 0.45, 0.28, 0.40), Field.Param({ name = "season_r" })),
+                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.375, 0.40, 0.49, 0.28, 0.37), Field.Param({ name = "season_g" })),
+                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.235, 0.19, 0.25, 0.17, 0.21), Field.Param({ name = "season_b" })) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----
