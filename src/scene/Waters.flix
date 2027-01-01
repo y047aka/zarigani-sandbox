@@ -2,24 +2,30 @@
 mod Waters {
     use Site.Site
     use fge::{Color, Mat4, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
-    use fge::ShaderDoc.{Axis, Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
+    use fge::ShaderDoc.{Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
 
     pub type alias Built = { ripple = List[Texture3d.Texture3d], look = WaterDoc.Rec, material = Scene3d.Material3d, ring = Scene3d.Material3d, brook = Scene3d.Material3d, patch = Mesh3d.Mesh3d, drop = Mesh3d.Mesh3d, sheets = Map[Site, Mesh3d.Mesh3d] }
 
     pub def build(look: WaterDoc.Doc): Built =
         let ripple = rippleMap();
-        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), brook = brookMaterial(WaterDoc.rec(look), nameOf(ripple)), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
+        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple), Course.Still), ring = ringMaterial(), brook = materialOf(WaterDoc.rec(look), nameOf(ripple), Course.Down), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
           sheets = Map#{Site.Terrace => sheet(Site.Terrace, 6.0, 17.0, 7.6), Site.Valley => sheet(Site.Valley, -1.0, 24.0, -0.8),
                         Site.Fringe => sheet(Site.Fringe, 4.6, 18.4, 6.4), Site.Lake => sheet(Site.Lake, -1.0, 24.0, -0.8)} }
 
     /// 材質だけを look から作り直す。
     pub def painted(look: WaterDoc.Doc, w: Built): Built =
-        { look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(w#ripple)), brook = brookMaterial(WaterDoc.rec(look), nameOf(w#ripple)) | w }
+        { look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(w#ripple), Course.Still), brook = materialOf(WaterDoc.rec(look), nameOf(w#ripple), Course.Down) | w }
 
     def nameOf(ripple: List[Texture3d.Texture3d]): String = List.head(ripple) |> Option.map(Texture3d.name) |> Option.getWithDefault("")
 
     /// 濁りと空の色を渡した水。
-    pub def materialAt(turbidity: Float64, sky: Color, w: Built): Scene3d.Material3d =
+    pub def materialAt(turbidity: Float64, sky: Color, w: Built): Scene3d.Material3d = filled(turbidity, sky, w, w#material)
+
+    // WhyNot: 池と同じ濁りにしない。濁るのはザリガニが底を荒らす池の中で、上流から来る水は少し澄んでいる。
+    /// 池へ注ぐ流れの水。
+    pub def brookAt(turbidity: Float64, sky: Color, w: Built): Scene3d.Material3d = filled(0.8 * turbidity, sky, w, w#brook)
+
+    def filled(turbidity: Float64, sky: Color, w: Built, m: Scene3d.Material3d): Scene3d.Material3d =
         let l = w#look;
         let murk = Num.clamp01(turbidity);
         // 見つけやすさの計算と同じ透明度を使う。計算で見えにくい池は、絵でも底と生きものが見えない。
@@ -28,7 +34,7 @@ mod Waters {
         let rgb = (name, c: Color) -> (name + "_r", c#r) :: (name + "_g", c#g) :: (name + "_b", c#b) :: Nil;
         Scene3d.withParamValues(("murk", murk) :: rgb("lost", { r = fade * lost#r, g = fade * lost#g, b = fade * lost#b })
             ::: rgb("body", bodyOf(l, murk)) ::: rgb("tint", Color.mix(l#clearTint, l#murkyTint, murk))
-            ::: rgb("foam", Color.mix(l#clearFoam, l#murkyFoam, murk)) ::: rgb("sky", sky), w#material)
+            ::: rgb("foam", Color.mix(l#clearFoam, l#murkyFoam, murk)) ::: rgb("sky", sky), m)
 
     // WhyNot: 澄んだ色と泥の色を直に混ぜない。青緑と茶の間は灰色になり、池が死んで見える。
     /// 澄んだ青緑から、藻の緑を通って、泥の茶へ。
@@ -87,26 +93,6 @@ mod Waters {
         Scene3d.material({ name = "ring", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = tone(0.12, 0.86), g = tone(0.13, 0.93), b = tone(0.10, 0.95) }), alpha = alpha }) })
             |> Scene3d.withAlphaBlend(true)
 
-    // WhyNot: 池の水と同じ材質を使わない。模様の進む向きが場面に固定で、流れの曲がりに沿わない。
-    /// 池へ注ぐ流れ。光の筋が下流へ進み、段を下りる所は速い白い泡になる。
-    def brookMaterial(l: WaterDoc.Rec, ripple: String): Scene3d.Material3d =
-        let u = Field.Uv({ axis = Axis.U });
-        let v = Field.Uv({ axis = Axis.V });
-        // across・along は、1 マスに入る模様の数。pace は元の速さの何倍か
-        let read = (across, along, pace, shift) -> Field.At({ u = add(mul(u, k(across)), k(shift)), v = Field.Time({ scale = 0.0 - pace * along * l#brookSpeed, offset = mul(v, k(along)) }),
-                                                              of = Field.Sampler({ filter = ShaderDoc.FilterMode.Linear, of = Field.Tex({ name = ripple, chan = TexChan.R }) }) });
-        let cross = (a, b) -> invert(rise(0.0, 0.13, Field.Un({ op = UnOp.Abs, of = add(add(a, b), k(-1.0)) })));
-        let shared = ("streak", pow(cross(read(0.34, 0.13, 1.0, 0.0), read(0.47, 0.19, 1.45, 0.37)), 1.6))
-            :: ("fall", rise(0.02, 0.3, invert(Field.Normal({ axis = Axis3.Y }))))
-            :: ("foam", mul(Field.Ref("fall"), rise(0.4, 0.72, read(0.9, 0.3, 2.2, 0.61))))
-            :: ("light", Field.Un({ op = UnOp.Sat, of = add(mul(Field.Ref("streak"), k(l#brookShine)), mul(Field.Ref("foam"), k(0.75))) })) :: Nil;
-        let edge = mul(rise(0.06, 0.26, u), invert(rise(0.74, 0.94, u)));
-        let tone = (lo, hi) -> Field.Blend({ a = k(lo), b = k(hi), by = Field.Ref("light") });
-        Scene3d.material({ name = "brook", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = tone(0.30, 0.90), g = tone(0.45, 0.96), b = tone(0.43, 0.96) }),
-                           alpha = mul(edge, Field.Blend({ a = k(0.5), b = k(0.95), by = Field.Ref("light") })) }) })
-            |> Scene3d.withAlphaBlend(true)
-            |> Scene3d.withMetallicRoughness(0.0, 0.35)
-
     // ---- 材質 ----
 
     def k(x: Float64): Field = Field.Const(x)
@@ -128,12 +114,18 @@ mod Waters {
         Field.At({ u = along(Axis3.X, f#move#x, stretch * f#size), v = along(Axis3.Z, f#move#y, f#size), of = Field.Sampler({ filter = ShaderDoc.FilterMode.Linear, of = Field.Tex({ name = ripple, chan = TexChan.R }) }) })
 
     // WhyNot: Water3d.material を使わない。色と濁りが式の中の定数になり、濁りの段の数だけシェーダーができて、池が濁るたびに画面が引っかかる。
-    /// 澄んだ水から泥で濁った水まで、1 つで描く材質。
-    def materialOf(l: WaterDoc.Rec, ripple: String): Scene3d.Material3d =
-        let broad = { size = l#rippleSize, strength = l#rippleStrength, move = Vec2.v2(0.8 * l#rippleSpeed, 0.6 * l#rippleSpeed) };
-        let fine = { size = l#fineSize, strength = l#fineStrength, move = Vec2.v2(-0.7 * l#fineSpeed, 0.71 * l#fineSpeed) };
+    /// 池の水は風でゆれ、流れの水は下流（場面の -z）へ進む。
+    enum Course with Eq { case Still case Down }
+
+    /// 澄んだ水から泥で濁った水まで、1 つで描く材質。流れの波は、細かくして流れの向きへ伸ばす。
+    def materialOf(l: WaterDoc.Rec, ripple: String, course: Course): Scene3d.Material3d =
+        let isBrook = course == Course.Down;
+        let small = if (isBrook) 0.55 else 1.0;
+        let wide = if (isBrook) 0.22 else 1.0;
+        let broad = { size = small * l#rippleSize, strength = l#rippleStrength, move = if (isBrook) Vec2.v2(0.0, l#brookSpeed) else Vec2.v2(0.8 * l#rippleSpeed, 0.6 * l#rippleSpeed) };
+        let fine = { size = small * l#fineSize, strength = l#fineStrength, move = if (isBrook) Vec2.v2(0.0, 1.4 * l#brookSpeed) else Vec2.v2(-0.7 * l#fineSpeed, 0.71 * l#fineSpeed) };
         // 向きの違う 2 つの波が打ち消し合う細い線。底では光の網に、水面では光の筋に見える
-        let lines = (wide, stretch, one, two) -> pow(invert(rise(0.0, wide, Field.Un({ op = UnOp.Abs, of = add(add(readFlow(ripple, stretch, one), readFlow(ripple, stretch, two)), k(-1.0)) }))), 2.0);
+        let lines = (width, stretch, one, two) -> pow(invert(rise(0.0, width, Field.Un({ op = UnOp.Abs, of = add(add(readFlow(ripple, stretch, one), readFlow(ripple, stretch, two)), k(-1.0)) }))), 2.0);
         let web = lines(0.07, 1.0, { size = l#webSize, strength = 0.0, move = Vec2.v2(0.12, 0.05) }, { size = 1.37 * l#webSize, strength = 0.0, move = Vec2.v2(-0.09, 0.08) });
         let silt = Field.Shift({ dx = Field.Time({ scale = 0.05, offset = k(0.0) }), dy = Field.Time({ scale = 0.02, offset = k(0.0) }), of = Field.Fbm({ octaves = 3, scale = 0.4, seed = 11 }) });
         let depth = Field.SceneDepthDifference({ vertical = true });
@@ -146,8 +138,8 @@ mod Waters {
             :: ("web", mul(mul(web, k(l#web)), mul(rise(0.05, 0.5, depth), pow(invert(param("murk")), 2.0))))
             // WhyNot: 照り返しを太陽の反射に任せない。太陽がカメラの後ろにあり、反射した光が目に届かない。
             // さざ波の斜面が空を映す。遠くの水面のように横長の帯にして、その中だけに光の筋を走らせる
-            :: ("sheen", mul(rise(0.5, 0.72, mul(add(readFlow(ripple, 3.0, { size = 1.6 * l#rippleSize | broad }), readFlow(ripple, 2.2, { size = 2.0 * l#fineSize | fine })), k(0.5))),
-                             add(k(l#sheen), mul(mul(k(l#glint), invert(mul(param("murk"), k(0.6)))), lines(0.09, 4.0, broad, fine))))) :: Nil;
+            :: ("sheen", mul(rise(0.5, 0.72, mul(add(readFlow(ripple, 3.0 * wide, { size = 1.6 * l#rippleSize | broad }), readFlow(ripple, 2.2 * wide, { size = 2.0 * l#fineSize | fine })), k(0.5))),
+                             add(k(l#sheen), mul(mul(k(l#glint), invert(mul(param("murk"), k(0.6)))), lines(0.09, 4.0 * wide, broad, fine))))) :: Nil;
         // 泥の色は深いほど濃くなる。明るさの割合なので、画面の値へは 1/2.2 乗で直す
         let lit = c -> Field.Blend({ a = mul(mul(param("body_" + c), add(k(1.0), mul(Field.Ref("cloud"), k(0.25)))), pow(invert(Field.Ref("keep_" + c)), 0.4545)), b = param("foam_" + c), by = Field.Ref("rim") });
         let seen = (c, chan) -> {
@@ -155,7 +147,7 @@ mod Waters {
             let through = mul(mul(bed, mul(Field.Ref("keep_" + c), invert(Field.Ref("rim")))), add(k(1.0), Field.Ref("web")));
             pow(add(through, mul(pow(param("sky_" + c), 2.2), Field.Ref("sheen"))), 0.4545)
         };
-        Scene3d.material({ name = "pond", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = lit("r"), g = lit("g"), b = lit("b") }), alpha = k(1.0) }) })
+        Scene3d.material({ name = if (isBrook) "brook" else "pond", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = lit("r"), g = lit("g"), b = lit("b") }), alpha = k(1.0) }) })
             |> Scene3d.withEmission(Shade.Rgb({ r = seen("r", TexChan.R), g = seen("g", TexChan.G), b = seen("b", TexChan.B) }))
             |> Scene3d.withMetallicRoughness(0.0, l#roughness)
             |> Scene3d.withNormalLayers(ripple, layerOf(broad), Some(layerOf(fine)))
@@ -177,17 +169,19 @@ mod Waters {
         }, 0.0, waves), n * n);
         Result.toOption(Texture3d.normalFromHeights(n, n, heights)) |> Option.toList
 
+    /// 場面の点での、さざ波の模様の座標。
+    pub def uvAt(q: Vec3.Vec3): Vec2.Vec2 = { x = q#x / span(), y = q#z / span() }
+
     /// 盤の上の、波で揺れる格子の板。岸より外は地面の下に隠れる。
     def sheet(site: Site, x0: Float64, x1: Float64, y0: Float64): Mesh3d.Mesh3d =
         let p = Stage.plotOf(site);
         let at = (x, y) -> Stage.toWorld({ lift = 0.0 | p }, { x = x, y = y }, 0.0);
-        let uv = (q: Vec3.Vec3) -> { x = q#x / span(), y = q#z / span() };
         let y1 = 13.75;
         let (nx, ny) = (Num.roundInt((x1 - x0) / 0.5), Num.roundInt((y1 - y0) / 0.5));
         let corner = (i, j) -> at(Num.lerp(x0, x1, Int32.toFloat64(i) / Int32.toFloat64(nx)), Num.lerp(y0, y1, Int32.toFloat64(j) / Int32.toFloat64(ny)));
         let white = Color.rgb(1.0, 1.0, 1.0);
         let faces = List.flatMap(j -> List.map(i -> corner(i, j) :: corner(i + 1, j) :: corner(i + 1, j + 1) :: corner(i, j + 1) :: Nil, List.range(0, nx)), List.range(0, ny));
-        match Mesh3d.fromTexturedPolygons(List.map(pts -> { points = pts, uvs = List.map(uv, pts), color = white }, faces)) {
+        match Mesh3d.fromTexturedPolygons(List.map(pts -> { points = pts, uvs = List.map(uvAt, pts), color = white }, faces)) {
             case Ok(m) => m
             case Err(_) => Mesh3d.fromPolygons(List.map(pts -> { points = pts, color = white }, faces))
         }

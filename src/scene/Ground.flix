@@ -47,7 +47,7 @@ mod Ground {
     // WhyNot: 段の境目は 1 度のぼかしで済ませない。斜めの境目に、マスの階段が残る。
     /// 段の高さ。段の間は急な斜面でつなぐ。
     pub def riseAt(at: Vec2.Vec2, p: Plan): Float64 =
-        List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors) - 0.22 * ease(0.2, 0.55, sample(at, p#brook, p))
+        List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors) - 0.34 * ease(0.24, 0.5, sample(at, p#brook, p))
 
     /// 流れの真ん中を、上流から下流へ4 分の 1 マスずつ。流れの無い地図では空。
     pub def courseOf(p: Plan): List[Vec2.Vec2] =
@@ -84,7 +84,7 @@ mod Ground {
             let (x, z) = spot(n);
             let at = toBoard(x, z);
             let wet = if (at#y < 13.8) 0.85 * (1.0 - ease(1.0, 1.16, shoreAt(at))) else 0.0;
-            // 0.9 までは湿った泥、その上は流れの水
+            // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
             Vec3.v3(sample(at, p#soil, p), Float64.max(wet, 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
         }, count);
         let flat = (f: Int32 -> Vec3.Vec3) -> Vector.init(n -> { let q = f(n / 3); match Int32.modulo(n, 3) { case 0 => q#x case 1 => q#y case _ => q#z } }, count * 3);
@@ -134,11 +134,11 @@ mod Ground {
             let earth = mul(blend(k(soilA), k(soilB), ref("large")), add(k(0.8), mul(ref("fine"), k(0.4))));
             let wet = mul(blend(k(mudA), k(mudB), ref("large")), add(k(0.84), mul(ref("fine"), k(0.32))));
             let rock = mul(blend(k(stoneA), k(stoneB), ref("wall")), add(k(0.85), mul(ref("fine"), k(0.3))));
-            blend(blend(blend(grass, earth, ref("soil")), rock, ref("stone")), blend(wet, mul(k(brook), add(k(0.8), mul(ref("large"), k(0.4)))), ref("brook")), ref("mud"))
+            blend(blend(blend(grass, earth, ref("soil")), rock, ref("stone")), blend(wet, mul(k(brook), add(k(0.75), mul(ref("fine"), k(0.5)))), ref("brook")), ref("mud"))
         };
-        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70, 0.42), Field.Param({ name = "season_r" })),
-                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66, 0.52), Field.Param({ name = "season_g" })),
-                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54, 0.50), Field.Param({ name = "season_b" })) });
+        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70, 0.43), Field.Param({ name = "season_r" })),
+                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66, 0.37), Field.Param({ name = "season_g" })),
+                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54, 0.26), Field.Param({ name = "season_b" })) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----

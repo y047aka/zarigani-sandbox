@@ -9,18 +9,8 @@
       "order": 5,
       "type": "color"
     },
-    "brookShine": {
-      "default": 0.32,
-      "group": "波",
-      "kind": "field",
-      "label": "池へ入る水の光のつよさ",
-      "max": 1,
-      "min": 0,
-      "order": 31,
-      "type": "float"
-    },
     "brookSpeed": {
-      "default": 0.7,
+      "default": 0.5,
       "group": "波",
       "kind": "field",
       "label": "池へ入る水のはやさ（1 秒にすすむマス）",

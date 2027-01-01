@@ -11,7 +11,7 @@ mod WaterDoc {
         rippleSize = Float64, rippleStrength = Float64, rippleSpeed = Float64,
         fineSize = Float64, fineStrength = Float64, fineSpeed = Float64,
         swellLength = Float64, swellHeight = Float64,
-        ringSize = Float64, ringStrength = Float64, splashHeight = Float64, brookSpeed = Float64, brookShine = Float64
+        ringSize = Float64, ringStrength = Float64, splashHeight = Float64, brookSpeed = Float64
     }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
@@ -29,7 +29,7 @@ mod WaterDoc {
         rippleSize = 4.6, rippleStrength = 0.5, rippleSpeed = 0.22,
         fineSize = 2.7, fineStrength = 0.4, fineSpeed = 0.17,
         swellLength = 2.4, swellHeight = 0.006,
-        ringSize = 0.8, ringStrength = 0.24, splashHeight = 0.45, brookSpeed = 0.7, brookShine = 0.32
+        ringSize = 0.8, ringStrength = 0.24, splashHeight = 0.45, brookSpeed = 0.5
     }
 
     def spec(): DocSpec.Spec[Rec] =
@@ -68,7 +68,6 @@ mod WaterDoc {
             DocField.float("ringSize", r -> r#ringSize, (v, r) -> { ringSize = v | r }) |> DocField.range(0.2, 3.0) |> DocField.label("広がるまるい波の大きさ（1 が元の大きさ）") |> stir,
             DocField.float("ringStrength", r -> r#ringStrength, (v, r) -> { ringStrength = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("広がるまるい波のつよさ（0 で出さない）") |> stir,
             DocField.float("splashHeight", r -> r#splashHeight, (v, r) -> { splashHeight = v | r }) |> DocField.range(0.0, 3.0) |> DocField.label("しぶきの高さ（1 が元の高さ。0 で出さない）") |> stir,
-            DocField.float("brookSpeed", r -> r#brookSpeed, (v, r) -> { brookSpeed = v | r }) |> DocField.range(0.0, 4.0) |> DocField.label("池へ入る水のはやさ（1 秒にすすむマス）") |> wave,
-            DocField.float("brookShine", r -> r#brookShine, (v, r) -> { brookShine = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("池へ入る水の光のつよさ") |> wave
+            DocField.float("brookSpeed", r -> r#brookSpeed, (v, r) -> { brookSpeed = v | r }) |> DocField.range(0.0, 4.0) |> DocField.label("池へ入る水のはやさ（1 秒にすすむマス）") |> wave
         })
 }

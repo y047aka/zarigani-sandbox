@@ -20,7 +20,7 @@ mod Land {
           ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan),
           brook = Option.flatMap(g -> brookOf(stage, g), plan) }
 
-    /// 流れの水面。曲がりに沿った帯で、u は岸から岸（0〜1）、v は上流からの道のり（マス）。
+    /// 流れの水面。曲がりに沿った帯で、両わきは岸の地面の下に隠れる。波の模様は池と同じく場面の座標で貼る。
     def brookOf(stage: Int32, plan: Ground.Plan): Option[Mesh3d.Mesh3d] =
         let bed = List.map(at -> {
             let w = Stage.toWorld(Stage.plotOf(Site.Terrace), at, 0.0);
@@ -29,10 +29,10 @@ mod Land {
         }, Ground.courseOf(plan)) |> List.toVector;
         let n = Vector.length(bed);
         let near = i -> Vector.get(Num.clampInt(0, n - 1, i), bed);
-        // 段の角を前後とならして、水がなめらかに落ちるようにする
+        // 段の角を前後とならして、水がなめらかに落ちるようにする。下流の端は池の水面のすぐ下へもぐらせる
         let course = Vector.init(i -> {
             let mean = List.foldLeft((s, d) -> s + near(i + d)#y, 0.0, List.range(-3, 4)) / 7.0;
-            Vec3.v3(near(i)#x, Float64.max(mean + 0.11, near(i)#y + 0.05), near(i)#z)
+            Vec3.v3(near(i)#x, Float64.max(-0.03, Num.clamp(near(i)#y + 0.04, near(i)#y + 0.11, mean + 0.065)), near(i)#z)
         }, n);
         let at = i -> Vector.get(Num.clampInt(0, n - 1, i), course);
         // 幅の向きは、前後の点を結んだ線に直角
@@ -43,9 +43,10 @@ mod Land {
             let half = k * 0.7 * Num.clamp(0.1, 1.0, Int32.toFloat64(n - 1 - i) / 7.0) / Float64.max(0.001, Num.sqrt(dx * dx + dz * dz));
             Vec3.v3(at(i)#x - dz * half, at(i)#y, at(i)#z + dx * half)
         };
-        let uv = (x, i) -> ({ x = x, y = 0.25 * Int32.toFloat64(i) }: Vec2.Vec2);
-        let faces = List.map(i -> { points = side(i, -1.0) :: side(i, 1.0) :: side(i + 1, 1.0) :: side(i + 1, -1.0) :: Nil,
-                                    uvs = uv(0.0, i) :: uv(1.0, i) :: uv(1.0, i + 1) :: uv(0.0, i + 1) :: Nil, color = Color.rgb(1.0, 1.0, 1.0) }, List.range(0, n - 1));
+        let faces = List.map(i -> {
+            let points = side(i, -1.0) :: side(i, 1.0) :: side(i + 1, 1.0) :: side(i + 1, -1.0) :: Nil;
+            { points = points, uvs = List.map(Waters.uvAt, points), color = Color.rgb(1.0, 1.0, 1.0) }
+        }, List.range(0, n - 1));
         if (n < 2) None else Mesh3d.fromTexturedPolygons(faces) |> Result.toOption
 
     enum Kind with Eq { case Turf case Bed case Paddy }

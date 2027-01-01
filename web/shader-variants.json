@@ -57,20 +57,6 @@
       "uv": true
     },
     {
-      "blend": true,
-      "cutout": false,
-      "doubleSided": false,
-      "lightmap": false,
-      "metallicRoughness": true,
-      "normalMap": false,
-      "readsTextures": true,
-      "screenReflections": false,
-      "skinned": false,
-      "thinSheet": false,
-      "transmissionFresnel": false,
-      "uv": true
-    },
-    {
       "blend": false,
       "cutout": false,
       "doubleSided": false,
