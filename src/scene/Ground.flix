@@ -153,9 +153,9 @@ mod Ground {
             let soaked = mul(k(wet), add(k(0.78), mul(ref("fine"), k(0.44))));
             blend(blend(blend(blend(grass, blend(fallen, needles, ref("needles")), mul(ref("litter"), k(0.8))), earth, ref("soil")), blend(dry, soaked, ref("wet")), ref("mud")), mul(k(white), add(k(0.94), mul(ref("large"), k(0.1)))), ref("snow"))
         };
-        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.47, 0.31, 0.45, 0.28, 0.40), Field.Param({ name = "season_r" }), 0.52, 0.84),
-                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.375, 0.40, 0.49, 0.28, 0.37), Field.Param({ name = "season_g" }), 0.19, 0.89),
-                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.235, 0.19, 0.25, 0.17, 0.21), Field.Param({ name = "season_b" }), 0.13, 0.97) });
+        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.47, 0.31, 0.45, 0.28, 0.40), Field.Param({ name = "season_r" }), 0.50, 0.84),
+                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.375, 0.40, 0.49, 0.28, 0.37), Field.Param({ name = "season_g" }), 0.27, 0.89),
+                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.235, 0.19, 0.25, 0.17, 0.21), Field.Param({ name = "season_b" }), 0.17, 0.97) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = List.append(shared, ("snow", snow) :: Nil), out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----
