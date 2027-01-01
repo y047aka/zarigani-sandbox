@@ -82,7 +82,7 @@ mod Stage {
 
     def eyeAt(stage: Int32): Eye = match stage {
         // WhyNot: 堤の正面から見ない。堤の内側が死角になる。谷を渡して横から見ると、細長い池が画面の横いっぱいに収まる。
-        case 1 => { target = Vec3.v3(0.2, 0.2, -0.6), distance = 19.0, pitch = 0.74, yaw = 1.8 }
+        case 1 => { target = Vec3.v3(0.2, 0.2, -0.6), distance = 21.5, pitch = 0.74, yaw = 1.8 }
         // ほかの 2 つと反対の岸から見て、堤を左奥、流れ込みを右手前に置く。
         case 2 => { target = Vec3.v3(1.7, 0.0, 4.2), distance = 39.0, pitch = 0.80, yaw = -2.0 }
         // 上の池を左手前、下の池を右奥に置く。水は左から右へ下る。

@@ -134,7 +134,7 @@ mod World {
     def titleSway(site: Site): Float64 = if (site == Site.Terrace) -0.15 else 0.0
 
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
-        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = e#yaw + titleSway(v#site) + 0.17 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | Stage.lowered(0.17 * e#distance, e) }
+        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = e#yaw + titleSway(v#site) + 0.17 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.70 | Stage.lowered(0.17 * e#distance, e) }
         case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = e#yaw + 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
         case Screen.Play(s) =>
             let e = Stage.eyeOf(s#village#site);

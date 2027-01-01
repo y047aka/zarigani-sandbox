@@ -157,7 +157,7 @@ mod Plants {
 
     /// 広葉樹の葉。
     def crownLeaves(): Mesh3d.Mesh3d =
-        toMesh(leafShell(5, 250, 0.35, v(0.0, 1.6, 0.0), (p, up) -> leafy(rgb(78, 120, 60), rgb(168, 204, 102), 1.0, 2.8, p, up), crown()))
+        toMesh(leafShell(5, 180, 0.41, v(0.0, 1.6, 0.0), (p, up) -> leafy(rgb(78, 120, 60), rgb(168, 204, 102), 1.0, 2.8, p, up), crown()))
 
     def treeTrunk(): Mesh3d.Mesh3d =
         let limb = (i, x, y, z) -> tube(4, bark(), barkTop(), (v(0.0, 0.72 + 0.06 * real(i), 0.0), 0.066) :: (v(0.5 * x, 1.08, 0.5 * z), 0.048) :: (v(x, y, z), 0.025) :: Nil);

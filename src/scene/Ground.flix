@@ -4,8 +4,8 @@ mod Ground {
     use fge::{Color, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
     use fge::ShaderDoc.{Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
 
-    /// 地図から起こした割合（0〜1）。マスの境目をぼかしてある。floors は「何段目より上か」を段ごとに持つ。
-    pub type alias Plan = { cols = Int32, rows = Int32, step = Float64, floors = List[Vector[Float64]], soil = Vector[Float64], stone = Vector[Float64], brook = Vector[Float64] }
+    /// 地図から起こした割合（0〜1）。マスの境目をぼかしてある。rise だけは高さ（m）。
+    pub type alias Plan = { cols = Int32, rows = Int32, rise = Vector[Float64], soil = Vector[Float64], stone = Vector[Float64], brook = Vector[Float64] }
 
     pub type alias Built = { mesh = Mesh3d.Mesh3d, material = Scene3d.Material3d, textures = List[Texture3d.Texture3d] }
 
@@ -22,8 +22,8 @@ mod Ground {
         let levelAt = charAt(r#levels);
         let kindAt = charAt(r#kinds);
         let of = f -> blurred(cols, rows, Vector.init(n -> if (f(Int32.modulo(n, cols), n / cols)) 1.0 else 0.0, cols * rows));
-        let level = (i, j) -> Char.digit(radix = 10, levelAt(i, j)) |> Option.getWithDefault(0);
-        { cols = cols, rows = rows, step = r#stepHeight, floors = List.map(k -> blurred(cols, rows, of((i, j) -> level(i, j) >= k)), List.range(1, 10)) |> List.filter(Vector.exists(x -> x > 0.0)),
+        let level = (i, j) -> Char.digit(radix = 36, levelAt(i, j)) |> Option.getWithDefault(0) |> Int32.toFloat64;
+        { cols = cols, rows = rows, rise = blurred(cols, rows, blurred(cols, rows, Vector.init(n -> r#stepHeight * level(Int32.modulo(n, cols), n / cols), cols * rows))),
           soil = of((i, j) -> kindAt(i, j) == 'd'), stone = of((i, j) -> kindAt(i, j) == 's'), brook = of((i, j) -> kindAt(i, j) == 'w') }
 
     /// 隣のマスと混ぜて、角を丸める。
@@ -44,10 +44,9 @@ mod Ground {
         let (s, t) = (x - Int32.toFloat64(i), y - Int32.toFloat64(j));
         Num.lerp(Num.lerp(get(i, j), get(i + 1, j), s), Num.lerp(get(i, j + 1), get(i + 1, j + 1), s), t)
 
-    // WhyNot: 段の境目は 1 度のぼかしで済ませない。斜めの境目に、マスの階段が残る。
-    /// 段の高さ。段の間は急な斜面でつなぐ。
-    pub def riseAt(at: Vec2.Vec2, p: Plan): Float64 =
-        List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors) - 0.34 * ease(0.24, 0.5, sample(at, p#brook, p))
+    // WhyNot: 段のまま積まない。山の斜面が階段に見える。
+    /// 地図の高さ。マスの間をなめらかにつなぎ、流れの所だけ掘り下げる。
+    pub def riseAt(at: Vec2.Vec2, p: Plan): Float64 = sample(at, p#rise, p) - 0.34 * ease(0.24, 0.5, sample(at, p#brook, p))
 
     /// 流れの真ん中を、上流から下流へ4 分の 1 マスずつ。流れの無い地図では空。
     pub def courseOf(p: Plan): List[Vec2.Vec2] =
@@ -61,13 +60,12 @@ mod Ground {
             if (sum > 0.6) Some({ x = way / sum, y = y }) else None
         })
 
-    /// 木を植えてよい所か。道・流れ・石積みのほかなら、段の斜面にも立つ。
+    /// 草や木を植えてよい所か。道・流れ・石積みには植えない。
     pub def isOpen(at: Vec2.Vec2, p: Plan): Bool =
-        sample(at, p#soil, p) < 0.15 and sample(at, p#brook, p) < 0.05 and sample(at, p#stone, p) < 0.3
+        sample(at, p#soil, p) < 0.25 and sample(at, p#brook, p) < 0.1 and sample(at, p#stone, p) < 0.3
 
-    /// 草や茂みを植えてよい、平らな草地か。
-    pub def isMeadow(at: Vec2.Vec2, p: Plan): Bool =
-        sample(at, p#soil, p) < 0.25 and sample(at, p#brook, p) < 0.1 and List.forAll(f -> { let c = sample(at, f, p); c < 0.3 or c > 0.72 }, p#floors)
+    /// 流れの水の上か。
+    pub def isBrook(at: Vec2.Vec2, p: Plan): Bool = sample(at, p#brook, p) > 0.3
 
     def ease(lo: Float64, hi: Float64, x: Float64): Float64 = let t = Num.clamp01((x - lo) / (hi - lo)); t * t * (3.0 - 2.0 * t)
 

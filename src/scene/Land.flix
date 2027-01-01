@@ -218,8 +218,6 @@ mod Land {
             and not (site != Site.Terrace and roadAt(site, at, if (away < 3.0) 1.0 else 0.0) > 0.3)
             and not (stage == 3 and isDitch(x, z))
             and Option.forAll(q -> Vec2.distanceTo(at, q) > 2.0, hutAt(site))
-            // 1 つ目の池は目が近い。手前は、画面の下の左右のすみにだけ植える
-            and (stage != 1 or beyond > 0.0 or aside < -11.0 or (beyond < -6.0 and aside > 3.8) or (beyond < -8.5 and aside < -3.8))
             and not hides(stage, plan, x, z)
 
     // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
@@ -228,8 +226,9 @@ mod Land {
         List.exists(d -> {
             let (bx, bz) = Stage.beyond(stage, d, x, z);
             let (_, site, at) = heightAt(stage, plan, bx, bz);
-            isWater(site, at) or (stage == 3 and isDitch(bx, bz))
-        }, 1.2 :: 2.4 :: 3.6 :: 4.8 :: Nil)
+            isWater(site, at) or (stage == 3 and isDitch(bx, bz)) or Option.exists(g -> Ground.isBrook(at, g), plan)
+        // 1 つ目の池は手前の岸がせまい。水ぎわが見える限り、近くまで植える
+        }, if (stage == 1) 1.2 :: 2.4 :: 3.4 :: 4.3 :: Nil else 1.2 :: 2.4 :: 3.6 :: 4.8 :: Nil)
 
     /// 小屋の建つ所。
     def hutAt(site: Site): Option[Vec2.Vec2] = match site {
@@ -249,13 +248,11 @@ mod Land {
             let away = Stage.awayAt(site, at);
             let up = h - Stage.plotOf(site)#lift;
             let put = (kind, k) -> Some((kind, Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.85 + 0.35 * s(4)), k))));
-            if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
+            if (Option.exists(g -> not Ground.isOpen(at, g), plan)) None
             else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(Growth.Plant(Plants.Kind.Grass), 0.8 + 0.4 * s(6)) else None)
             else if (isField(plan, site, at)) None
             // 林道の上と路肩には、何も植えない
             else if (site != Site.Terrace and roadAt(site, at, if (away > 0.75 and away < 2.6) 1.0 else 0.0) > 0.5) None
-            // WhyNot: 目の前の斜面に高い木を植えない。池と流れが隠れる。
-            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and away >= 0.5) (if (s(5) < 0.07) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             else if (away < 0.0) None
             else if (away < 0.7) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Reed), 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(Growth.Rock, 0.35 + 0.4 * s(6)) else None)
             else if (at#y > 13.0 and away < 3.0) (if (s(5) < 0.12) put(Growth.Plant(Plants.Kind.Bush), 0.6 + 0.4 * s(6)) else None)

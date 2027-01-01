@@ -23,8 +23,13 @@ mod TestGround {
     def testBrookFollowsTheMap(): Unit \ Assert =
         Assert.assertEq(expected = Some(0.5), Ground.courseOf(Ground.planOf({ stepHeight = 0.5, levels = List.repeat(5, "0000000"), kinds = List.repeat(5, "...w...") })) |> List.head |> Option.map(at -> at#x))
 
-    /// 段の境目の斜面には、木も草も植えない。
+    /// 高さの境目も、崖にせずなめらかな斜面でつなぐ。
     @Test
-    def testNothingGrowsOnTheStep(): Unit \ Assert =
-        Assert.assertFalse(Ground.isMeadow({ x = 3.0, y = -5.5 }, steps()))
+    def testLevelsMeetInASlope(): Unit \ Assert =
+        Assert.assertEq(expected = 0.5, Ground.riseAt({ x = 3.0, y = -5.5 }, steps()))
+
+    /// 道の上には、木も草も植えない。
+    @Test
+    def testNothingGrowsOnTheRoad(): Unit \ Assert =
+        Assert.assertFalse(Ground.isOpen({ x = 0.5, y = -5.5 }, Ground.planOf({ stepHeight = 0.5, levels = List.repeat(5, "0000000"), kinds = List.repeat(5, "..ddd..") })))
 }
