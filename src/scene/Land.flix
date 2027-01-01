@@ -2,10 +2,10 @@
 mod Land {
     use Shapes.Faces
     use Site.Site
-    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
+    use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Scene3d, Texture3d, Vec2, Vec3}
 
     /// ground・paddy・rice・plants は季節の色を掛ける。fixed は掛けない。
-    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brooks = List[Mesh3d.Mesh3d], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
+    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, Scene3d.Material3d, MultiMesh3d.MultiMesh3d)], solid = Scene3d.Material3d, snow = Snow.Built, textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brooks = List[Mesh3d.Mesh3d], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
@@ -13,9 +13,8 @@ mod Land {
         let floor = Woods.floorOf(area#x0, area#z0, Int32.toFloat64(area#nx) * area#step, Int32.toFloat64(area#nz) * area#step, standing(spots));
         { paddy = Mesh3d.fromPolygons(paddies(stage, plan)), rice = rice(stage, plan),
           plants = List.map(p -> {
-              let many = scattered(p#mesh, Growth.Plant(p#kind), spots);
-              (p#tint, Option.map(m -> MultiMesh3d.withMaterial(m, many), p#material) |> Option.getWithDefault(many))
-          }, plants#parts),
+              (p#tint, p#material, scattered(p#mesh, Growth.Plant(p#kind), spots))
+          }, plants#parts), solid = plants#solid, snow = Snow.build(),
           textures = plants#textures,
           fixed = scattered(Mesh3d.fromPolygons(rock()), Growth.Rock, spots)
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage, plan)),

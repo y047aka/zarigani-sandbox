@@ -23,23 +23,25 @@ mod SceneView {
     pub def sceneOf(v: In): Scene3d.Scene3dCmd =
         let l = v#look;
         let doy = Cal.doyOf(v#village#day);
-        let sky = seasonSky(doy, l);
+        let snow = snowAt(doy);
+        let sky = Color.mix(seasonSky(doy, l), Color.rgb(0.80, 0.85, 0.91), 0.85 * snow);
+        let veil = (near, k) -> v#eye#distance * (1.0 - 0.06 * k * snow) + near * (1.0 - 0.35 * snow);
         let ponds = List.mapWithIndex((i, p) -> { i = i, p = p, plot = Stage.plotOf(Pond.site(p)), e = Village.envOf(i, v#village) }, v#village#ponds);
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                let soil = Scene3d.withMaterial(Ground.materialAt(meadowTint(doy), levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
+                let soil = Scene3d.withMaterial(Ground.materialAt(meadowTint(doy), fallAt(doy), snow, levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
                 Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, 0.03, 0.0)))) :: soil
         };
         let plants = match v#land {
             case None => Nil
-            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(x -> { let (tint, m) = x; MultiMesh3d.withColors(plantTint(doy, tint), m) }, land#plants) ::: land#fixed
+            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(x -> { let (tint, material, m) = x; MultiMesh3d.withColors(plantTint(doy, tint), m) |> MultiMesh3d.withMaterial(frosted(if (tint == Plants.Tint.Turf) 0.3 * snow else snow, if (tint == Plants.Tint.Broadleaf) bareAt(doy) else 0.0, material)) }, land#plants) ::: List.map(MultiMesh3d.withMaterial(frosted(snow, 0.0, land#solid)), land#fixed)
         };
-        { instances = ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf({ sunAzimuth = l#sunAzimuth + Stage.sunTurn(v#village#site) | l })),
+        { instances = (if (snow > 0.3) Option.map(land -> Snow.falling(v#t, v#eye, land#snow), v#land) |> Option.getWithDefault(Nil) else Nil) ::: ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(snow, { sunAzimuth = l#sunAzimuth + Stage.sunTurn(v#village#site) | l })),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p) ::: splashes(v, p), ponds)),
           sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple ::: (Option.map(l1 -> l1#textures ::: l1#ground#textures, v#land) |> Option.getWithDefault(Nil)),
-          environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
+          environment = { ambient = Color.mix(l#ambient, Color.rgb(0.56, 0.62, 0.74), snow), hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = veil(l#fogNear, 1.0), far = veil(l#fogFar, 0.0) }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
 
     def brooksOf(v: In, sky: Color, land: Land.Built): List[Scene3d.Instance3d] =
@@ -51,10 +53,10 @@ mod SceneView {
         let az = l#sunAzimuth * Num.pi() / 180.0;
         Vec3.v3(0.0 - Num.cos(el) * Num.sin(az), 0.0 - Num.sin(el), Num.cos(el) * Num.cos(az))
 
-    def sunOf(l: LookDoc.Rec): Scene3d.DirectionalLight =
-        { intensity = l#sunIntensity, color = l#sunColor,
+    def sunOf(snow: Float64, l: LookDoc.Rec): Scene3d.DirectionalLight =
+        { intensity = l#sunIntensity * (1.0 - 0.45 * snow), color = Color.mix(l#sunColor, Color.rgb(0.90, 0.95, 1.0), snow),
           shadow = if (l#shadowMapSize <= 0) None
-                   else Some({ mapSize = l#shadowMapSize, strength = l#shadowStrength, pcfRadius = 2, distance = l#shadowDistance, bias = 0.03, normalBias = 2.6 | Scene3d.directionalShadow() })
+                   else Some({ mapSize = l#shadowMapSize, strength = l#shadowStrength * (1.0 - 0.3 * snow), pcfRadius = 2, distance = l#shadowDistance, bias = 0.03, normalBias = 2.6 | Scene3d.directionalShadow() })
           | Scene3d.directionalLight(sunDirection(l)) }
 
     // ---- 季節の色 ----
@@ -67,13 +69,31 @@ mod SceneView {
             |> Option.map(x -> { let ((a, ca), (b, cb)) = x; Color.mix(ca, cb, Num.clamp01(Int32.toFloat64(d - a) / Int32.toFloat64(b - a))) })
             |> Option.getWithDefault(winter)
 
-    def turfTint(doy: Int32): Color = seasonal(doy, Color.rgb(1.0, 1.0, 0.92), Color.rgb(0.82, 0.96, 0.78), Color.rgb(1.22, 0.98, 0.66), Color.rgb(1.28, 1.08, 0.94))
+    /// start で 0 から増え始め、full から until まで 1、gone で 0 に戻る。日は通日で、年をまたぐ時は 365 を足して書く。
+    def during(start: Float64, full: Float64, until: Float64, gone: Float64, doy: Int32): Float64 =
+        let d = { let x = Int32.toFloat64(doy); if (x < start and x + 365.0 < gone) x + 365.0 else x };
+        Float64.min(Num.clamp01((d - start) / (full - start)), Num.clamp01((gone - d) / (gone - until)))
+
+    /// 新緑の鮮やかさ。6 月には夏の緑になる。
+    def freshAt(doy: Int32): Float64 = during(78.0, 102.0, 130.0, 151.0, doy)
+    /// 紅葉の深さ。
+    def fallAt(doy: Int32): Float64 = during(272.0, 308.0, 328.0, 348.0, doy)
+    /// 雪の深さ。12 月に積もり、2 月の終わりから解ける。
+    def snowAt(doy: Int32): Float64 = during(335.0, 352.0, 415.0, 436.0, doy)
+    /// 広葉樹が葉を落とした割合。
+    def bareAt(doy: Int32): Float64 = during(322.0, 350.0, 440.0, 464.0, doy)
+
+    def frosted(snow: Float64, bare: Float64, m: Scene3d.Material3d): Scene3d.Material3d = Scene3d.withParamValues(("snow", snow) :: ("bare", bare) :: Nil, m)
+
+    def turfTint(doy: Int32): Color = Color.mix(yearly(doy), Color.rgb(1.22, 1.26, 0.72), 0.85 * freshAt(doy))
+
+    def yearly(doy: Int32): Color = seasonal(doy, Color.rgb(1.0, 1.0, 0.92), Color.rgb(0.82, 0.96, 0.78), Color.rgb(1.22, 0.98, 0.66), Color.rgb(1.28, 1.08, 0.94))
 
     // WhyNot: 草むらと同じ明るさにしない。地面が木や池より目立ち、斜面の草の筋も気になる。
     /// 地面の緑の、季節の色。草むらより暗くする。
     def meadowTint(doy: Int32): Color = Shapes.shadeAny(0.7, turfTint(doy))
 
-    def paddyTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.50, 0.78, 0.98), Color.rgb(0.52, 0.80, 0.50), Color.rgb(0.98, 0.78, 0.44), Color.rgb(0.80, 0.64, 0.50))
+    def paddyTint(doy: Int32): Color = Color.mix(seasonal(doy, Color.rgb(0.50, 0.78, 0.98), Color.rgb(0.52, 0.80, 0.50), Color.rgb(0.98, 0.78, 0.44), Color.rgb(0.80, 0.64, 0.50)), Color.rgb(1.2, 1.17, 1.38), snowAt(doy))
 
     /// 田植えの若い緑から、秋の黄金色、冬の刈り株へ。
     def riceTint(doy: Int32): Color = seasonal(doy, Color.rgb(0.82, 1.08, 0.62), Color.rgb(0.62, 0.95, 0.48), Color.rgb(1.45, 1.05, 0.42), Color.rgb(0.95, 0.76, 0.62))
@@ -88,8 +108,11 @@ mod SceneView {
 
     def leafTint(doy: Int32, i: Int32): Color =
         let warm = scatter(i, 21);
-        let autumn = if (warm < 0.45) Color.rgb(2.0, 0.92, 0.42) else if (warm < 0.75) Color.rgb(2.05, 1.32, 0.5) else Color.rgb(1.15, 1.0, 0.8);
-        Shapes.shadeAny(0.92 + 0.16 * scatter(i, 5), seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), autumn, Color.rgb(1.35, 1.0, 1.05)))
+        // WhyNot: 赤をザリガニの朱色に近づけない。池の生きものが探しにくくなる。
+        let autumn = if (warm < 0.34) Color.rgb(0.92, 0.27, 0.36) else if (warm < 0.56) Color.rgb(1.3, 0.55, 0.40) else if (warm < 0.8) Color.rgb(1.5, 1.06, 0.48) else Color.rgb(1.15, 1.0, 0.8);
+        let fresh = if (scatter(i, 23) < 0.5) Color.rgb(1.3, 1.34, 0.66) else Color.rgb(1.16, 1.26, 0.72);
+        let base = seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), autumn, Color.rgb(1.05, 1.0, 1.0));
+        Shapes.shadeAny(0.92 + 0.16 * scatter(i, 5), Color.mix(base, fresh, freshAt(doy)))
 
     def seasonSky(doy: Int32, l: LookDoc.Rec): Color = Color.mix(l#skyHorizon, seasonal(doy, Color.rgb(0.98, 0.92, 0.90), Color.rgb(0.80, 0.92, 1.0), Color.rgb(1.0, 0.90, 0.76), Color.rgb(0.88, 0.92, 0.98)), 0.6)
 

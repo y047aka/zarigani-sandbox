@@ -1,7 +1,7 @@
 /// 植物の形・葉の絵・材質。形は読み込みの時に 1 度だけ作る。原点は根元。
 mod Plants {
     use Shapes.{rgb, scatter}
-    use fge::ShaderDoc.{BinOp, Field, FilterMode, Out, Shade, TexChan}
+    use fge::ShaderDoc.{Axis3, BinOp, Field, FilterMode, Out, Shade, TexChan}
     use fge::{Color, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
 
     type alias Vert = { p = Vec3.Vec3, n = Vec3.Vec3, c = Color, uv = Vec2.Vec2 }
@@ -9,7 +9,7 @@ mod Plants {
     type alias Patch = { verts = List[Vert], faces = List[Int32] }
     type alias Lump = { at = Vec3.Vec3, size = Vec3.Vec3 }
 
-    type alias Looks = { leaf = Scene3d.Material3d, mass = Scene3d.Material3d, blade = Scene3d.Material3d, textures = List[Texture3d.Texture3d] }
+    type alias Looks = { leaf = Scene3d.Material3d, mass = Scene3d.Material3d, blade = Scene3d.Material3d, solid = Scene3d.Material3d, textures = List[Texture3d.Texture3d] }
 
     /// 季節の色の掛け方。Fixed は変わらない。
     pub enum Tint with Eq { case Broadleaf, case Evergreen, case Turf, case Fixed }
@@ -18,17 +18,17 @@ mod Plants {
     pub enum Kind with Eq { case Tree, case Cedar, case Bush, case Grass, case Reed }
 
     /// 1 つの植物は、材質の違う部品をいくつか重ねて描く。
-    pub type alias Part = { kind = Kind, tint = Tint, mesh = Mesh3d.Mesh3d, material = Option[Scene3d.Material3d] }
+    pub type alias Part = { kind = Kind, tint = Tint, mesh = Mesh3d.Mesh3d, material = Scene3d.Material3d }
 
-    pub type alias Built = { parts = List[Part], textures = List[Texture3d.Texture3d] }
+    pub type alias Built = { parts = List[Part], solid = Scene3d.Material3d, textures = List[Texture3d.Texture3d] }
 
     pub def build(): Built =
         let l = looks();
         let part = (kind, tint, mesh, material) -> { kind = kind, tint = tint, mesh = mesh, material = material };
-        { textures = l#textures, parts = part(Kind.Tree, Tint.Broadleaf, crownLeaves(), Some(l#leaf)) :: part(Kind.Tree, Tint.Fixed, treeTrunk(), None)
-            :: part(Kind.Cedar, Tint.Evergreen, cedarLeaves(), Some(l#mass)) :: part(Kind.Cedar, Tint.Fixed, cedarTrunk(), None)
-            :: part(Kind.Bush, Tint.Broadleaf, bushCore(), Some(l#mass)) :: part(Kind.Bush, Tint.Broadleaf, bushLeaves(), Some(l#leaf))
-            :: part(Kind.Grass, Tint.Turf, grass(), Some(l#blade)) :: part(Kind.Reed, Tint.Turf, reeds(), Some(l#blade)) :: Nil }
+        { textures = l#textures, solid = l#solid, parts = part(Kind.Tree, Tint.Broadleaf, crownLeaves(), l#leaf) :: part(Kind.Tree, Tint.Fixed, treeTrunk(), l#solid)
+            :: part(Kind.Cedar, Tint.Evergreen, cedarLeaves(), l#mass) :: part(Kind.Cedar, Tint.Fixed, cedarTrunk(), l#solid)
+            :: part(Kind.Bush, Tint.Broadleaf, bushCore(), l#mass) :: part(Kind.Bush, Tint.Broadleaf, bushLeaves(), l#leaf)
+            :: part(Kind.Grass, Tint.Turf, grass(), l#blade) :: part(Kind.Reed, Tint.Turf, reeds(), l#blade) :: Nil }
 
     // ---- 計算 ----
 
@@ -288,11 +288,18 @@ mod Plants {
         let name = Option.map(Texture3d.name, map) |> Option.getWithDefault("");
         let tex = chan -> Field.Sampler({ filter = FilterMode.Linear, of = Field.Tex({ name = name, chan = chan }) });
         let tinted = (title, tone, alpha) -> {
-            let of = chan -> Field.Bin({ op = BinOp.Mul, a = Field.VertexColor({ chan = chan }), b = tone });
-            Scene3d.material({ name = title, cycleRate = 0.0, bindings = Nil, out = Out.Fill({ shade = Shade.Rgb({ r = of(TexChan.R), g = of(TexChan.G), b = of(TexChan.B) }), alpha = alpha }) })
+            let mul = (a, b) -> Field.Bin({ op = BinOp.Mul, a = a, b = b });
+            let add = (a, b) -> Field.Bin({ op = BinOp.Add, a = a, b = b });
+            let blend = (a, b, k) -> Field.Blend({ a = a, b = b, by = k });
+            // 雪は上を向いた面に積もる。葉の模様で、ふちを崩す
+            let snow = mul(Field.Param({ name = "snow" }), Field.Smoothstep({ lo = 0.22, hi = 0.58, of = add(Field.Normal({ axis = Axis3.Y }), mul(add(tone, Field.Const(-0.85)), Field.Const(1.1))) }));
+            let of = (chan, twig, white) -> blend(mul(blend(Field.VertexColor({ chan = chan }), Field.Const(twig), Field.Param({ name = "bare" })), tone), Field.Const(white), snow);
+            Scene3d.material({ name = title, cycleRate = 0.0, bindings = Nil, out = Out.Fill({ shade = Shade.Rgb({ r = of(TexChan.R, 0.42, 0.88), g = of(TexChan.G, 0.35, 0.92), b = of(TexChan.B, 0.31, 0.99) }), alpha = alpha }) })
                 |> Scene3d.withMetallicRoughness(0.0, 0.95)
         };
         let breeze = (strength, high, m) -> Scene3d.withWind({ strength = strength, frequency = 0.28, wavelength = 7.0, weight = Scene3d.WindWeight.Height(high) | Scene3d.defaultWind() }, m);
-        { leaf = tinted("leaf", tex(TexChan.R), tex(TexChan.A)) |> Scene3d.withAlphaCutoff(0.42) |> breeze(0.05, 2.5), mass = tinted("leaf_mass", tex(TexChan.G), Field.Const(1.0)),
-          blade = tinted("blade", Field.Const(1.0), Field.Const(1.0)) |> breeze(0.06, 1.2), textures = Option.toList(map) }
+        // 葉は、模様の暗い物から順に落ちる
+        let fewer = Field.Smoothstep({ lo = 0.0, hi = 0.02, of = Field.Bin({ op = BinOp.Sub, a = tex(TexChan.R), b = Field.Bin({ op = BinOp.Mul, a = Field.Param({ name = "bare" }), b = Field.Const(0.84) }) }) });
+        { leaf = tinted("leaf", tex(TexChan.R), Field.Bin({ op = BinOp.Mul, a = tex(TexChan.A), b = fewer })) |> Scene3d.withAlphaCutoff(0.42) |> breeze(0.05, 2.5), mass = tinted("leaf_mass", tex(TexChan.G), Field.Const(1.0)),
+          blade = tinted("blade", Field.Const(1.0), Field.Const(1.0)) |> breeze(0.06, 1.2), solid = tinted("solid", Field.Const(1.0), Field.Const(1.0)), textures = Option.toList(map) }
 }
