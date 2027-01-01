@@ -30,11 +30,19 @@ mod Stage {
     type alias Slope = { gap = Float64, span = Float64, high = Float64 }
 
     // WhyNot: 棚田の池の山はここで作らない。地図（Ground）が作る。
-    def slopeOf(site: Site): Slope = match site {
-        case Site.Terrace => { gap = 1.0, span = 9.0, high = 0.0 }
-        case Site.Valley => { gap = 1.0, span = 9.0, high = 6.5 }
-        case _ => { gap = 1.0, span = 9.0, high = 2.4 }
-    }
+    /// 画面の奥の岸では、斜面がすぐそばまで迫る。手前の岸では、林道を挟んで、低くなだらかに登る。
+    def slopeOf(site: Site, near: Float64): Slope =
+        let high = match site { case Site.Terrace => 0.0 case Site.Valley => 8.5 case _ => 6.0 };
+        { gap = Num.lerp(0.5, roadEnd() + 0.5, near), span = Num.lerp(7.5, 11.0, near), high = high * Num.lerp(1.0, 0.5, near) }
+
+    /// 手前の岸の林道は、岸から 1.1〜2.2 マスの所を通る。
+    pub def roadStart(): Float64 = 1.1
+    pub def roadEnd(): Float64 = 2.2
+
+    /// 画面の手前の岸か。谷すじを境に、奥の 0 から手前の 1 へなめらかに変わる。
+    pub def nearAt(site: Site, at: Vec2.Vec2): Float64 =
+        let side = if (Num.sin(eyeOf(site)#yaw) < 0.0) 1.0 else -1.0;
+        ease(0.5 + 0.35 * side * (at#x - Site.axisAt(site, at#y)))
 
     /// 堤の上面の高さ。
     def damHeight(): Float64 = 0.5
@@ -49,7 +57,7 @@ mod Stage {
     pub def groundAt(site: Site, at: Vec2.Vec2): Float64 =
         let (x, y) = (at#x, at#y);
         let away = awayAt(site, at);
-        let l = slopeOf(site);
+        let l = slopeOf(site, nearAt(site, at));
         let hill = Float64.max(0.0, ease((away - l#gap) / l#span) * l#high * (0.85 + 0.3 * bumps(x * 0.6, y * 0.6)));
         let bank = 0.12 + 0.3 * ease(away / 1.4) + 0.05 * bumps(x * 2.0, y * 2.0);
         // 堤：内側は急な坂、上は平ら、外側は田んぼへ下りる。両わきは谷の斜面に突き当たる

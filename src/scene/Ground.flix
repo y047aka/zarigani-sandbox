@@ -69,23 +69,27 @@ mod Ground {
 
     // ---- 形 ----
 
-    /// heightAt は場面の (x, z) の高さ、shoreAt は岸からの距離（水の中では負）。頂点の色に、土・泥・石の割合を入れる。
-    pub def build(heightAt: (Float64, Float64) -> Float64, shoreAt: Vec2.Vec2 -> Float64, toBoard: (Float64, Float64) -> Vec2.Vec2, p: Plan): Built =
-        let (x0, z0, step, nx, nz) = (-14.0, -25.0, 1.0 / 3.0, 126, 126);
+    /// 地面を敷く所。(x0, z0) の角から、step おきに nx × nz マス。
+    pub type alias Area = { x0 = Float64, z0 = Float64, step = Float64, nx = Int32, nz = Int32 }
+
+    /// 地図のある池の、土・泥・石の割合。away は岸からの距離。
+    pub def weightsOf(at: Vec2.Vec2, away: Float64, p: Plan): Vec3.Vec3 =
+        // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
+        Vec3.v3(sample(at, p#soil, p), Float64.max(wetAt(at, away), 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
+
+    /// 水ぎわの泥の割合。
+    pub def wetAt(at: Vec2.Vec2, away: Float64): Float64 = if (at#y < 13.8) 0.85 * (1.0 - ease(0.0, 0.7, away)) else 0.0
+
+    /// spotAt は場面の (x, z) の、高さと、土・泥・石の割合。割合は頂点の色に入れる。
+    pub def build(area: Area, spotAt: (Float64, Float64) -> (Float64, Vec3.Vec3)): Built =
+        let (x0, z0, step, nx, nz) = (area#x0, area#z0, area#step, area#nx, area#nz);
         let spot = n -> (x0 + step * Int32.toFloat64(Int32.modulo(n, nx + 1)), z0 + step * Int32.toFloat64(n / (nx + 1)));
         let count = (nx + 1) * (nz + 1);
-        let heights = Vector.init(n -> { let (x, z) = spot(n); heightAt(x, z) }, count);
+        let (heights, weights) = Vector.init(n -> { let (x, z) = spot(n); spotAt(x, z) }, count) |> Vector.unzip;
         let h = (i, j) -> Vector.get(Num.clampInt(0, nz, j) * (nx + 1) + Num.clampInt(0, nx, i), heights);
         let normals = Vector.init(n -> {
             let (i, j) = (Int32.modulo(n, nx + 1), n / (nx + 1));
             Vec3.normalized(Vec3.v3(h(i - 1, j) - h(i + 1, j), 2.0 * step, h(i, j - 1) - h(i, j + 1)))
-        }, count);
-        let weights = Vector.init(n -> {
-            let (x, z) = spot(n);
-            let at = toBoard(x, z);
-            let wet = if (at#y < 13.8) 0.85 * (1.0 - ease(0.0, 0.7, shoreAt(at))) else 0.0;
-            // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
-            Vec3.v3(sample(at, p#soil, p), Float64.max(wet, 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
         }, count);
         let flat = (f: Int32 -> Vec3.Vec3) -> Vector.init(n -> { let q = f(n / 3); match Int32.modulo(n, 3) { case 0 => q#x case 1 => q#y case _ => q#z } }, count * 3);
         let indices = Vector.init(n -> {

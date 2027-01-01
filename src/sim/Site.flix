@@ -65,6 +65,14 @@ mod Site {
                 :: (b(8.2, 3.8, 4.2) :: b(5.6, 1.6, 2.3) :: Nil) :: Nil, head = -5.6, reach = 6.2, slope = 1.5, wobble = 1.0 }
         }
 
+    /// 谷すじの真ん中が、その行で通る x。
+    pub def axisAt(site: Site, y: Float64): Float64 =
+        let main = List.head(basin(site)#courses) |> Option.getWithDefault(Nil);
+        List.zip(main, List.drop(1, main)) |> List.foldLeft((x, leg) -> {
+            let (a, b) = leg;
+            if (y > a#y) x else Num.lerp(a#x, b#x, Num.clamp01((y - a#y) / (b#y - a#y)))
+        }, 11.5)
+
     /// 谷すじの 1 本から見た、岸からの距離。
     def offCourse(course: List[Bend], x: Float64, y: Float64): Float64 =
         List.zip(course, List.drop(1, course)) |> List.foldLeft((d, leg) -> {
