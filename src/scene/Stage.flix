@@ -98,10 +98,19 @@ mod Stage {
         let yaw = eyeAt(stage)#yaw;
         (x + d * Num.sin(yaw), z + d * Num.cos(yaw))
 
-    /// 画面の向き（右が x、下が y）を、その池の盤の向きへ直す。
-    pub def wayOn(site: Site, way: Vec2.Vec2): Vec2.Vec2 =
-        let yaw = eyeOf(site)#yaw;
+    /// 画面の向き（右が x、下が y）を、盤の向きへ直す。yaw はいま見ている目の方位。
+    pub def wayOn(yaw: Float64, way: Vec2.Vec2): Vec2.Vec2 =
         { x = way#x * Num.cos(yaw) - way#y * Num.sin(yaw), y = way#x * Num.sin(yaw) + way#y * Num.cos(yaw) }
+
+    // WhyNot: 主人公を画面の中央に置き続けない。池の全体が見えなくなり、次に行く浅場を選べない。
+    /// 池の中ほどを見たまま、focus が画面の左右へ寄った側へ回り込んだ目。手前と奥の物がずれて動き、谷の深さが見える。
+    pub def orbiting(focus: Vec3.Vec3, e: Eye): Eye =
+        let aside = (focus#x - e#target#x) * Num.cos(e#yaw) - (focus#z - e#target#z) * Num.sin(e#yaw);
+        let s = aside / (0.28 * e#distance);
+        { yaw = e#yaw - orbitMost() * s / Num.sqrt(1.0 + s * s) | e }
+
+    /// 回り込みの限り（ラジアン）。地面と林は、この角度まで回しても端が見えない広さに敷いてある。
+    pub def orbitMost(): Float64 = 0.3
 
     /// 画面の手前へ d だけずらした目。映る物は上へ動く。
     pub def lowered(d: Float64, e: Eye): Eye =

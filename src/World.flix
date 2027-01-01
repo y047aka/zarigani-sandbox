@@ -136,13 +136,16 @@ mod World {
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
         case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = e#yaw + titleSway(v#site) + 0.17 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | Stage.lowered(0.17 * e#distance, e) }
         case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = e#yaw + 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
-        case Screen.Play(s) =>
-            let e = Stage.eyeOf(s#village#site);
-            match s#village#walker {
-                case Some(me) if s#zoom > 0.0 => Stage.closer(Stage.toWorld(Stage.plotOf(s#village#site), me#at, 0.0), s#zoom, e)
-                case _ => e
-            }
+        case Screen.Play(s) => eyeOn(s)
     }
+
+    /// 遊んでいる間の目。歩いている自分に合わせて回り込み、ホイールの分だけ寄る。
+    def eyeOn(s: Session): Stage.Eye =
+        let e = Stage.eyeOf(s#village#site);
+        match s#village#walker {
+            case Some(me) => let at = Stage.toWorld(Stage.plotOf(s#village#site), me#at, 0.0); Stage.closer(at, s#zoom, Stage.orbiting(at, e))
+            case None => e
+        }
 
     pub def cameraOf(w: World): Camera3d.Camera3d = Stage.cameraOf(eyeOf(w))
 
@@ -255,7 +258,7 @@ mod World {
     // ---- 歩く・日が進む ----
 
     def walk(tune: TuneDoc.Rec, way: Vec2.Vec2, days: Float64, s: Session): Session =
-        let (v, got) = Village.walk(tune, Stage.wayOn(s#village#site, way), days, s#village);
+        let (v, got) = Village.walk(tune, Stage.wayOn(eyeOn(s)#yaw, way), days, s#village);
         match got {
             case Some((k, n)) if n >= 1.0 => { village = v, pops = { pond = 0, cell = k, n = Num.roundInt(n), age = 0.0 } :: s#pops | s }
             case _ => { village = v | s }

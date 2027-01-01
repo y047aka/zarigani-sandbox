@@ -4,7 +4,7 @@ mod TestWorld {
     use Skill.Skill
     use Story.Story
     use World.{Command, Mouse, Panel, Press, Session, Tab}
-    use fge::Vec2
+    use fge::{Vec2, Vec3}
 
     pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
 
@@ -75,10 +75,26 @@ mod TestWorld {
     /// 棚田の池では、画面の右へ歩くと堤に近づく。
     @Test
     def testScreenRightLeadsToDamAtTerrace(): Unit \ Assert =
-        Assert.assertTrue(Stage.wayOn(Site.Terrace, { x = 1.0, y = 0.0 })#y > 0.9)
+        Assert.assertTrue(Stage.wayOn(Stage.eyeOf(Site.Terrace)#yaw, { x = 1.0, y = 0.0 })#y > 0.9)
 
     /// 谷あいの池では、画面の左へ歩くと堤に近づく。
     @Test
     def testScreenLeftLeadsToDamAtValley(): Unit \ Assert =
-        Assert.assertTrue(Stage.wayOn(Site.Valley, { x = -1.0, y = 0.0 })#y > 0.8)
+        Assert.assertTrue(Stage.wayOn(Stage.eyeOf(Site.Valley)#yaw, { x = -1.0, y = 0.0 })#y > 0.8)
+
+    /// 棚田の池の、堤ぎわと流れ込みの口を歩いている時の、目の方位。
+    def yawAtDam(): Float64 = Stage.orbiting(Stage.toWorld(Stage.plotOf(Site.Terrace), { x = 11.5, y = 13.0 }, 0.0), Stage.eyeOf(Site.Terrace))#yaw
+    def yawAtHead(): Float64 = Stage.orbiting(Stage.toWorld(Stage.plotOf(Site.Terrace), { x = 13.0, y = 4.0 }, 0.0), Stage.eyeOf(Site.Terrace))#yaw
+
+    /// 画面の右（堤）へ歩くと、カメラは右へ回り込む。左（流れ込み）では反対へ回る。
+    @Test
+    def testCameraOrbitsTowardWalker(): Unit \ Assert =
+        Assert.assertTrue(yawAtDam() < Stage.eyeOf(Site.Terrace)#yaw);
+        Assert.assertTrue(yawAtHead() > Stage.eyeOf(Site.Terrace)#yaw)
+
+    /// 池の外れまで離れても、地面の端が見える所までは回らない。
+    @Test
+    def testCameraOrbitStaysInRange(): Unit \ Assert =
+        let far = Stage.orbiting(Vec3.v3(0.0, 0.0, -900.0), Stage.eyeOf(Site.Terrace));
+        Assert.assertTrue(Float64.abs(far#yaw - Stage.eyeOf(Site.Terrace)#yaw) <= Stage.orbitMost())
 }
