@@ -180,33 +180,75 @@ mod Land {
 
     enum Growth with Eq { case Plant(Plants.Kind), case Rock }
 
-    // WhyNot: 木を割合だけで置かない。隣のマスにも立って、枝葉どうしが突き抜ける。
-    /// まわりの 8 マスより番号の値が大きいマス。木はここにだけ立つので、隣り合わない。
-    def standsAlone(stage: Int32, ix: Int32, iz: Int32): Bool =
-        let height = (i, j) -> Shapes.scatter(i * 5 + 3 * stage, j * 9 + 2);
-        let mine = height(ix, iz);
-        List.forAll(k -> k == 4 or height(ix + Int32.modulo(k, 3) - 1, iz + k / 3 - 1) < mine, List.range(0, 9))
+    /// 生える物の全部。林の木と、その外の草や茂み。
+    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] = grove(stage, plan, true) ::: grove(stage, plan, false) ::: undergrowth(stage, plan)
 
-    /// 生える物と、置く所・向き・大きさ。
-    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
-        let (x0, x1, z0, z1) = if (stage == 1) (-13, 27, -25, 16) else if (stage == 2) (-43, 25, -43, 31) else (-33, 53, -51, 49);
-        // 見ている向きの、ds だけ先のどこかに水がある所
-        let hides = (ds, x, z) -> List.exists(d -> {
+    /// 生える物を探す広さ（x0, x1, z0, z1）。
+    def reachOf(stage: Int32): (Int32, Int32, Int32, Int32) =
+        if (stage == 1) (-13, 27, -25, 16) else if (stage == 2) (-43, 25, -43, 31) else (-33, 53, -51, 49)
+
+    // WhyNot: 抽選で間引かない。木の間に地面がのぞく。間隔を枝葉の広さにそろえると、葉がつながって 1 つの林に見える。
+    /// 林の木。杉は列をそろえ、広葉樹は 1 列おきに半分ずらして、ばらつかせて植える。
+    def grove(stage: Int32, plan: Option[Ground.Plan], isCedar: Bool): List[(Growth, Mat4.Mat4)] =
+        let (x0, x1, z0, z1) = reachOf(stage);
+        let (gapX, gapZ, stray, shift) = if (isCedar) (1.6, 1.6, 0.3, 0.0) else (2.1, 1.8, 0.7, 1.05);
+        let count = (a, b, gap) -> Num.floorInt(Int32.toFloat64(b - a) / gap) + 1;
+        List.flatMap(iz -> List.filterMap(ix -> {
+            let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
+            let x = Int32.toFloat64(x0) + Int32.toFloat64(ix) * gapX + shift * Int32.toFloat64(Int32.modulo(iz, 2)) + stray * (s(1) - 0.5);
+            let z = Int32.toFloat64(z0) + Int32.toFloat64(iz) * gapZ + stray * (s(2) - 0.5);
+            if (Woods.isCedarLand(stage, x, z) != isCedar or not isWooded(stage, plan, x, z)) None
+            else {
+                let (h, _, _) = heightAt(stage, plan, x, z);
+                let k = if (isCedar) 0.8 + 0.28 * s(6) else 0.84 + 0.3 * s(6);
+                let kind = if (isCedar) Plants.Kind.Cedar else Plants.Kind.Tree;
+                Some((Growth.Plant(kind), Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.9 + 0.3 * s(4)), k))))
+            }
+        }, List.range(0, count(x0, x1, gapX))), List.range(0, count(z0, z1, gapZ)))
+
+    /// 林にしてよい所か。岸・道・田んぼ・小屋のまわりと、木が池を隠す所は空ける。
+    def isWooded(stage: Int32, plan: Option[Ground.Plan], x: Float64, z: Float64): Bool =
+        let (_, site, at) = heightAt(stage, plan, x, z);
+        let away = Stage.awayAt(site, at);
+        let (aside, beyond) = Stage.seenFrom(stage, x, z);
+        Stage.isInView(stage, aside, beyond)
+            and away > (if (at#y > 12.5) 2.2 else 1.3)
+            and Option.forAll(g -> Ground.isOpen(at, g), plan)
+            and not isField(plan, site, at)
+            and not (site != Site.Terrace and roadAt(site, at, if (away < 3.0) 1.0 else 0.0) > 0.3)
+            and not (stage == 3 and isDitch(x, z))
+            and Option.forAll(q -> Vec2.distanceTo(at, q) > 2.0, hutAt(site))
+            // 1 つ目の池は目が近い。手前は、画面の下の左右のすみにだけ植える
+            and (stage != 1 or beyond > 0.0 or aside < -11.0 or (beyond < -6.0 and aside > 3.8) or (beyond < -8.5 and aside < -3.8))
+            and not hides(stage, plan, x, z)
+
+    // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
+    /// 見ている向きの、木の影になる近さに水があるか。
+    def hides(stage: Int32, plan: Option[Ground.Plan], x: Float64, z: Float64): Bool =
+        List.exists(d -> {
             let (bx, bz) = Stage.beyond(stage, d, x, z);
             let (_, site, at) = heightAt(stage, plan, bx, bz);
             isWater(site, at) or (stage == 3 and isDitch(bx, bz))
-        }, ds);
+        }, 1.2 :: 2.4 :: 3.6 :: 4.8 :: Nil)
+
+    /// 小屋の建つ所。
+    def hutAt(site: Site): Option[Vec2.Vec2] = match site {
+        case Site.Terrace => Some({ x = 15.9, y = 12.9 })
+        case Site.Valley => Some({ x = 5.4, y = 14.3 })
+        case Site.Lake => Some({ x = 17.8, y = 14.3 })
+        case Site.Fringe => None
+    }
+
+    /// 林の外の、草・茂み・ヨシ・石。
+    def undergrowth(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
+        let (x0, x1, z0, z1) = reachOf(stage);
         List.flatMap(iz -> List.filterMap(ix -> {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
-            let isCedarLand = Woods.isCedarLand(stage, Int32.toFloat64(ix), Int32.toFloat64(iz));
-            // 杉は人が植えたので、列がそろう
-            let stray = if (isCedarLand) 0.4 else 0.8;
-            let (x, z) = (Int32.toFloat64(ix) + stray * (s(1) - 0.5), Int32.toFloat64(iz) + stray * (s(2) - 0.5));
+            let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
             let (h, site, at) = heightAt(stage, plan, x, z);
             let away = Stage.awayAt(site, at);
             let up = h - Stage.plotOf(site)#lift;
             let put = (kind, k) -> Some((kind, Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.85 + 0.35 * s(4)), k))));
-            let isForest = up > (if (site == Site.Terrace) 1.2 else 1.0);
             if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
             else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(Growth.Plant(Plants.Kind.Grass), 0.8 + 0.4 * s(6)) else None)
             else if (isField(plan, site, at)) None
@@ -217,17 +259,9 @@ mod Land {
             else if (away < 0.0) None
             else if (away < 0.7) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Reed), 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(Growth.Rock, 0.35 + 0.4 * s(6)) else None)
             else if (at#y > 13.0 and away < 3.0) (if (s(5) < 0.12) put(Growth.Plant(Plants.Kind.Bush), 0.6 + 0.4 * s(6)) else None)
-            // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
             else if (stage == 3 and isDitch(x, z)) None
-            else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
-            // 手前の林は、画面の下を埋めないようにまばらにする
-            else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
-            else if (isForest and isCedarLand) (
-                if (Int32.modulo(ix, 2) == 0 and Int32.modulo(iz, 2) == 0 and s(9) < 0.92) put(Growth.Plant(Plants.Kind.Cedar), 0.8 + 0.3 * s(6))
-                else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.6 + 0.4 * s(6)) else None)
-            else if (isForest and standsAlone(stage, ix, iz)) put(Growth.Plant(Plants.Kind.Tree), 0.85 + 0.55 * s(6))
-            else if (isForest and s(5) < 0.5 and s(5) > 0.3) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.4 * s(6))
-            else if (not isForest and away > 1.4 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
+            // 林の中は、葉が地面をおおうので何も植えない
+            else if (isWooded(stage, plan, x, z)) None
             else if (s(5) < 0.62 and s(5) > 0.5) put(Growth.Plant(Plants.Kind.Bush), 0.5 + 0.6 * s(6))
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
@@ -263,9 +297,9 @@ mod Land {
     // ---- 人の作った物 ----
 
     def works(stage: Int32, plan: Option[Ground.Plan]): List[Faces] =
-        if (stage == 1) sluice(Site.Terrace) :: hut(stage, plan, Site.Terrace, { x = 16.7, y = 12.6 }) :: Nil
-        else if (stage == 2) sluice(Site.Valley) :: hut(stage, plan, Site.Valley, { x = 5.4, y = 14.3 }) :: Nil
-        else sluice(Site.Lake) :: hut(stage, plan, Site.Lake, { x = 17.8, y = 14.3 }) :: ditch() :: Nil
+        if (stage == 1) sluice(Site.Terrace) :: hut(stage, plan, Site.Terrace) :: Nil
+        else if (stage == 2) sluice(Site.Valley) :: hut(stage, plan, Site.Valley) :: Nil
+        else sluice(Site.Lake) :: hut(stage, plan, Site.Lake) :: ditch() :: Nil
 
     /// 堤の内側に立つ、水を抜く水門。
     def sluice(site: Site): Faces =
@@ -280,7 +314,8 @@ mod Land {
             ::: (Shapes.lathe(8, (0.2, 0.0, iron) :: (0.2, 0.06, iron) :: (0.0, 0.07, iron) :: Nil) |> Shapes.move(Vec3.v3(base#x, base#y + 1.42, base#z)))
 
     /// 道具をしまう小屋。
-    def hut(stage: Int32, plan: Option[Ground.Plan], site: Site, at: Vec2.Vec2): Faces =
+    def hut(stage: Int32, plan: Option[Ground.Plan], site: Site): Faces =
+        let at = hutAt(site) |> Option.getWithDefault(Vec2.zero());
         let q = Stage.toWorld(Stage.plotOf(site), at, 0.0);
         let (h0, _, _) = heightAt(stage, plan, q#x, q#z);
         let p = Vec3.v3(q#x, h0, q#z);

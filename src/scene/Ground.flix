@@ -61,7 +61,11 @@ mod Ground {
             if (sum > 0.6) Some({ x = way / sum, y = y }) else None
         })
 
-    /// 木や草を植えてよい、平らな草地か。
+    /// 木を植えてよい所か。道・流れ・石積みのほかなら、段の斜面にも立つ。
+    pub def isOpen(at: Vec2.Vec2, p: Plan): Bool =
+        sample(at, p#soil, p) < 0.15 and sample(at, p#brook, p) < 0.05 and sample(at, p#stone, p) < 0.3
+
+    /// 草や茂みを植えてよい、平らな草地か。
     pub def isMeadow(at: Vec2.Vec2, p: Plan): Bool =
         sample(at, p#soil, p) < 0.25 and sample(at, p#brook, p) < 0.1 and List.forAll(f -> { let c = sample(at, f, p); c < 0.3 or c > 0.72 }, p#floors)
 

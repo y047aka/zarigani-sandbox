@@ -32,8 +32,8 @@ mod Stage {
     // WhyNot: 棚田の池の山はここで作らない。地図（Ground）が作る。
     /// 画面の奥の岸では、斜面がすぐそばまで迫る。手前の岸では、林道を挟んで、低くなだらかに登る。
     def slopeOf(site: Site, near: Float64): Slope =
-        let high = match site { case Site.Terrace => 0.0 case Site.Valley => 8.5 case _ => 6.0 };
-        { gap = Num.lerp(0.5, roadEnd() + 0.5, near), span = Num.lerp(7.5, 11.0, near), high = high * Num.lerp(1.0, 0.5, near) }
+        let high = match site { case Site.Terrace => 0.0 case Site.Valley => 5.5 case _ => 4.0 };
+        { gap = Num.lerp(0.5, roadEnd() + 0.5, near), span = Num.lerp(10.0, 12.0, near), high = high * Num.lerp(1.0, 0.6, near) }
 
     /// 手前の岸の林道は、岸から 1.1〜2.2 マスの所を通る。
     pub def roadStart(): Float64 = 1.1
@@ -98,6 +98,13 @@ mod Stage {
         let e = eyeAt(stage);
         let (dx, dz) = (x - e#target#x, z - e#target#z);
         (dx * Num.cos(e#yaw) - dz * Num.sin(e#yaw), dx * Num.sin(e#yaw) + dz * Num.cos(e#yaw))
+
+    // WhyNot: 遊ぶ時の画面だけで決めない。表紙は低い所から首を振るので、いちばん広く映る。
+    /// 真ん中から右へ aside・奥へ beyond の所が、表紙・道中・遊ぶ間のどこかで画面に入るか。木を植える広さを決めるのに使う。
+    pub def isInView(stage: Int32, aside: Float64, beyond: Float64): Bool =
+        let d = eyeAt(stage)#distance;
+        let ahead = beyond + 0.96 * d;
+        beyond > -3.0 - 0.51 * d and Float64.abs(aside) < 4.0 + 0.5 * (0.84 * ahead + 0.28 * d) + 0.28 * ahead
 
     /// 点 (x, z) から、見ている向きへ d だけ進んだ所。
     pub def beyond(stage: Int32, d: Float64, x: Float64, z: Float64): (Float64, Float64) =

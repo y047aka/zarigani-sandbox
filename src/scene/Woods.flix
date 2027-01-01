@@ -14,7 +14,7 @@ mod Woods {
         // 境目をまっすぐにしない
         let wave = 1.8 * Num.sin(0.31 * beyond + 0.8) + 1.1 * Num.sin(0.73 * beyond + 0.2 * aside);
         match stage {
-            case 1 => aside + wave < 1.0
+            case 1 => if (beyond > 0.0) aside + wave < -4.0 else aside + wave > 0.0
             case 2 => if (beyond > 0.0) aside + wave > 5.0 else aside + wave < -3.0
             case _ => if (beyond > 0.0) aside + wave < -19.0 or (beyond > 15.0 and aside + wave > -4.0) else aside + wave > 1.0
         }
