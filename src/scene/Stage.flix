@@ -90,7 +90,7 @@ mod Stage {
     def channelAt(away: Float64): Float64 = Num.lerp(-0.34, 0.34, ease((away + 0.75) / 1.5))
 
     /// 池の形（0）から流れの形（1）へ移る割合。
-    def streamShare(site: Site, at: Vec2.Vec2): Float64 = match streamOf(site) {
+    pub def streamShare(site: Site, at: Vec2.Vec2): Float64 = match streamOf(site) {
         case Nil => 0.0
         case mouth :: _ => ease((mouth#y - 0.6 - at#y) / 1.6)
     }

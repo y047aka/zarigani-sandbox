@@ -28,7 +28,7 @@ mod SceneView {
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
+                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), levelsOf(ponds), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
                 Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, 0.03, 0.0)))) :: soil
         };
@@ -94,6 +94,11 @@ mod SceneView {
     type alias Place = { i = Int32, p = Pond, plot = Plot, e = Env }
 
     def waterY(o: Place): Float64 = Stage.waterHeight(Pond.drawdown(o#e, o#p))
+
+    /// 1 つ目と 2 つ目の池の、いまの水面の高さ。池が 1 つなら同じ値。
+    def levelsOf(ponds: List[Place]): (Float64, Float64) =
+        let level = List.map(o -> o#plot#lift + waterY(o), ponds);
+        (List.head(level) |> Option.getWithDefault(0.0), List.last(level) |> Option.getWithDefault(0.0))
 
     def waterOf(v: In, sky: Color, o: Place): Scene3d.Instance3d =
         let sheet = Map.get(Pond.site(o#p), v#waters#sheets) |> Option.getWithDefault(v#figures#pad);

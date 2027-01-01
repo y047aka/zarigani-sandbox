@@ -10,7 +10,6 @@ mod Land {
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
         let area = areaOf(stage);
-        let floor = Woods.floorOf(area#x0, area#z0, Int32.toFloat64(area#nx) * area#step, Int32.toFloat64(area#nz) * area#step, standing(spots));
         { paddy = Mesh3d.fromPolygons(paddies(stage, plan)), rice = rice(stage, plan),
           plants = List.map(p -> {
               let many = scattered(p#mesh, Growth.Plant(p#kind), spots);
@@ -21,7 +20,8 @@ mod Land {
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage, plan)),
           ground = Ground.build(area, (x, z) -> {
               let (h, site, at) = heightAt(stage, plan, x, z);
-              (h, Ground.littered(floor(x, z), match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) }))
+              let w = match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) };
+              (h, Vec3.v3(w#x, w#y, if (site == Site.Lake) 1.0 else 0.0))
           }),
           brooks = brooksOf(stage, plan),
           burrows = List.map(site -> (site, burrowsOf(stage, plan, site)), if (stage == 1) Site.Terrace :: Nil else if (stage == 2) Site.Valley :: Nil else Site.Fringe :: Site.Lake :: Nil) }
@@ -157,12 +157,14 @@ mod Land {
         case _ => { x0 = -34.0, z0 = -52.0, step = 0.6, nx = 147, nz = 170 }
     }
 
-    /// 地図の無い池の、土・泥・石の割合。堤の上の道と、手前の岸の林道が土になる。
-    def weightsAt(site: Site, at: Vec2.Vec2): Vec3.Vec3 =
+    /// 地図の無い池の、土・泥の割合。堤の上の道と、手前の岸の林道が土になる。
+    def weightsAt(site: Site, at: Vec2.Vec2): Vec2.Vec2 =
         let away = Stage.awayAt(site, at);
         let band = (lo, hi, v) -> Num.clamp01(2.0 * (v - lo) + 0.5) * Num.clamp01(2.0 * (hi - v) + 0.5);
         let crest = band(13.8, 14.8, at#y) * Num.clamp01(2.0 * (Site.damHalf(site) + 1.6 - Float64.abs(at#x - 11.5)));
-        Vec3.v3(Float64.max(crest, roadAt(site, at, band(Stage.roadStart(), Stage.roadEnd(), away))), Ground.wetAt(at, away), 0.0)
+        // 流れの底は、池の水面より高くても濡れている
+        let bed = if (away < 0.15) 1.2 * Stage.streamShare(site, at) else 0.0;
+        { x = Float64.max(crest, roadAt(site, at, band(Stage.roadStart(), Stage.roadEnd(), away))), y = Float64.max(bed, Ground.wetAt(at, away)) }
 
     /// 林道の、手前の岸での割合。堤の道につながり、そこより下へは続かない。
     def roadAt(site: Site, at: Vec2.Vec2, wide: Float64): Float64 =
@@ -293,15 +295,6 @@ mod Land {
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
         }, List.range(x0, x1 + 1)), List.range(z0, z1 + 1))
-
-    /// 生えている物のうちの木。
-    def standing(spots: List[(Growth, Mat4.Mat4)]): List[Woods.Standing] =
-        let tree = (m, reach, isCedar) -> Some({ at = Mat4.apply(m, Vec3.zero()), reach = reach * Vec3.length(Mat4.applyDir(m, Vec3.v3(1.0, 0.0, 0.0))), isCedar = isCedar });
-        List.filterMap(s -> match s {
-            case (Growth.Plant(Plants.Kind.Tree), m) => tree(m, 2.6, false)
-            case (Growth.Plant(Plants.Kind.Cedar), m) => tree(m, 2.4, true)
-            case _ => None
-        }, spots)
 
     def scattered(mesh: Mesh3d.Mesh3d, kind: Growth, spots: List[(Growth, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
         let at = List.filter(s -> fst(s) == kind, spots) |> List.map(snd) |> List.toVector;

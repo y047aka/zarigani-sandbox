@@ -19,6 +19,6 @@ mod GroundDoc {
         DocSpec.make("ground", List#{
             DocField.float("stepHeight", r -> r#stepHeight, (v, r) -> { stepHeight = v | r }) |> DocField.range(0.0, 3.0) |> DocField.label("1 目もりの高さ（m）") |> map,
             DocField.textList("levels", r -> r#levels, (v, r) -> { levels = v | r }) |> DocField.label("高さの目もり（0 から 9、続けて a から z。0 は池のまわりの高さ）") |> map,
-            DocField.textList("kinds", r -> r#kinds, (v, r) -> { kinds = v | r }) |> DocField.label("地面（. は草、d は道、s は石。石はさかだけに出る）") |> map
+            DocField.textList("kinds", r -> r#kinds, (v, r) -> { kinds = v | r }) |> DocField.label("地面（. は草、d は道、w は流れ）") |> map
         })
 }

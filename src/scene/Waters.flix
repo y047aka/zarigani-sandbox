@@ -36,8 +36,8 @@ mod Waters {
             ::: rgb("body", bodyOf(l, murk)) ::: rgb("tint", Color.mix(l#clearTint, l#murkyTint, murk))
             ::: rgb("foam", Color.mix(l#clearFoam, l#murkyFoam, murk)) ::: rgb("sky", sky), m)
 
-    // WhyNot: 澄んだ色と泥の色を直に混ぜない。青緑と茶の間は灰色になり、池が死んで見える。
-    /// 澄んだ青緑から、藻の緑を通って、泥の茶へ。
+    // WhyNot: 澄んだ色と泥の色を直に混ぜない。濁りが取れていく途中が、ただ暗くなるだけに見える。
+    /// 底の透ける暗い緑から、藻の緑を通って、泥の茶へ。
     def bodyOf(l: WaterDoc.Rec, murk: Float64): Color =
         let green = 0.35;
         if (murk < green) Color.mix(l#clearBody, l#algaeBody, murk / green) else Color.mix(l#algaeBody, l#murkyBody, Num.clamp01((murk - green) / 0.35))
@@ -154,7 +154,7 @@ mod Waters {
             let bed = pow(mul(Field.SceneColor({ chan = chan, refraction = l#refraction, dx = k(0.0), dy = k(0.0) }), param("tint_" + c)), 2.2);
             let through = mul(mul(bed, mul(Field.Ref("keep_" + c), invert(Field.Ref("rim")))), add(k(1.0), Field.Ref("web")));
             // 深い所は底が見えないので、水そのものに差した光として足す
-            // WhyNot: 白い光を足さない。水面の照り返しに見える。水の色を明るくした青緑にする。
+            // WhyNot: 白い光を足さない。水面の照り返しに見える。水そのものの色を明るくして足す。
             let glow = mul(mul(add(param("body_" + c), mul(param("foam_" + c), k(0.12))), k(l#shaft)), mul(add(Field.Ref("web"), mul(k(0.6), Field.Ref("sun"))), invert(Field.Ref("keep_" + c))));
             pow(add(add(through, glow), mul(pow(param("sky_" + c), 2.2), Field.Ref("sheen"))), 0.4545)
         };
