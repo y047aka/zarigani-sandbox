@@ -109,7 +109,7 @@ mod SceneView {
     def leafTint(doy: Int32, i: Int32): Color =
         let warm = scatter(i, 21);
         // WhyNot: 赤をザリガニの朱色に近づけない。池の生きものが探しにくくなる。
-        let autumn = if (warm < 0.17) Color.rgb(0.90, 0.40, 0.50) else if (warm < 0.28) Color.rgb(1.24, 0.68, 0.52) else if (warm < 0.65) Color.rgb(1.5, 1.06, 0.48) else Color.rgb(1.15, 1.0, 0.8);
+        let autumn = if (warm < 0.17) Color.rgb(1.26, 0.52, 0.62) else if (warm < 0.28) Color.rgb(1.42, 0.77, 0.58) else if (warm < 0.65) Color.rgb(1.5, 1.06, 0.48) else Color.rgb(1.15, 1.0, 0.8);
         let fresh = if (scatter(i, 23) < 0.5) Color.rgb(1.3, 1.34, 0.66) else Color.rgb(1.16, 1.26, 0.72);
         let base = seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), autumn, Color.rgb(1.05, 1.0, 1.0));
         Shapes.shadeAny(0.92 + 0.16 * scatter(i, 5), Color.mix(base, fresh, freshAt(doy)))
