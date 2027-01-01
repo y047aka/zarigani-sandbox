@@ -24,32 +24,32 @@ mod LookDoc {
           view = PostStack.ViewTransform.AgX, exposure = 0.35, saturation = 1.12, gain = Color.rgb(1.05, 0.99, 0.9), bloom = 0.25, vignette = 0.22, fxaa = true }
 
     def spec(): DocSpec.Spec[Rec] =
-        let sun = DocField.group("太陽と影");
+        let sun = DocField.group("日光と影");
         let air = DocField.group("空と霞");
         let post = DocField.group("ポストプロセス");
         DocSpec.make("look", List#{
-            DocField.float("sunElevation", r -> r#sunElevation, (v, r) -> { sunElevation = v | r }) |> DocField.range(5.0, 89.0) |> DocField.label("太陽の高さ（度）") |> sun,
-            DocField.float("sunAzimuth", r -> r#sunAzimuth, (v, r) -> { sunAzimuth = v | r }) |> DocField.range(-180.0, 180.0) |> DocField.label("太陽の方位（度・+Z 側から +X へ）") |> sun,
-            DocField.float("sunIntensity", r -> r#sunIntensity, (v, r) -> { sunIntensity = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("太陽の強さ") |> sun,
-            DocField.hex("sunColor", r -> r#sunColor, (v, r) -> { sunColor = v | r }) |> DocField.label("太陽の色") |> sun,
-            DocField.float("shadowStrength", r -> r#shadowStrength, (v, r) -> { shadowStrength = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("影の濃さ（0 から 1）") |> sun,
-            DocField.float("shadowDistance", r -> r#shadowDistance, (v, r) -> { shadowDistance = v | r }) |> DocField.range(5.0, 150.0) |> DocField.label("影を描く奥行き（m）") |> sun,
-            DocField.int("shadowMapSize", r -> r#shadowMapSize, (v, r) -> { shadowMapSize = v | r }) |> DocField.range(256.0, 4096.0) |> DocField.label("影の地図の一辺（画素。0 で影なし）") |> sun,
+            DocField.float("sunElevation", r -> r#sunElevation, (v, r) -> { sunElevation = v | r }) |> DocField.range(5.0, 89.0) |> DocField.label("日光の高さ（度）") |> sun,
+            DocField.float("sunAzimuth", r -> r#sunAzimuth, (v, r) -> { sunAzimuth = v | r }) |> DocField.range(-180.0, 180.0) |> DocField.label("日光の方位（度・+Z 側から +X へ）") |> sun,
+            DocField.float("sunIntensity", r -> r#sunIntensity, (v, r) -> { sunIntensity = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("日光のつよさ") |> sun,
+            DocField.hex("sunColor", r -> r#sunColor, (v, r) -> { sunColor = v | r }) |> DocField.label("日光の色") |> sun,
+            DocField.float("shadowStrength", r -> r#shadowStrength, (v, r) -> { shadowStrength = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("影のこさ（0 から 1）") |> sun,
+            DocField.float("shadowDistance", r -> r#shadowDistance, (v, r) -> { shadowDistance = v | r }) |> DocField.range(5.0, 150.0) |> DocField.label("影をえがく奥行き（m）") |> sun,
+            DocField.int("shadowMapSize", r -> r#shadowMapSize, (v, r) -> { shadowMapSize = v | r }) |> DocField.range(256.0, 4096.0) |> DocField.label("影のマップの一辺（点の数。0 で影なし）") |> sun,
             DocField.hex("ambient", r -> r#ambient, (v, r) -> { ambient = v | r }) |> DocField.label("どこにでも当たる光") |> air,
             DocField.float("hemisphere", r -> r#hemisphere, (v, r) -> { hemisphere = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("上を向く面ほど明るくする量") |> air,
             DocField.float("fogNear", r -> r#fogNear, (v, r) -> { fogNear = v | r }) |> DocField.range(0.0, 200.0) |> DocField.label("霞の始まる距離（m）") |> air,
-            DocField.float("fogFar", r -> r#fogFar, (v, r) -> { fogFar = v | r }) |> DocField.range(1.0, 300.0) |> DocField.label("霞が濃くなりきる距離（m）") |> air,
+            DocField.float("fogFar", r -> r#fogFar, (v, r) -> { fogFar = v | r }) |> DocField.range(1.0, 300.0) |> DocField.label("霞がこくなりきる距離（m）") |> air,
             DocField.hex("fog", r -> r#fog, (v, r) -> { fog = v | r }) |> DocField.label("霞の色") |> air,
             DocField.hex("skyTop", r -> r#skyTop, (v, r) -> { skyTop = v | r }) |> DocField.label("空の天辺の色") |> air,
             DocField.hex("skyHorizon", r -> r#skyHorizon, (v, r) -> { skyHorizon = v | r }) |> DocField.label("地平線の近くの空の色") |> air,
             DocField.hex("skyGround", r -> r#skyGround, (v, r) -> { skyGround = v | r }) |> DocField.label("地平線より下の色") |> air,
-            DocField.choice("view", r -> r#view, (v, r) -> { view = v | r }, viewName, List#{ PostStack.ViewTransform.AgX, PostStack.ViewTransform.Standard }) |> DocField.label("曲線（agx = 明るい所を白飛びさせない）") |> post,
-            DocField.float("exposure", r -> r#exposure, (v, r) -> { exposure = v | r }) |> DocField.range(-4.0, 4.0) |> DocField.label("露出（段）") |> post,
-            DocField.float("saturation", r -> r#saturation, (v, r) -> { saturation = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("彩度") |> post,
-            DocField.rgb("gain", r -> r#gain, (v, r) -> { gain = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("明るい所の掛け目") |> post,
+            DocField.choice("view", r -> r#view, (v, r) -> { view = v | r }, viewName, List#{ PostStack.ViewTransform.AgX, PostStack.ViewTransform.Standard }) |> DocField.label("まがり方（agx = 明るい所をつぶさない）") |> post,
+            DocField.float("exposure", r -> r#exposure, (v, r) -> { exposure = v | r }) |> DocField.range(-4.0, 4.0) |> DocField.label("明るさ（段）") |> post,
+            DocField.float("saturation", r -> r#saturation, (v, r) -> { saturation = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("色のあざやかさ") |> post,
+            DocField.rgb("gain", r -> r#gain, (v, r) -> { gain = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("明るい所のかけ目") |> post,
             DocField.float("bloom", r -> r#bloom, (v, r) -> { bloom = v | r }) |> DocField.range(0.0, 2.0) |> DocField.label("明るい所のにじみ（0 でにじませない）") |> post,
             DocField.float("vignette", r -> r#vignette, (v, r) -> { vignette = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("周りを暗く") |> post,
-            DocField.bool("fxaa", r -> r#fxaa, (v, r) -> { fxaa = v | r }) |> DocField.label("縁のならし（FXAA）") |> post
+            DocField.bool("fxaa", r -> r#fxaa, (v, r) -> { fxaa = v | r }) |> DocField.label("ふちのならし（FXAA）") |> post
         })
 
     // WhyNot: AgX と Standard のほかを名前に出さない — Doc で選べるのは 2 つだけで、ほかの曲線は名前の無い値として agx に読み戻る。

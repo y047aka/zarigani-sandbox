@@ -29,7 +29,7 @@ mod SceneView {
             case None => Nil
             case Some(land) =>
                 let soil = match land#ground {
-                    case Some(g) => Scene3d.withMaterial(Ground.materialAt(turfTint(doy), g), Scene3d.meshInstance(g#mesh, Mat4.identity())) :: Nil
+                    case Some(g) => Scene3d.withMaterial(Ground.materialAt(turfTint(doy), g), Scene3d.meshInstance(g#mesh, Mat4.identity())) :: brookOf(v, land)
                     case None => Scene3d.withTint(turfTint(doy), Scene3d.meshInstance(land#turf, Mat4.identity())) :: Scene3d.meshInstance(land#bed, Mat4.identity()) :: Nil
                 };
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
@@ -44,6 +44,9 @@ mod SceneView {
           sky = Some(Scene3d.gradientSky(l#skyTop, sky, l#skyGround)), time = v#t, textures = v#waters#ripple ::: (Option.flatMap(l1 -> l1#ground, v#land) |> Option.map(g -> g#textures) |> Option.getWithDefault(Nil)),
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
+
+    def brookOf(v: In, land: Land.Built): List[Scene3d.Instance3d] =
+        Option.toList(land#brook) |> List.map(m -> Scene3d.meshInstance(m, Mat4.identity()) |> Scene3d.withMaterial(v#waters#brook) |> Scene3d.withInstanceCastShadows(false))
 
     // WhyNot: 太陽の向きと取り違えない。travel は光の進む向き（太陽の向きの逆）。
     def sunDirection(l: LookDoc.Rec): Vec3.Vec3 =

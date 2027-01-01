@@ -2,19 +2,19 @@
 mod Waters {
     use Site.Site
     use fge::{Color, Mat4, Mesh3d, Num, Scene3d, ShaderDoc, Texture3d, Vec2, Vec3}
-    use fge::ShaderDoc.{Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
+    use fge::ShaderDoc.{Axis, Axis3, BinOp, Field, Out, Shade, TexChan, UnOp}
 
-    pub type alias Built = { ripple = List[Texture3d.Texture3d], look = WaterDoc.Rec, material = Scene3d.Material3d, ring = Scene3d.Material3d, patch = Mesh3d.Mesh3d, drop = Mesh3d.Mesh3d, sheets = Map[Site, Mesh3d.Mesh3d] }
+    pub type alias Built = { ripple = List[Texture3d.Texture3d], look = WaterDoc.Rec, material = Scene3d.Material3d, ring = Scene3d.Material3d, brook = Scene3d.Material3d, patch = Mesh3d.Mesh3d, drop = Mesh3d.Mesh3d, sheets = Map[Site, Mesh3d.Mesh3d] }
 
     pub def build(look: WaterDoc.Doc): Built =
         let ripple = rippleMap();
-        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
+        { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple)), ring = ringMaterial(), brook = brookMaterial(WaterDoc.rec(look), nameOf(ripple)), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
           sheets = Map#{Site.Terrace => sheet(Site.Terrace, 6.0, 17.0, 7.6), Site.Valley => sheet(Site.Valley, -1.0, 24.0, -0.8),
                         Site.Fringe => sheet(Site.Fringe, 4.6, 18.4, 6.4), Site.Lake => sheet(Site.Lake, -1.0, 24.0, -0.8)} }
 
     /// 材質だけを look から作り直す。
     pub def painted(look: WaterDoc.Doc, w: Built): Built =
-        { look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(w#ripple)) | w }
+        { look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(w#ripple)), brook = brookMaterial(WaterDoc.rec(look), nameOf(w#ripple)) | w }
 
     def nameOf(ripple: List[Texture3d.Texture3d]): String = List.head(ripple) |> Option.map(Texture3d.name) |> Option.getWithDefault("")
 
@@ -86,6 +86,26 @@ mod Waters {
         let alpha = Field.Un({ op = UnOp.Sat, of = mul(edge, add(mul(param("power"), add(Field.Ref("light"), Field.Ref("dark"))), Field.Ref("foam"))) });
         Scene3d.material({ name = "ring", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = tone(0.12, 0.86), g = tone(0.13, 0.93), b = tone(0.10, 0.95) }), alpha = alpha }) })
             |> Scene3d.withAlphaBlend(true)
+
+    // WhyNot: 池の水と同じ材質を使わない。模様の進む向きが場面に固定で、流れの曲がりに沿わない。
+    /// 池へ注ぐ流れ。光の筋が下流へ進み、段を下りる所は速い白い泡になる。
+    def brookMaterial(l: WaterDoc.Rec, ripple: String): Scene3d.Material3d =
+        let u = Field.Uv({ axis = Axis.U });
+        let v = Field.Uv({ axis = Axis.V });
+        // across・along は、1 マスに入る模様の数。pace は元の速さの何倍か
+        let read = (across, along, pace, shift) -> Field.At({ u = add(mul(u, k(across)), k(shift)), v = Field.Time({ scale = 0.0 - pace * along * l#brookSpeed, offset = mul(v, k(along)) }),
+                                                              of = Field.Sampler({ filter = ShaderDoc.FilterMode.Linear, of = Field.Tex({ name = ripple, chan = TexChan.R }) }) });
+        let cross = (a, b) -> invert(rise(0.0, 0.13, Field.Un({ op = UnOp.Abs, of = add(add(a, b), k(-1.0)) })));
+        let shared = ("streak", pow(cross(read(0.34, 0.13, 1.0, 0.0), read(0.47, 0.19, 1.45, 0.37)), 1.6))
+            :: ("fall", rise(0.02, 0.3, invert(Field.Normal({ axis = Axis3.Y }))))
+            :: ("foam", mul(Field.Ref("fall"), rise(0.4, 0.72, read(0.9, 0.3, 2.2, 0.61))))
+            :: ("light", Field.Un({ op = UnOp.Sat, of = add(mul(Field.Ref("streak"), k(l#brookShine)), mul(Field.Ref("foam"), k(0.75))) })) :: Nil;
+        let edge = mul(rise(0.06, 0.26, u), invert(rise(0.74, 0.94, u)));
+        let tone = (lo, hi) -> Field.Blend({ a = k(lo), b = k(hi), by = Field.Ref("light") });
+        Scene3d.material({ name = "brook", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = Shade.Rgb({ r = tone(0.30, 0.90), g = tone(0.45, 0.96), b = tone(0.43, 0.96) }),
+                           alpha = mul(edge, Field.Blend({ a = k(0.5), b = k(0.95), by = Field.Ref("light") })) }) })
+            |> Scene3d.withAlphaBlend(true)
+            |> Scene3d.withMetallicRoughness(0.0, 0.35)
 
     // ---- 材質 ----
 

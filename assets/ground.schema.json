@@ -5,7 +5,7 @@
       "default": [],
       "group": "地図",
       "kind": "field",
-      "label": "地面（. は草、d は道、s は石。石は斜面だけに出る）",
+      "label": "地面（. は草、d は道、s は石。石はさかだけに出る）",
       "order": 3,
       "type": {
         "list": "text"

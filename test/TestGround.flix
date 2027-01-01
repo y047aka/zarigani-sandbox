@@ -18,6 +18,11 @@ mod TestGround {
     def testEmptyMapIsFlat(): Unit \ Assert =
         Assert.assertEq(expected = 0.0, Ground.riseAt({ x = 1.5, y = 7.5 }, Ground.planOf(GroundDoc.rec(GroundDoc.defaults()))))
 
+    /// 流れの真ん中は、地図の w の列を通る。
+    @Test
+    def testBrookFollowsTheMap(): Unit \ Assert =
+        Assert.assertEq(expected = Some(0.5), Ground.courseOf(Ground.planOf({ stepHeight = 0.5, levels = List.repeat(5, "0000000"), kinds = List.repeat(5, "...w...") })) |> List.head |> Option.map(at -> at#x))
+
     /// 段の境目の斜面には、木も草も植えない。
     @Test
     def testNothingGrowsOnTheStep(): Unit \ Assert =

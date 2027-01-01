@@ -24,9 +24,9 @@ mod KeysDoc {
             DocField.keyList("up", r -> r#up, (v, r) -> { up = v | r }) |> DocField.label("奥へ歩く"),
             DocField.keyList("down", r -> r#down, (v, r) -> { down = v | r }) |> DocField.label("手前へ歩く"),
             DocField.keyList("left", r -> r#left, (v, r) -> { left = v | r }) |> DocField.label("左へ歩く"),
-            DocField.keyList("right", r -> r#right, (v, r) -> { right = v | r }) |> DocField.label("右へ歩く"),
-            DocField.keyList("menu", r -> r#menu, (v, r) -> { menu = v | r }) |> DocField.label("メニューを開く・閉じる"),
-            DocField.keyList("skills", r -> r#skills, (v, r) -> { skills = v | r }) |> DocField.label("スキルを開く・閉じる"),
-            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報の一覧を開く・閉じる")
+            DocField.keyList("right", r -> r#right, (v, r) -> { right = v | r }) |> DocField.label("みぎへ歩く"),
+            DocField.keyList("menu", r -> r#menu, (v, r) -> { menu = v | r }) |> DocField.label("メニューを開く・とじる"),
+            DocField.keyList("skills", r -> r#skills, (v, r) -> { skills = v | r }) |> DocField.label("スキルを開く・とじる"),
+            DocField.keyList("layer", r -> r#layer, (v, r) -> { layer = v | r }) |> DocField.label("池に重ねる情報の一覧を開く・とじる")
         })
 }

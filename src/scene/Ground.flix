@@ -49,6 +49,18 @@ mod Ground {
     pub def riseAt(at: Vec2.Vec2, p: Plan): Float64 =
         List.foldLeft((h, f) -> h + p#step * ease(0.4, 0.6, sample(at, f, p)), 0.0, p#floors) - 0.22 * ease(0.2, 0.55, sample(at, p#brook, p))
 
+    /// 流れの真ん中を、上流から下流へ4 分の 1 マスずつ。流れの無い地図では空。
+    pub def courseOf(p: Plan): List[Vec2.Vec2] =
+        List.range(0, 4 * p#rows) |> List.filterMap(j -> {
+            let y = corner()#y + 0.5 + 0.25 * Int32.toFloat64(j);
+            let (sum, way) = List.foldLeft((acc, i) -> {
+                let x = corner()#x + 0.5 + Int32.toFloat64(i);
+                let w = sample({ x = x, y = y }, p#brook, p);
+                (fst(acc) + w, snd(acc) + w * x)
+            }, (0.0, 0.0), List.range(0, p#cols));
+            if (sum > 0.6) Some({ x = way / sum, y = y }) else None
+        })
+
     /// 木や草を植えてよい、平らな草地か。
     pub def isMeadow(at: Vec2.Vec2, p: Plan): Bool =
         sample(at, p#soil, p) < 0.25 and sample(at, p#brook, p) < 0.1 and List.forAll(f -> { let c = sample(at, f, p); c < 0.3 or c > 0.72 }, p#floors)

@@ -26,12 +26,12 @@ mod Stage {
     def bumps(x: Float64, y: Float64): Float64 =
         0.5 * Num.sin(0.55 * x + 1.3) * Num.cos(0.48 * y + 0.4) + 0.3 * Num.sin(1.1 * x - 0.7 * y) + 0.2 * Num.cos(0.9 * y + 1.7 * x)
 
-    /// 山の高さと、段々に刻む高さ。
-    def hillOf(site: Site): (Float64, Float64) = match site {
-        case Site.Terrace => (0.0, 0.0)
-        case Site.Valley => (6.5, 0.0)
-        case Site.Fringe => (1.6, 0.0)
-        case Site.Lake => (1.5, 0.0)
+    /// 山の高さ。棚田の池の山は、地図（Ground）が作る。
+    def hillOf(site: Site): Float64 = match site {
+        case Site.Terrace => 0.0
+        case Site.Valley => 6.5
+        case Site.Fringe => 1.6
+        case Site.Lake => 1.5
     }
 
     /// 堤の上面の高さ。
@@ -43,9 +43,7 @@ mod Stage {
         let r = Site.radiusAt(site, x, Float64.min(y, 13.4));
         let depth = Site.depthAt(site, x, Float64.min(y, 13.4));
         let away = (r - 1.0) * (if (site == Site.Terrace) 4.5 else if (site == Site.Fringe) 6.3 else 11.0);
-        let (peak, terrace) = hillOf(site);
-        let slope = ease((away - 1.0) / 9.0) * peak * (0.85 + 0.3 * bumps(x * 0.6, y * 0.6));
-        let hill = if (terrace > 0.0) terrace * Float64.floor(slope / terrace + 0.25 * bumps(x * 0.5, y * 0.5) * ease(away - 1.0)) else slope;
+        let hill = ease((away - 1.0) / 9.0) * hillOf(site) * (0.85 + 0.3 * bumps(x * 0.6, y * 0.6));
         let bank = 0.12 + 0.3 * ease(away / 1.4) + 0.05 * bumps(x * 2.0, y * 2.0) + Float64.max(0.0, hill);
         let basin = if (r < 1.0) 0.0 - Float64.max(0.05, depth) * steep() else bank;
         // 堤：内側は急な坂、上は平ら、外側は田んぼへ下りる

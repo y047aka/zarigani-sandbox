@@ -33,6 +33,8 @@
   "ringSize": 0.8,
   "ringStrength": 0.24,
   "splashHeight": 0.45,
+  "brookSpeed": 0.7,
+  "brookShine": 0.32,
   "swellLength": 2.4,
   "version": 1,
   "web": 0.7,

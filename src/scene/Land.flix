@@ -5,7 +5,7 @@ mod Land {
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Vec2, Vec3}
 
     /// turf と leaves は季節の色を掛ける。bed・paddy・fixed は掛けない。
-    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, leaves = List[MultiMesh3d.MultiMesh3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Option[Ground.Built] }
+    pub type alias Built = { turf = Mesh3d.Mesh3d, bed = Mesh3d.Mesh3d, paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, leaves = List[MultiMesh3d.MultiMesh3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Option[Ground.Built], brook = Option[Mesh3d.Mesh3d] }
 
     pub def build(stage: Int32, plan: Option[Ground.Plan]): Built =
         let ground = groundOf(stage, plan);
@@ -17,7 +17,36 @@ mod Land {
           leaves = scattered(canopy(), 0, spots) :: scattered(pine(), 1, spots) :: scattered(bush(), 2, spots) :: scattered(tuft(), 3, spots) :: Nil,
           fixed = scattered(trunk(), 0, spots) :: scattered(trunk(), 1, spots) :: scattered(rock(), 4, spots) :: scattered(cane(), 5, spots)
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)),
-          ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan) }
+          ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan),
+          brook = Option.flatMap(g -> brookOf(stage, g), plan) }
+
+    /// 流れの水面。曲がりに沿った帯で、u は岸から岸（0〜1）、v は上流からの道のり（マス）。
+    def brookOf(stage: Int32, plan: Ground.Plan): Option[Mesh3d.Mesh3d] =
+        let bed = List.map(at -> {
+            let w = Stage.toWorld(Stage.plotOf(Site.Terrace), at, 0.0);
+            let (h, _, _) = heightAt(stage, Some(plan), w#x, w#z);
+            Vec3.v3(w#x, h, w#z)
+        }, Ground.courseOf(plan)) |> List.toVector;
+        let n = Vector.length(bed);
+        let near = i -> Vector.get(Num.clampInt(0, n - 1, i), bed);
+        // 段の角を前後とならして、水がなめらかに落ちるようにする
+        let course = Vector.init(i -> {
+            let mean = List.foldLeft((s, d) -> s + near(i + d)#y, 0.0, List.range(-3, 4)) / 7.0;
+            Vec3.v3(near(i)#x, Float64.max(mean + 0.11, near(i)#y + 0.05), near(i)#z)
+        }, n);
+        let at = i -> Vector.get(Num.clampInt(0, n - 1, i), course);
+        // 幅の向きは、前後の点を結んだ線に直角
+        let side = (i, k) -> {
+            let (a, b) = (at(i - 1), at(i + 1));
+            let (dx, dz) = (b#x - a#x, b#z - a#z);
+            // 池へ入る所では細くして、四角い端を見せない
+            let half = k * 0.7 * Num.clamp(0.1, 1.0, Int32.toFloat64(n - 1 - i) / 7.0) / Float64.max(0.001, Num.sqrt(dx * dx + dz * dz));
+            Vec3.v3(at(i)#x - dz * half, at(i)#y, at(i)#z + dx * half)
+        };
+        let uv = (x, i) -> ({ x = x, y = 0.25 * Int32.toFloat64(i) }: Vec2.Vec2);
+        let faces = List.map(i -> { points = side(i, -1.0) :: side(i, 1.0) :: side(i + 1, 1.0) :: side(i + 1, -1.0) :: Nil,
+                                    uvs = uv(0.0, i) :: uv(1.0, i) :: uv(1.0, i + 1) :: uv(0.0, i + 1) :: Nil, color = Color.rgb(1.0, 1.0, 1.0) }, List.range(0, n - 1));
+        if (n < 2) None else Mesh3d.fromTexturedPolygons(faces) |> Result.toOption
 
     enum Kind with Eq { case Turf case Bed case Paddy }
 
@@ -45,7 +74,8 @@ mod Land {
         Stage.isPaddy(site, at) and Option.forAll(g -> Ground.riseAt(at, g) < 0.05, plan) and (site != Site.Terrace or Float64.abs(at#x - 11.5) < 5.3)
 
     def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
-        let (x0, z0, nx, nz) = if (stage == 1) (-14.0, -27.0, 84, 84) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
+        // 棚田の池は、田んぼの所だけ作る。ほかは Ground の 1 枚が受け持つ
+        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
         let step = 0.5;
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
@@ -74,14 +104,13 @@ mod Land {
         else if (stage != 3 and isField(plan, site, at) or (site == Site.Lake and Stage.isPaddy(site, at))) (Kind.Paddy, Shapes.rgb(178, 194, 178))
         else if (at#y >= 13.9 and at#y < 14.9 and rise < 0.3) (Kind.Bed, Shapes.rgb(196, 170, 122))
         else if (h < 0.26 and Site.radiusAt(site, at#x, at#y) < 1.14 and at#y < 13.6) (Kind.Bed, Shapes.rgb(158, 134, 92))
-        else if (site == Site.Terrace and rise > 0.4 and at#y < 13.5) (Kind.Bed, Shapes.rgb(134, 124, 86))
         else (Kind.Turf, Color.mix(Shapes.rgb(150, 182, 92), Shapes.rgb(112, 152, 78), Num.clamp01(h / 4.0)))
 
     // ---- 生えている物 ----
 
     /// 田んぼに並ぶ稲の株。
     def rice(stage: Int32, plan: Option[Ground.Plan]): MultiMesh3d.MultiMesh3d =
-        let (halfX, z1) = if (stage == 1) (40, -5) else if (stage == 2) (40, -7) else (40, -7);
+        let (halfX, z1) = if (stage == 1) (14, -14) else if (stage == 2) (40, -7) else (40, -7);
         let at = List.flatMap(iz -> List.filterMap(ix -> {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
             let (h, site, p) = heightAt(stage, plan, x, z);
@@ -103,12 +132,12 @@ mod Land {
             if (Option.exists(g -> not Ground.isMeadow(at, g), plan)) None
             else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(3, 0.8 + 0.4 * s(6)) else None)
             else if (isField(plan, site, at)) None
-            // WhyNot: 目の前の斜面に高い木を植えない。池が隠れる。
-            else if (stage == 1 and at#x < 7.0 and r >= 1.10) (if (s(5) < 0.07) put(2, 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
+            // WhyNot: 目の前の斜面に高い木を植えない。池と流れが隠れる。
+            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and r >= 1.10) (if (s(5) < 0.07) put(2, 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
             else if (r < 1.0) None
             else if (r < 1.10) (if (s(5) < 0.3) put(5, 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(4, 0.35 + 0.4 * s(6)) else None)
             // WhyNot: 手前の田んぼの側に高い木を植えない。池が隠れる。
-            else if (stage != 1 and at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
+            else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
             else if (isForest and s(5) < 0.5) put(if (s(7) < 0.42) 1 else 0, 0.75 + 0.6 * s(6))
             else if (r > 1.18 and s(5) > 0.93) put(0, 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(2, 0.5 + 0.6 * s(6))
