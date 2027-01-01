@@ -28,7 +28,7 @@ mod SceneView {
         let ground = match v#land {
             case None => Nil
             case Some(land) =>
-                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brookOf(v, sky, land);
+                let soil = Scene3d.withMaterial(Ground.materialAt(turfTint(doy), land#ground), Scene3d.meshInstance(land#ground#mesh, Mat4.identity())) :: brooksOf(v, sky, land);
                 // 田んぼは地面の 1 枚に重ねて置くので、わずかに浮かせる
                 Scene3d.withTint(paddyTint(doy), Scene3d.meshInstance(land#paddy, Mat4.translate(Vec3.v3(0.0, 0.03, 0.0)))) :: soil
         };
@@ -42,8 +42,8 @@ mod SceneView {
           environment = { ambient = l#ambient, hemisphere = l#hemisphere, toonSteps = 0, fog = Some({ color = sky, near = l#fogNear + v#eye#distance, far = l#fogFar + v#eye#distance }), background = None }
           | Scene3d.scene(Stage.cameraOf(v#eye), World.size()) }
 
-    def brookOf(v: In, sky: Color, land: Land.Built): List[Scene3d.Instance3d] =
-        Option.toList(land#brook) |> List.map(m -> Scene3d.meshInstance(m, Mat4.identity()) |> Scene3d.withMaterial(Waters.brookAt(List.head(v#village#ponds) |> Option.map(p -> p#turbidity) |> Option.getWithDefault(0.0), sky, v#waters)) |> Scene3d.withInstanceCastShadows(false))
+    def brooksOf(v: In, sky: Color, land: Land.Built): List[Scene3d.Instance3d] =
+        List.map(b -> Scene3d.meshInstance(b#mesh, Mat4.identity()) |> Scene3d.withMaterial(Waters.brookAt(List.head(List.drop(b#pond, v#village#ponds)) |> Option.map(p -> p#turbidity) |> Option.getWithDefault(0.0), sky, v#waters)) |> Scene3d.withInstanceCastShadows(false), land#brooks)
 
     // WhyNot: 太陽の向きと取り違えない。travel は光の進む向き（太陽の向きの逆）。
     def sunDirection(l: LookDoc.Rec): Vec3.Vec3 =
@@ -286,10 +286,10 @@ mod SceneView {
             case None => Nil
             case Some(way) => List.take(24, way#climbers) |> List.map(c -> {
                 let at = Land.ditchAt(Num.lerp(c#was, c#at, v#village#clock));
-                Mat4.trs(Vec3.v3(at#x + 0.5 * (scatter(c#id, 1) - 0.5), at#y + 0.5, at#z), Vec3.v3(0.0, 0.3 * Num.sin(v#t * 2.2 + Int32.toFloat64(c#id)), 0.0), Vec3.v3(0.5, 0.5, 0.5))
+                Mat4.trs(Vec3.v3(at#x + 0.5 * (scatter(c#id, 1) - 0.5), at#y + 0.02, at#z), Vec3.v3(0.0, 0.3 * Num.sin(v#t * 2.2 + Int32.toFloat64(c#id)), 0.0), Vec3.v3(0.5, 0.5, 0.5))
             })
         };
-        let gate = if (Pond.knows(Skill.CanalNet, o#e)) { let at = Land.ditchAt(Canal.netAt()); Mat4.trs(Vec3.v3(at#x, at#y + 0.4, at#z), Vec3.v3(0.0, 0.0, 0.0), Vec3.v3(1.2, 1.1, 1.0)) :: Nil } else Nil;
+        let gate = if (Pond.knows(Skill.CanalNet, o#e)) { let at = Land.ditchAt(Canal.netAt()); Mat4.trs(Vec3.v3(at#x, at#y - 0.05, at#z), Vec3.v3(0.0, 0.0, 0.0), Vec3.v3(1.2, 1.1, 1.0)) :: Nil } else Nil;
         many(v#figures#adult, climbing) :: many(v#figures#mesh, gate) :: Nil
 
     // ---- 人 ----

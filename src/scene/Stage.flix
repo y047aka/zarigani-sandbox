@@ -39,17 +39,88 @@ mod Stage {
     pub def roadStart(): Float64 = 1.1
     pub def roadEnd(): Float64 = 2.2
 
+    // ---- 池へ注ぐ流れ ----
+
+    // WhyNot: 棚田の池の流れはここに書かない。地図（Ground）が持つ。
+    /// 流れの真ん中を、池の上流の端から山へたどる点（盤の座標）。
+    def streamOf(site: Site): List[Vec2.Vec2] =
+        let b = (x, y) -> ({ x = x, y = y }: Vec2.Vec2);
+        match site {
+            case Site.Terrace => Nil
+            case Site.Valley => b(16.6, -8.4) :: b(15.2, -12.0) :: b(11.8, -14.8) :: b(10.2, -18.0) :: b(7.6, -21.5) :: b(6.0, -27.0) :: Nil
+            case Site.Fringe => b(8.9, 1.6) :: b(9.6, -1.5) :: b(12.2, -4.6) :: b(13.4, -8.0) :: b(16.2, -12.0) :: b(17.0, -16.0) :: b(19.0, -26.0) :: Nil
+            case Site.Lake => b(20.0, -6.4) :: b(21.2, -9.5) :: b(24.6, -12.2) :: b(26.2, -15.5) :: b(30.0, -19.0) :: b(37.0, -26.0) :: Nil
+        }
+
+    /// 流れの幅の半分（マス）。
+    pub def streamHalf(): Float64 = 0.8
+
+    // WhyNot: 満水の水ぎわで終わらせない。水を抜いた池では、流れが途中で切れて見える。
+    /// 流れの真ん中を、上流から下流へ 4 分の 1 マスずつ。角は丸め、池の底まで続ける。流れの無い池では空。
+    pub def courseOf(site: Site): List[Vec2.Vec2] =
+        match streamOf(site) {
+            case mouth :: rest => match List.last(rest) {
+                case Some(top) => List.range(0, Num.floorInt(4.0 * (mouth#y + 5.0 - top#y))) |> List.map(i -> { let y = top#y + 0.25 * Int32.toFloat64(i); { x = Num.lerp(streamX(site, y), Site.axisAt(site, y), Num.clamp01((y - mouth#y) / 2.0)), y = y } })
+                case None => Nil
+            }
+            case Nil => Nil
+        }
+
+    /// 流れの真ん中が、その行で通る x。前後の行とならして、折れ目を見せない。
+    def streamX(site: Site, y: Float64): Float64 =
+        let points = streamOf(site);
+        let legs = List.zip(points, List.drop(1, points));
+        let first = List.head(points) |> Option.map(p -> p#x) |> Option.getWithDefault(0.0);
+        let raw = v -> List.foldLeft((x, leg) -> { let (a, b) = leg; if (v > a#y) x else Num.lerp(a#x, b#x, Num.clamp01((a#y - v) / (a#y - b#y))) }, first, legs);
+        0.2 * (raw(y - 1.4) + raw(y - 0.7) + raw(y) + raw(y + 0.7) + raw(y + 1.4))
+
+    /// 流れの岸からの距離。流れの中では負。
+    def offStream(site: Site, at: Vec2.Vec2): Float64 = match streamOf(site) {
+        case Nil => 99.0
+        case mouth :: _ =>
+            let y = Float64.min(at#y, mouth#y);
+            // 斜めに流れる所で太くならないよう、傾きで割る
+            let lean = (streamX(site, y - 0.5) - streamX(site, y + 0.5));
+            let aside = (at#x - streamX(site, y)) / Num.sqrt(1.0 + lean * lean);
+            Num.sqrt(aside * aside + (at#y - y) * (at#y - y)) - streamHalf()
+    }
+
+    // WhyNot: 池の岸のように段を付けない。地面の網目より細かい段は、水ぎわがギザギザに見える。
+    /// 流れの断面。底から岸へ、なだらかにつなぐ。
+    def channelAt(away: Float64): Float64 = Num.lerp(-0.34, 0.34, ease((away + 0.75) / 1.5))
+
+    /// 池の形（0）から流れの形（1）へ移る割合。
+    def streamShare(site: Site, at: Vec2.Vec2): Float64 = match streamOf(site) {
+        case Nil => 0.0
+        case mouth :: _ => ease((mouth#y - 0.6 - at#y) / 1.6)
+    }
+
+    /// 流れに沿って、山の方へ谷底が登る高さ。
+    def climbAt(site: Site, at: Vec2.Vec2): Float64 = match streamOf(site) {
+        case Nil => 0.0
+        case mouth :: _ => 0.13 * Num.clamp(0.0, 16.0, mouth#y - 1.4 - at#y)
+    }
+
     /// 画面の手前の岸か。谷すじを境に、奥の 0 から手前の 1 へなめらかに変わる。
     pub def nearAt(site: Site, at: Vec2.Vec2): Float64 =
         let side = if (Num.sin(eyeOf(site)#yaw) < 0.0) 1.0 else -1.0;
-        ease(0.5 + 0.35 * side * (at#x - Site.axisAt(site, at#y)))
+        let axis = match streamOf(site) {
+            case mouth :: _ if at#y < mouth#y => streamX(site, at#y)
+            case _ => Site.axisAt(site, at#y)
+        };
+        ease(0.5 + 0.35 * side * (at#x - axis))
 
     /// 堤の上面の高さ。
     def damHeight(): Float64 = 0.5
 
-    /// 谷の底の端からの距離（マス）。水の中と田んぼの中では負。堤より下では、谷が下流へ広がる。
+    /// 谷の底の端からの距離（マス）。池と流れの中と田んぼの中では負。堤より下では、谷が下流へ広がる。
     pub def awayAt(site: Site, at: Vec2.Vec2): Float64 =
-        let near = Site.offshore(site, at#x, Float64.min(at#y, 13.4));
+        let near = {
+            let (pond, stream) = (Site.offshore(site, at#x, Float64.min(at#y, 13.4)), offStream(site, at));
+            // 流れ込みの付け根は、角を立てずにつなぐ
+            let h = Float64.max(0.0, 1.0 - Float64.abs(pond - stream));
+            Float64.min(pond, stream) - 0.25 * h * h
+        };
         if (at#y <= 13.4) near
         else Num.lerp(near, Float64.abs(at#x - 11.5) - Site.damHalf(site) + 0.7 - 0.5 * (at#y - 13.4), ease((at#y - 13.4) / 1.5))
 
@@ -63,13 +134,13 @@ mod Stage {
         // 堤：内側は急な坂、上は平ら、外側は田んぼへ下りる。両わきは谷の斜面に突き当たる
         let floor = if (y < 13.8) {
             let basin = if (away < 0.0) 0.0 - Float64.max(0.05, Site.depthBy(site, away, Float64.min(y, 13.4))) * steep() else bank;
-            if (y <= 13.3) basin else Num.lerp(basin, damHeight(), (y - 13.3) / 0.5)
+            if (y <= 13.3) Num.lerp(basin, channelAt(away), streamShare(site, at)) else Num.lerp(basin, damHeight(), (y - 13.3) / 0.5)
         } else if (y < 14.8) damHeight()
         else {
             let field = -0.9 - 0.45 * Float64.floor(Num.clamp(0.0, 4.0, (y - 15.9) / 2.4));
             Num.lerp(damHeight(), Num.lerp(field, damHeight(), ease(away / 2.0)), ease(y - 14.8))
         };
-        floor + hill
+        floor + hill + climbAt(site, at)
 
     pub def isPaddy(site: Site, at: Vec2.Vec2): Bool =
         at#y > 15.9 and site != Site.Fringe and Num.fract((at#y - 15.9) / 2.4) > 0.16 and Num.fract((at#x + 0.4) / 5.2) > 0.06 and awayAt(site, at) < -0.3

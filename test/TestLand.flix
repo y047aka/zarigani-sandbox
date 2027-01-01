@@ -16,4 +16,14 @@ mod TestLand {
     def testEveryShoreHasRoomForABurrow(): Unit \ Assert =
         let chart = Site.chart(Site.Valley);
         Assert.assertEq(expected = Vector.count(t -> t#shore != Site.Shore.Offshore, chart#tiles), Vector.count(b -> not Option.isEmpty(b), Land.burrowsOf(2, None, Site.Valley)))
+
+    /// 池へ注ぐ流れは、両わきの岸より低い所を通る。
+    @Test
+    def testTheStreamRunsBelowItsBanks(): Unit \ Assert =
+        Assert.assertTrue(List.forAll(at -> Stage.groundAt(Site.Valley, at) < Stage.groundAt(Site.Valley, { x = at#x + 2.5 | at }), Stage.courseOf(Site.Valley)))
+
+    /// 2 つの池の面では、それぞれの流れ込みと、あいだの水路に水が流れる。
+    @Test
+    def testEveryWaterwayHasWater(): Unit \ Assert =
+        Assert.assertEq(expected = 0 :: 1 :: 0 :: Nil, List.map(b -> b#pond, Land.brooksOf(3, None)))
 }

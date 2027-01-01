@@ -4,8 +4,11 @@ mod Land {
     use Site.Site
     use fge::{Color, Mat4, Mesh3d, Mesh3dShapes, MultiMesh3d, Num, Texture3d, Vec2, Vec3}
 
+    /// 流れる水の面と、濁りを合わせる池の番号。
+    pub type alias Brook = { pond = Int32, mesh = Mesh3d.Mesh3d }
+
     /// ground・paddy・rice・plants は季節の色を掛ける。fixed は掛けない。
-    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brook = Option[Mesh3d.Mesh3d], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
+    pub type alias Built = { paddy = Mesh3d.Mesh3d, rice = MultiMesh3d.MultiMesh3d, plants = List[(Plants.Tint, MultiMesh3d.MultiMesh3d)], textures = List[Texture3d.Texture3d], fixed = List[MultiMesh3d.MultiMesh3d], ground = Ground.Built, brooks = List[Brook], burrows = List[(Site, Vector[Option[Mat4.Mat4]])] }
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
@@ -23,7 +26,7 @@ mod Land {
               let (h, site, at) = heightAt(stage, plan, x, z);
               (h, Ground.littered(floor(x, z), match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) }))
           }),
-          brook = Option.flatMap(g -> brookOf(stage, g), plan),
+          brooks = brooksOf(stage, plan),
           burrows = List.map(site -> (site, burrowsOf(stage, plan, site)), if (stage == 1) Site.Terrace :: Nil else if (stage == 2) Site.Valley :: Nil else Site.Fringe :: Site.Lake :: Nil) }
 
     // ---- 岸の巣穴 ----
@@ -65,28 +68,47 @@ mod Land {
         let b = Vec3.cross(a, n);
         Mat4.mul(Mat4.translate(Vec3.v3(w#x, h(0.0, 0.0), w#z)), Mat4.ofLinearRows(Vec3.v3(a#x, n#x, b#x), Vec3.v3(a#y, n#y, b#y), Vec3.v3(a#z, n#z, b#z)))
 
-    /// 流れの水面。曲がりに沿った帯で、両わきは岸の地面の下に隠れる。波の模様は池と同じく場面の座標で貼る。
-    def brookOf(stage: Int32, plan: Ground.Plan): Option[Mesh3d.Mesh3d] =
+    // ---- 流れる水 ----
+
+    /// 池へ注ぐ流れと、池をつなぐ水路の水面。
+    pub def brooksOf(stage: Int32, plan: Option[Ground.Plan]): List[Brook] =
+        let on = (pond, site, course) -> Option.toList(streamOf(stage, plan, site, if (Option.isEmpty(plan)) { deep = 0.22, half = 0.95, low = -99.0 } else { deep = 0.065, half = 0.7, low = -0.03 }, course)) |> List.map(m -> { pond = pond, mesh = m });
+        match plan {
+            case Some(g) => on(0, Site.Terrace, Ground.courseOf(g))
+            case None =>
+                if (stage == 2) on(0, Site.Valley, Stage.courseOf(Site.Valley))
+                else on(0, Site.Fringe, Stage.courseOf(Site.Fringe)) ::: on(1, Site.Lake, Stage.courseOf(Site.Lake))
+                    ::: (ribbon(0.46, _ -> 1.0, Vector.init(i -> ditchAt(culvert() * (1.0 - Int32.toFloat64(i) / 16.0)), 17)) |> Option.toList |> List.map(m -> { pond = 0, mesh = m }))
+        }
+
+    /// 谷底を下る流れの水面。deep は底からの深さ、half は幅の半分、low は下流の端の高さ（満水の水面から）。両わきは岸の地面の下に隠れる。
+    def streamOf(stage: Int32, plan: Option[Ground.Plan], site: Site, size: { deep = Float64, half = Float64, low = Float64 }, way: List[Vec2.Vec2]): Option[Mesh3d.Mesh3d] =
+        let lift = Stage.plotOf(site)#lift;
         let bed = List.map(at -> {
-            let w = Stage.toWorld(Stage.plotOf(Site.Terrace), at, 0.0);
-            let (h, _, _) = heightAt(stage, Some(plan), w#x, w#z);
+            let w = Stage.toWorld(Stage.plotOf(site), at, 0.0);
+            let (h, _, _) = heightAt(stage, plan, w#x, w#z);
             Vec3.v3(w#x, h, w#z)
-        }, Ground.courseOf(plan)) |> List.toVector;
+        }, way) |> List.toVector;
         let n = Vector.length(bed);
         let near = i -> Vector.get(Num.clampInt(0, n - 1, i), bed);
         // 段の角を前後とならして、水がなめらかに落ちるようにする。下流の端は池の水面のすぐ下へもぐらせる
         let course = Vector.init(i -> {
             let mean = List.foldLeft((s, d) -> s + near(i + d)#y, 0.0, List.range(-3, 4)) / 7.0;
-            Vec3.v3(near(i)#x, Float64.max(-0.03, Num.clamp(near(i)#y + 0.04, near(i)#y + 0.11, mean + 0.065)), near(i)#z)
+            Vec3.v3(near(i)#x, Float64.max(lift + size#low, Num.clamp(near(i)#y + 0.6 * size#deep, near(i)#y + 1.7 * size#deep, mean + size#deep)), near(i)#z)
         }, n);
+        // 池へ入る所では細くして、四角い端を見せない
+        ribbon(size#half, i -> Num.clamp(0.1, 1.0, Int32.toFloat64(n - 1 - i) / 7.0), course)
+
+    /// 曲がりに沿った帯。half は幅の半分で、thin は点ごとに掛ける割合。波の模様は池と同じく場面の座標で貼る。
+    def ribbon(half: Float64, thin: Int32 -> Float64, course: Vector[Vec3.Vec3]): Option[Mesh3d.Mesh3d] =
+        let n = Vector.length(course);
         let at = i -> Vector.get(Num.clampInt(0, n - 1, i), course);
         // 幅の向きは、前後の点を結んだ線に直角
         let side = (i, k) -> {
             let (a, b) = (at(i - 1), at(i + 1));
             let (dx, dz) = (b#x - a#x, b#z - a#z);
-            // 池へ入る所では細くして、四角い端を見せない
-            let half = k * 0.7 * Num.clamp(0.1, 1.0, Int32.toFloat64(n - 1 - i) / 7.0) / Float64.max(0.001, Num.sqrt(dx * dx + dz * dz));
-            Vec3.v3(at(i)#x - dz * half, at(i)#y, at(i)#z + dx * half)
+            let wide = k * half * thin(i) / Float64.max(0.001, Num.sqrt(dx * dx + dz * dz));
+            Vec3.v3(at(i)#x - dz * wide, at(i)#y, at(i)#z + dx * wide)
         };
         let faces = List.map(i -> {
             let points = side(i, -1.0) :: side(i, 1.0) :: side(i + 1, 1.0) :: side(i + 1, -1.0) :: Nil;
@@ -106,14 +128,23 @@ mod Land {
         else {
             // 2 つの池の境目。下の大きな池の奥は、里はずれの池のわきまで入り込む
             let over = z - 9.4 - 0.9 * Float64.max(0.0, x + 3.0);
-            if (over >= 1.0) on(Site.Fringe)
-            else if (over <= -1.0) on(Site.Lake)
-            else {
-                let (a, site, at) = on(Site.Lake);
-                let (b, _, _) = on(Site.Fringe);
-                (Num.lerp(a, b, (over + 1.0) / 2.0), site, at)
-            }
+            let (h, site, at) = if (over >= 1.0) on(Site.Fringe)
+                else if (over <= -1.0) on(Site.Lake)
+                else {
+                    let (a, lake, p) = on(Site.Lake);
+                    let (b, _, _) = on(Site.Fringe);
+                    (Num.lerp(a, b, (over + 1.0) / 2.0), lake, p)
+                };
+            (dug(x, z, h), site, at)
         }
+
+    /// 水路の通る所だけ、地面を水路の底まで下げる。堤の下は管でくぐる。
+    def dug(x: Float64, z: Float64, h: Float64): Float64 =
+        let t = (z - ditchAt(0.0)#z) / (ditchAt(1.0)#z - ditchAt(0.0)#z);
+        let way = ditchAt(Num.clamp(0.0, culvert(), t));
+        let aside = Float64.abs(x - way#x);
+        if (t < -0.1 or t > culvert() or aside > 1.5) h
+        else Float64.min(h, Num.lerp(way#y - 0.35, h, Num.clamp01((aside - 0.7) / 0.8)))
 
     def isWater(site: Site, at: Vec2.Vec2): Bool = at#y < 13.6 and Stage.awayAt(site, at) < 0.0
 
@@ -333,18 +364,24 @@ mod Land {
 
     /// 上の池から下の池へ下りる水路の、場面での通り道。0 が下の池・1 が上の池。
     pub def ditchAt(t: Float64): Vec3.Vec3 =
-        let top = Stage.toWorld(Stage.plotOf(Site.Fringe), { x = 13.0, y = 13.0 }, 0.02);
-        let foot = Stage.toWorld(Stage.plotOf(Site.Lake), { x = 5.6, y = 0.2 }, 0.02);
+        let top = Stage.toWorld(Stage.plotOf(Site.Fringe), { x = 13.0, y = 13.0 }, -0.05);
+        let foot = Stage.toWorld(Stage.plotOf(Site.Lake), { x = 5.6, y = 0.2 }, 0.06);
         Vec3.v3(Num.lerp(foot#x, top#x, t) + 0.35 * Num.sin(t * 5.0), Num.lerp(foot#y, top#y, t), Num.lerp(foot#z, top#z, t))
 
+    /// 水路が堤の下の管へ入る所。ここより上流は地面の下を通る。
+    def culvert(): Float64 = 0.64
+
+    /// 水路の石積みと底。水面は brooks が張る。
     def ditch(): Faces =
-        let n = 12;
-        let at = i -> ditchAt(Int32.toFloat64(i) / Int32.toFloat64(n));
+        let n = 10;
+        let at = i -> ditchAt(culvert() * Int32.toFloat64(i) / Int32.toFloat64(n));
         let stone = Shapes.rgb(168, 162, 148);
         List.flatMap(i -> {
             let (a, b) = (at(i), at(i + 1));
-            let side = (dx, dy) -> Shapes.stick(Vec3.v3(a#x + dx, a#y + dy, a#z), Vec3.v3(b#x + dx, b#y + dy, b#z), 0.24, Shapes.shade(0.9 + 0.2 * Shapes.scatter(i, 5), stone));
-            Shapes.facing(Vec3.v3(0.0, 1.0, 0.0), Vec3.v3(a#x - 0.45, a#y + 0.5, a#z) :: Vec3.v3(b#x - 0.45, b#y + 0.5, b#z) :: Vec3.v3(b#x + 0.45, b#y + 0.5, b#z) :: Vec3.v3(a#x + 0.45, a#y + 0.5, a#z) :: Nil, Shapes.rgb(96, 146, 150))
-                :: side(-0.55, 0.55) ::: side(0.55, 0.55)
+            let side = dx -> List.flatMap(k -> Shapes.stick(Vec3.v3(a#x + dx, a#y + k, a#z), Vec3.v3(b#x + dx, b#y + k, b#z), 0.24, Shapes.shade(0.9 + 0.2 * Shapes.scatter(i, 5), stone)), 0.06 :: -0.16 :: Nil);
+            Shapes.facing(Vec3.v3(0.0, 1.0, 0.0), Vec3.v3(a#x - 0.5, a#y - 0.3, a#z) :: Vec3.v3(b#x - 0.5, b#y - 0.3, b#z) :: Vec3.v3(b#x + 0.5, b#y - 0.3, b#z) :: Vec3.v3(a#x + 0.5, a#y - 0.3, a#z) :: Nil, Shapes.rgb(120, 104, 78))
+                :: side(-0.57) ::: side(0.57)
         }, List.range(0, n))
+            // 管の口
+            ::: { let m = ditchAt(culvert()); Shapes.stick(Vec3.v3(m#x - 0.7, m#y + 0.28, m#z), Vec3.v3(m#x + 0.7, m#y + 0.28, m#z), 0.34, stone) }
 }
