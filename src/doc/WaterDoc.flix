@@ -25,7 +25,7 @@ mod WaterDoc {
         clearBody = Color.rgb(0.04, 0.42, 0.44), clearTint = Color.rgb(0.86, 1.0, 0.96), clearLoss = Color.rgb(1.3, 0.8, 0.9), clearFoam = Color.rgb(0.80, 0.90, 0.88),
         murkyBody = Color.rgb(0.43, 0.345, 0.225), murkyTint = Color.rgb(0.96, 0.84, 0.62), murkyLoss = Color.rgb(0.9, 1.0, 1.25), murkyFoam = Color.rgb(0.74, 0.63, 0.45),
         loss = 2.2, refraction = 0.006, cloud = 0.5, web = 1.3, webSize = 2.6, poolSize = 11.0, shaft = 0.3, foamWidth = 0.03,
-        roughness = 0.12, sheen = 0.03, glint = 0.1, algaeBody = Color.rgb(0.29, 0.41, 0.24),
+        roughness = 0.42, sheen = 0.03, glint = 0.1, algaeBody = Color.rgb(0.29, 0.41, 0.24),
         rippleSize = 4.6, rippleStrength = 0.5, rippleSpeed = 0.22,
         fineSize = 2.7, fineStrength = 0.4, fineSpeed = 0.17,
         swellLength = 2.4, swellHeight = 0.006,

@@ -142,7 +142,7 @@ mod Waters {
             :: ("rim", mul(invert(rise(0.0, Float64.max(0.001, l#foamWidth * Stage.steep()), depth)), k(if (l#foamWidth > 0.0) 0.45 else 0.0)))
             // 浅い岸では網がつぶれ、深い底には光が届かない
             :: ("wave", bedWave)
-            :: ("sun", mul(mul(rise(0.05, 0.5, depth), pow(invert(param("murk")), 2.0)), add(k(0.12), mul(k(1.2), pool))))
+            :: ("sun", mul(mul(rise(0.05, 0.5, depth), pow(invert(param("murk")), 3.0)), add(k(0.12), mul(k(1.2), pool))))
             :: ("web", mul(mul(add(mul(mul(band(0.07), k(1.6)), twinkle), mul(k(0.5), band(0.45))), k(l#web)), Field.Ref("sun")))
             // WhyNot: 照り返しを太陽の反射に任せない。太陽がカメラの後ろにあり、反射した光が目に届かない。
             // さざ波の斜面が空を映す。遠くの水面のように横長の帯にして、その中だけに光の筋を走らせる
