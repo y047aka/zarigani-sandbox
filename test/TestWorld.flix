@@ -77,8 +77,8 @@ mod TestWorld {
     def testScreenRightLeadsToDamAtTerrace(): Unit \ Assert =
         Assert.assertTrue(Stage.wayOn(Site.Terrace, { x = 1.0, y = 0.0 })#y > 0.9)
 
-    /// 谷あいの池では、画面の奥へ歩くと堤に近づく。
+    /// 谷あいの池では、画面の左へ歩くと堤に近づく。
     @Test
-    def testScreenFarLeadsToDamAtValley(): Unit \ Assert =
-        Assert.assertTrue(Stage.wayOn(Site.Valley, { x = 0.0, y = -1.0 })#y > 0.9)
+    def testScreenLeftLeadsToDamAtValley(): Unit \ Assert =
+        Assert.assertTrue(Stage.wayOn(Site.Valley, { x = -1.0, y = 0.0 })#y > 0.8)
 }

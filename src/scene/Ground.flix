@@ -69,9 +69,9 @@ mod Ground {
 
     // ---- 形 ----
 
-    /// heightAt は場面の (x, z) の高さ、shoreAt は池の中心からの近さ（1 で岸）。頂点の色に、土・泥・石の割合を入れる。
+    /// heightAt は場面の (x, z) の高さ、shoreAt は岸からの距離（水の中では負）。頂点の色に、土・泥・石の割合を入れる。
     pub def build(heightAt: (Float64, Float64) -> Float64, shoreAt: Vec2.Vec2 -> Float64, toBoard: (Float64, Float64) -> Vec2.Vec2, p: Plan): Built =
-        let (x0, z0, step, nx, nz) = (-14.0, -27.0, 1.0 / 3.0, 126, 126);
+        let (x0, z0, step, nx, nz) = (-14.0, -25.0, 1.0 / 3.0, 126, 126);
         let spot = n -> (x0 + step * Int32.toFloat64(Int32.modulo(n, nx + 1)), z0 + step * Int32.toFloat64(n / (nx + 1)));
         let count = (nx + 1) * (nz + 1);
         let heights = Vector.init(n -> { let (x, z) = spot(n); heightAt(x, z) }, count);
@@ -83,7 +83,7 @@ mod Ground {
         let weights = Vector.init(n -> {
             let (x, z) = spot(n);
             let at = toBoard(x, z);
-            let wet = if (at#y < 13.8) 0.85 * (1.0 - ease(1.0, 1.16, shoreAt(at))) else 0.0;
+            let wet = if (at#y < 13.8) 0.85 * (1.0 - ease(0.0, 0.7, shoreAt(at))) else 0.0;
             // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
             Vec3.v3(sample(at, p#soil, p), Float64.max(wet, 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
         }, count);

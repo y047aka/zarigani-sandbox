@@ -9,8 +9,8 @@ mod Waters {
     pub def build(look: WaterDoc.Doc): Built =
         let ripple = rippleMap();
         { ripple = ripple, look = WaterDoc.rec(look), material = materialOf(WaterDoc.rec(look), nameOf(ripple), Course.Still), ring = ringMaterial(), brook = materialOf(WaterDoc.rec(look), nameOf(ripple), Course.Down), patch = patch(), drop = Mesh3d.fromPolygons(Shapes.ball(4, Vec3.v3(0.045, 0.065, 0.045), Color.rgb(1.0, 1.0, 1.0))),
-          sheets = Map#{Site.Terrace => sheet(Site.Terrace, 6.0, 17.0, 7.6), Site.Valley => sheet(Site.Valley, -1.0, 24.0, -0.8),
-                        Site.Fringe => sheet(Site.Fringe, 4.6, 18.4, 6.4), Site.Lake => sheet(Site.Lake, -1.0, 24.0, -0.8)} }
+          sheets = Map#{Site.Terrace => sheet(Site.Terrace, 7.0, 16.0, 2.6), Site.Valley => sheet(Site.Valley, 0.0, 20.6, -11.0),
+                        Site.Fringe => sheet(Site.Fringe, 6.0, 16.6, 0.0), Site.Lake => sheet(Site.Lake, 2.4, 23.4, -8.8)} }
 
     /// 材質だけを look から作り直す。
     pub def painted(look: WaterDoc.Doc, w: Built): Built =

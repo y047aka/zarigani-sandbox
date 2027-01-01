@@ -21,7 +21,7 @@ mod Land {
           textures = plants#textures,
           fixed = scattered(Mesh3d.fromPolygons(rock()), Growth.Rock, spots)
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage)),
-          ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Site.radiusAt(Site.Terrace, at#x, Float64.min(at#y, 13.4)), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan),
+          ground = Option.map(g -> Ground.build((x, z) -> { let (h, _, _) = heightAt(stage, plan, x, z); h }, at -> Stage.awayAt(Site.Terrace, at), (x, z) -> Stage.toBoard(Stage.plotOf(Site.Terrace), Vec3.v3(x, 0.0, z)), g), plan),
           brook = Option.flatMap(g -> brookOf(stage, g), plan) }
 
     /// 流れの水面。曲がりに沿った帯で、両わきは岸の地面の下に隠れる。波の模様は池と同じく場面の座標で貼る。
@@ -64,24 +64,27 @@ mod Land {
         };
         if (stage == 1) on(Site.Terrace)
         else if (stage == 2) on(Site.Valley)
-        else if (z >= 9.6) on(Site.Fringe)
-        else if (z <= 7.6) on(Site.Lake)
         else {
-            let (a, site, at) = on(Site.Lake);
-            let (b, _, _) = on(Site.Fringe);
-            (Num.lerp(a, b, (z - 7.6) / 2.0), site, at)
+            // 2 つの池の境目。下の大きな池の奥は、里はずれの池のわきまで入り込む
+            let over = z - 9.4 - 0.9 * Float64.max(0.0, x + 3.0);
+            if (over >= 1.0) on(Site.Fringe)
+            else if (over <= -1.0) on(Site.Lake)
+            else {
+                let (a, site, at) = on(Site.Lake);
+                let (b, _, _) = on(Site.Fringe);
+                (Num.lerp(a, b, (over + 1.0) / 2.0), site, at)
+            }
         }
 
-    def isWater(site: Site, at: Vec2.Vec2): Bool = at#y < 13.6 and Site.radiusAt(site, at#x, Float64.min(at#y, 13.4)) < 1.0
+    def isWater(site: Site, at: Vec2.Vec2): Bool = at#y < 13.6 and Stage.awayAt(site, at) < 0.0
 
     /// 田んぼ。地図で高くした山すそには作らない。
     def isField(plan: Option[Ground.Plan], site: Site, at: Vec2.Vec2): Bool =
-        Stage.isPaddy(site, at) and Option.forAll(g -> Ground.riseAt(at, g) < 0.05, plan) and (site != Site.Terrace or Float64.abs(at#x - 11.5) < 5.3)
+        Stage.isPaddy(site, at) and Option.forAll(g -> Ground.riseAt(at, g) < 0.05, plan)
 
     def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
         // 棚田の池は、田んぼの所だけ作る。ほかは Ground の 1 枚が受け持つ
-        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-42.0, -42.0, 128, 130) else (-24.0, -47.0, 156, 160);
-        let step = 0.5;
+        let (x0, z0, nx, nz, step) = if (stage == 1) (-12.0, -25.0, 48, 34, 0.5) else if (stage == 2) (-44.0, -44.0, 140, 152, 0.5) else (-34.0, -52.0, 147, 170, 0.6);
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
             let (x, z) = (x0 + Int32.toFloat64(ix) * step, z0 + Int32.toFloat64(iz) * step);
@@ -108,19 +111,19 @@ mod Land {
         if (isWater(site, at) or (at#y >= 13.3 and at#y < 13.7 and h < 0.1)) (Kind.Bed, Color.mix(mud, silt, Num.clamp01(0.0 - h / 1.8)))
         else if (stage != 3 and isField(plan, site, at) or (site == Site.Lake and Stage.isPaddy(site, at))) (Kind.Paddy, Shapes.rgb(178, 194, 178))
         else if (at#y >= 13.9 and at#y < 14.9 and rise < 0.3) (Kind.Bed, Shapes.rgb(196, 170, 122))
-        else if (h < 0.26 and Site.radiusAt(site, at#x, at#y) < 1.14 and at#y < 13.6) (Kind.Bed, Shapes.rgb(158, 134, 92))
+        else if (h < 0.26 and Stage.awayAt(site, at) < 0.8 and at#y < 13.6) (Kind.Bed, Shapes.rgb(158, 134, 92))
         else (Kind.Turf, Color.mix(Shapes.rgb(150, 182, 92), Shapes.rgb(112, 152, 78), Num.clamp01(h / 4.0)))
 
     // ---- 生えている物 ----
 
     /// 田んぼに並ぶ稲の株。
     def rice(stage: Int32, plan: Option[Ground.Plan]): MultiMesh3d.MultiMesh3d =
-        let (halfX, z1) = if (stage == 1) (14, -14) else if (stage == 2) (30, -7) else (30, -7);
+        let (halfX, z0) = if (stage == 1) (24, -41) else if (stage == 2) (48, -73) else (48, -86);
         let at = List.flatMap(iz -> List.filterMap(ix -> {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
             let (h, site, p) = heightAt(stage, plan, x, z);
             if (isField(plan, site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
-        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -77, z1)) |> List.toVector;
+        }, List.range(0 - halfX, halfX + 1)), List.range(z0, -14)) |> List.toVector;
         MultiMesh3d.build(Mesh3d.fromPolygons(blades(4, 0.7, 0.05, Shapes.rgb(170, 200, 110))), Vector.length(at), i -> Vector.get(i, at)) |> MultiMesh3d.withCastShadows(false)
 
     /// 上の池と下の池をつなぐ水路か、そのすぐわきか。
@@ -140,7 +143,7 @@ mod Land {
 
     /// 生える物と、置く所・向き・大きさ。
     def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
-        let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-41, 21, -41, 20) else (-23, 53, -46, 32);
+        let (x0, x1, z0, z1) = if (stage == 1) (-13, 27, -25, 16) else if (stage == 2) (-43, 25, -43, 31) else (-33, 53, -51, 49);
         // 見ている向きの、ds だけ先のどこかに水がある所
         let hides = (ds, x, z) -> List.exists(d -> {
             let (bx, bz) = Stage.beyond(stage, d, x, z);
@@ -151,7 +154,7 @@ mod Land {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
             let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
             let (h, site, at) = heightAt(stage, plan, x, z);
-            let r = Site.radiusAt(site, at#x, Float64.min(at#y, 13.4));
+            let away = Stage.awayAt(site, at);
             let up = h - Stage.plotOf(site)#lift;
             let put = (kind, k) -> Some((kind, Mat4.trs(Vec3.v3(x, h - 0.04, z), Vec3.v3(0.0, Num.tau() * s(3), 0.0), Vec3.v3(k, k * (0.85 + 0.35 * s(4)), k))));
             let isForest = up > (if (site == Site.Terrace) 1.9 else 1.0);
@@ -159,17 +162,17 @@ mod Land {
             else if (at#y > 13.2 and at#y < 17.4 and up < 1.2) (if (at#y > 15.2 and s(5) < 0.25) put(Growth.Plant(Plants.Kind.Grass), 0.8 + 0.4 * s(6)) else None)
             else if (isField(plan, site, at)) None
             // WhyNot: 目の前の斜面に高い木を植えない。池と流れが隠れる。
-            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and r >= 1.10) (if (s(5) < 0.07) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
-            else if (r < 1.0) None
-            else if (r < 1.10) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Reed), 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(Growth.Rock, 0.35 + 0.4 * s(6)) else None)
-            else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(Growth.Plant(Plants.Kind.Bush), 0.6 + 0.4 * s(6)) else None)
+            else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and away >= 0.5) (if (s(5) < 0.07) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
+            else if (away < 0.0) None
+            else if (away < 0.7) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Reed), 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(Growth.Rock, 0.35 + 0.4 * s(6)) else None)
+            else if (at#y > 13.0 and away < 3.0) (if (s(5) < 0.12) put(Growth.Plant(Plants.Kind.Bush), 0.6 + 0.4 * s(6)) else None)
             // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
             else if (stage == 3 and isDitch(x, z)) None
             else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             // 手前の林は、画面の下を埋めないようにまばらにする
             else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             else if (isForest and standsAlone(stage, ix, iz)) put(Growth.Plant(if (s(7) < 0.42) Plants.Kind.Cedar else Plants.Kind.Tree), 0.75 + 0.6 * s(6))
-            else if (not isForest and r > 1.18 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
+            else if (not isForest and away > 1.4 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(Growth.Plant(Plants.Kind.Bush), 0.5 + 0.6 * s(6))
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
@@ -196,14 +199,14 @@ mod Land {
     // ---- 人の作った物 ----
 
     def works(stage: Int32): List[Faces] =
-        if (stage == 1) sluice(Site.Terrace) :: hut(Site.Terrace, { x = 18.0, y = 14.5 }) :: Nil
-        else if (stage == 2) sluice(Site.Valley) :: hut(Site.Valley, { x = -2.0, y = 13.6 }) :: Nil
-        else sluice(Site.Lake) :: hut(Site.Lake, { x = 25.0, y = 13.6 }) :: ditch() :: Nil
+        if (stage == 1) sluice(Site.Terrace) :: hut(Site.Terrace, { x = 15.8, y = 14.3 }) :: Nil
+        else if (stage == 2) sluice(Site.Valley) :: hut(Site.Valley, { x = 5.4, y = 14.3 }) :: Nil
+        else sluice(Site.Lake) :: hut(Site.Lake, { x = 17.8, y = 14.3 }) :: ditch() :: Nil
 
     /// 堤の内側に立つ、水を抜く水門。
     def sluice(site: Site): Faces =
         let p = Stage.plotOf(site);
-        let base = Stage.toWorld(p, { x = 8.0, y = 13.7 }, 0.0);
+        let base = Stage.toWorld(p, { x = 11.5 - 0.5 * Site.damHalf(site), y = 13.7 }, 0.0);
         let stone = Shapes.rgb(176, 172, 160);
         let iron = Shapes.rgb(84, 110, 120);
         let post = dx -> Mesh3dShapes.box(Vec3.v3(0.18, 1.5, 0.22), stone) |> Shapes.move(Vec3.v3(base#x + dx, base#y + 0.45, base#z));
@@ -232,8 +235,8 @@ mod Land {
 
     /// 上の池から下の池へ下りる水路の、場面での通り道。0 が下の池・1 が上の池。
     pub def ditchAt(t: Float64): Vec3.Vec3 =
-        let top = Stage.toWorld(Stage.plotOf(Site.Fringe), { x = 15.0, y = 13.0 }, 0.02);
-        let foot = Stage.toWorld(Stage.plotOf(Site.Lake), { x = 14.0, y = 0.6 }, 0.02);
+        let top = Stage.toWorld(Stage.plotOf(Site.Fringe), { x = 13.0, y = 13.0 }, 0.02);
+        let foot = Stage.toWorld(Stage.plotOf(Site.Lake), { x = 5.6, y = 0.2 }, 0.02);
         Vec3.v3(Num.lerp(foot#x, top#x, t) + 0.35 * Num.sin(t * 5.0), Num.lerp(foot#y, top#y, t), Num.lerp(foot#z, top#z, t))
 
     def ditch(): Faces =

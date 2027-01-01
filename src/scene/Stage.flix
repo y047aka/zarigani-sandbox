@@ -10,7 +10,7 @@ mod Stage {
     pub def steep(): Float64 = 1.5
 
     pub def plotOf(site: Site): Plot = match site {
-        case Site.Fringe => { site = site, x = -1.5, z = 17.5, lift = 1.3 }
+        case Site.Fringe => { site = site, x = -7.5, z = 18.5, lift = 1.3 }
         case _ => { site = site, x = 0.0, z = 0.0, lift = 0.0 }
     }
 
@@ -26,42 +26,45 @@ mod Stage {
     def bumps(x: Float64, y: Float64): Float64 =
         0.5 * Num.sin(0.55 * x + 1.3) * Num.cos(0.48 * y + 0.4) + 0.3 * Num.sin(1.1 * x - 0.7 * y) + 0.2 * Num.cos(0.9 * y + 1.7 * x)
 
-    /// 山の高さ。棚田の池の山は、地図（Ground）が作る。
-    def hillOf(site: Site): Float64 = match site {
-        case Site.Terrace => 0.0
-        case Site.Valley => 6.5
-        case Site.Fringe => 1.6
-        case Site.Lake => 1.5
+    /// 池の両わきの斜面。岸から gap 離れた所で登り始め、span かけて high まで登る。
+    type alias Slope = { gap = Float64, span = Float64, high = Float64 }
+
+    // WhyNot: 棚田の池の山はここで作らない。地図（Ground）が作る。
+    def slopeOf(site: Site): Slope = match site {
+        case Site.Terrace => { gap = 1.0, span = 9.0, high = 0.0 }
+        case Site.Valley => { gap = 1.0, span = 9.0, high = 6.5 }
+        case _ => { gap = 1.0, span = 9.0, high = 2.4 }
     }
 
     /// 堤の上面の高さ。
     def damHeight(): Float64 = 0.5
 
+    /// 谷の底の端からの距離（マス）。水の中と田んぼの中では負。堤より下では、谷が下流へ広がる。
+    pub def awayAt(site: Site, at: Vec2.Vec2): Float64 =
+        let near = Site.offshore(site, at#x, Float64.min(at#y, 13.4));
+        if (at#y <= 13.4) near
+        else Num.lerp(near, Float64.abs(at#x - 11.5) - Site.damHalf(site) + 0.7 - 0.5 * (at#y - 13.4), ease((at#y - 13.4) / 1.5))
+
     /// 盤の上の点の、地面の高さ（満水の水面から）。
     pub def groundAt(site: Site, at: Vec2.Vec2): Float64 =
         let (x, y) = (at#x, at#y);
-        let r = Site.radiusAt(site, x, Float64.min(y, 13.4));
-        let depth = Site.depthAt(site, x, Float64.min(y, 13.4));
-        let away = (r - 1.0) * (if (site == Site.Terrace) 4.5 else if (site == Site.Fringe) 6.3 else 11.0);
-        let hill = ease((away - 1.0) / 9.0) * hillOf(site) * (0.85 + 0.3 * bumps(x * 0.6, y * 0.6));
-        let bank = 0.12 + 0.3 * ease(away / 1.4) + 0.05 * bumps(x * 2.0, y * 2.0) + Float64.max(0.0, hill);
-        let basin = if (r < 1.0) 0.0 - Float64.max(0.05, depth) * steep() else bank;
-        // 堤：内側は急な坂、上は平ら、外側は田んぼへ下りる
-        if (y <= 13.3) basin
+        let away = awayAt(site, at);
+        let l = slopeOf(site);
+        let hill = Float64.max(0.0, ease((away - l#gap) / l#span) * l#high * (0.85 + 0.3 * bumps(x * 0.6, y * 0.6)));
+        let bank = 0.12 + 0.3 * ease(away / 1.4) + 0.05 * bumps(x * 2.0, y * 2.0);
+        // 堤：内側は急な坂、上は平ら、外側は田んぼへ下りる。両わきは谷の斜面に突き当たる
+        let floor = if (y < 13.8) {
+            let basin = if (away < 0.0) 0.0 - Float64.max(0.05, Site.depthBy(site, away, Float64.min(y, 13.4))) * steep() else bank;
+            if (y <= 13.3) basin else Num.lerp(basin, damHeight(), (y - 13.3) / 0.5)
+        } else if (y < 14.8) damHeight()
         else {
-            let crest = damHeight() + Float64.max(0.0, hill) * 0.5;
-            if (y < 13.8) Num.lerp(basin, crest, (y - 13.3) / 0.5)
-            else if (y < 14.8) crest
-            else {
-                let field = -0.9 - 0.45 * Float64.floor(Num.clamp(0.0, 4.0, (y - 15.9) / 2.4)) + Float64.max(0.0, hill) * 0.35;
-                // 棚田の池の堤は、両わきの山すそで終わる
-                let wing = if (site == Site.Terrace) ease((Float64.abs(x - 11.5) - 5.6) / 3.0) else 0.0;
-                Num.lerp(crest, Num.lerp(field, crest, wing), ease((y - 14.8) / 1.0))
-            }
-        }
+            let field = -0.9 - 0.45 * Float64.floor(Num.clamp(0.0, 4.0, (y - 15.9) / 2.4));
+            Num.lerp(damHeight(), Num.lerp(field, damHeight(), ease(away / 2.0)), ease(y - 14.8))
+        };
+        floor + hill
 
     pub def isPaddy(site: Site, at: Vec2.Vec2): Bool =
-        at#y > 15.9 and Float64.abs(at#x - 11.5) < 13.0 and site != Site.Fringe and Num.fract((at#y - 15.9) / 2.4) > 0.16 and Num.fract((at#x + 0.4) / 5.2) > 0.06
+        at#y > 15.9 and site != Site.Fringe and Num.fract((at#y - 15.9) / 2.4) > 0.16 and Num.fract((at#x + 0.4) / 5.2) > 0.06 and awayAt(site, at) < -0.3
 
     // ---- 目 ----
 
@@ -70,12 +73,12 @@ mod Stage {
     pub def eyeOf(site: Site): Eye = eyeAt(Skill.stage(site))
 
     def eyeAt(stage: Int32): Eye = match stage {
-        // WhyNot: 堤の正面から見ない。堤の内側が死角になる。横の斜面から谷を渡して見ると、右に堤、左に上流が来る。
-        case 1 => { target = Vec3.v3(0.0, 0.2, -3.6), distance = 20.0, pitch = 0.74, yaw = 1.9 }
-        // 谷の奥から見下ろす。堤が奥に来て、その先の田んぼが左奥へ開ける。
-        case 2 => { target = Vec3.v3(-0.3, 0.0, 0.3), distance = 33.5, pitch = 0.72, yaw = -2.75 }
-        // 真横から見て、上の池を左、下の池を右に並べる。水は左から右へ下り、田んぼが右へ開ける。
-        case _ => { target = Vec3.v3(1.0, 0.0, 6.9), distance = 44.5, pitch = 0.80, yaw = 2.05 }
+        // WhyNot: 堤の正面から見ない。堤の内側が死角になる。谷を渡して横から見ると、細長い池が画面の横いっぱいに収まる。
+        case 1 => { target = Vec3.v3(0.2, 0.2, -0.6), distance = 19.0, pitch = 0.74, yaw = 1.8 }
+        // ほかの 2 つと反対の岸から見て、堤を左奥、流れ込みを右手前に置く。
+        case 2 => { target = Vec3.v3(1.7, 0.0, 4.2), distance = 39.0, pitch = 0.80, yaw = -2.0 }
+        // 上の池を左手前、下の池を右奥に置く。水は左から右へ下る。
+        case _ => { target = Vec3.v3(-2.0, 0.0, 7.8), distance = 52.0, pitch = 0.84, yaw = 1.85 }
     }
 
     // WhyNot: どの池も同じ方位から照らさない。日光へ向かって見る池では、水面いっぱいに照り返しが出る。

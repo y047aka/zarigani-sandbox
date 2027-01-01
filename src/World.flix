@@ -200,8 +200,8 @@ mod World {
 
     def pointed(cam: Camera3d.Camera3d, cursor: Vec2.Vec2, v: Village): Option[(Int32, Vec2.Vec2)] =
         List.zip(List.range(0, List.length(v#ponds)), plots(v))
-            |> List.filterMap(x -> { let (i, plot) = x; Stage.pointAt(plot, cam, size(), cursor) |> Option.map(at -> (i, at)) })
-            |> List.find(x -> { let (_, at) = x; at#x > -1.0 and at#x < 24.0 and at#y > (if (List.length(v#ponds) == 1) -4.0 else 0.0 - 0.8) and at#y < 15.0 })
+            |> List.filterMap(x -> { let (i, plot) = x; Stage.pointAt(plot, cam, size(), cursor) |> Option.map(at -> (i, plot#site, at)) })
+            |> List.find(x -> { let (_, on, at) = x; at#y < 15.0 and Stage.awayAt(on, at) < 2.0 }) |> Option.map(x -> { let (i, _, at) = x; (i, at) })
 
     def cellUnder(s: Session): Option[(Int32, Int32)] = s#pointer |> Option.flatMap(x -> {
         let (i, at) = x;
