@@ -131,6 +131,13 @@ mod Land {
 
     enum Growth with Eq { case Plant(Plants.Kind), case Rock }
 
+    // WhyNot: 木を割合だけで置かない。隣のマスにも立って、枝葉どうしが突き抜ける。
+    /// まわりの 8 マスより番号の値が大きいマス。木はここにだけ立つので、隣り合わない。
+    def standsAlone(stage: Int32, ix: Int32, iz: Int32): Bool =
+        let height = (i, j) -> Shapes.scatter(i * 5 + 3 * stage, j * 9 + 2);
+        let mine = height(ix, iz);
+        List.forAll(k -> k == 4 or height(ix + Int32.modulo(k, 3) - 1, iz + k / 3 - 1) < mine, List.range(0, 9))
+
     /// 生える物と、置く所・向き・大きさ。
     def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
         let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-41, 21, -41, 20) else (-23, 53, -46, 32);
@@ -161,8 +168,8 @@ mod Land {
             else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             // 手前の林は、画面の下を埋めないようにまばらにする
             else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
-            else if (isForest and s(5) < 0.5) put(Growth.Plant(if (s(7) < 0.42) Plants.Kind.Cedar else Plants.Kind.Tree), 0.75 + 0.6 * s(6))
-            else if (r > 1.18 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
+            else if (isForest and standsAlone(stage, ix, iz)) put(Growth.Plant(if (s(7) < 0.42) Plants.Kind.Cedar else Plants.Kind.Tree), 0.75 + 0.6 * s(6))
+            else if (not isForest and r > 1.18 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(Growth.Plant(Plants.Kind.Bush), 0.5 + 0.6 * s(6))
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
