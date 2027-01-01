@@ -76,7 +76,7 @@ mod Land {
 
     def groundOf(stage: Int32, plan: Option[Ground.Plan]): List[(Kind, Mesh3d.Polygon)] =
         // 棚田の池は、田んぼの所だけ作る。ほかは Ground の 1 枚が受け持つ
-        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-29.0, -22.0, 116, 88) else (-34.0, -21.0, 136, 126);
+        let (x0, z0, nx, nz) = if (stage == 1) (-7.0, -27.0, 28, 38) else if (stage == 2) (-26.0, -37.0, 124, 114) else (-42.0, -32.0, 130, 150);
         let step = 0.5;
         let heights = Vector.init(i -> {
             let (ix, iz) = (Int32.modulo(i, nx + 1), i / (nx + 1));
@@ -111,17 +111,29 @@ mod Land {
 
     /// 田んぼに並ぶ稲の株。
     def rice(stage: Int32, plan: Option[Ground.Plan]): MultiMesh3d.MultiMesh3d =
-        let (halfX, z1) = if (stage == 1) (14, -14) else if (stage == 2) (40, -7) else (40, -7);
+        let (halfX, z1) = if (stage == 1) (14, -14) else if (stage == 2) (30, -7) else (30, -7);
         let at = List.flatMap(iz -> List.filterMap(ix -> {
             let (x, z) = (Int32.toFloat64(ix) * 0.5 + 0.1 * Shapes.scatter(ix, iz), Int32.toFloat64(iz) * 0.6);
             let (h, site, p) = heightAt(stage, plan, x, z);
             if (isField(plan, site, p) and h - Stage.plotOf(site)#lift < 0.2) Some(Mat4.trs(Vec3.v3(x, h - 0.02, z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(iz, ix), 0.0), Vec3.v3(0.55, 0.62, 0.55))) else None
-        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -30, z1)) |> List.toVector;
+        }, List.range(0 - halfX, halfX + 1)), List.range(if (stage == 1) -40 else -60, z1)) |> List.toVector;
         MultiMesh3d.build(Mesh3d.fromPolygons(blades(4, 0.7, 0.05, Shapes.rgb(170, 200, 110))), Vector.length(at), i -> Vector.get(i, at)) |> MultiMesh3d.withCastShadows(false)
+
+    /// 上の池と下の池をつなぐ水路か、そのすぐわきか。
+    def isDitch(x: Float64, z: Float64): Bool =
+        let (top, foot) = (ditchAt(1.0)#z, ditchAt(0.0)#z);
+        let t = (z - foot) / (top - foot);
+        t > -0.3 and t < 1.3 and Float64.abs(ditchAt(Num.clamp01(t))#x - x) < 1.8
 
     /// 種類（0 広葉樹・1 杉・2 茂み・3 草むら・4 石・5 ヨシ）と、置く所・向き・大きさ。
     def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Int32, Mat4.Mat4)] =
-        let (halfX, z0, z1) = if (stage == 1) (27, -26, 14) else if (stage == 2) (28, -21, 21) else (33, -20, 41);
+        let (x0, x1, z0, z1) = if (stage == 1) (-27, 27, -26, 14) else if (stage == 2) (-25, 35, -36, 19) else (-41, 22, -31, 42);
+        // 見ている向きの、ds だけ先のどこかに水がある所
+        let hides = (ds, x, z) -> List.exists(d -> {
+            let (bx, bz) = Stage.beyond(stage, d, x, z);
+            let (_, site, at) = heightAt(stage, plan, bx, bz);
+            isWater(site, at) or (stage == 3 and isDitch(bx, bz))
+        }, ds);
         List.flatMap(iz -> List.filterMap(ix -> {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
             let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
@@ -137,14 +149,18 @@ mod Land {
             else if (stage == 1 and at#x < (if (at#y < 8.0) 12.0 else 7.0) and r >= 1.10) (if (s(5) < 0.07) put(2, 0.4 + 0.3 * s(6)) else if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
             else if (r < 1.0) None
             else if (r < 1.10) (if (s(5) < 0.3) put(5, 0.7 + 0.5 * s(6)) else if (s(5) < 0.42) put(4, 0.35 + 0.4 * s(6)) else None)
-            // WhyNot: 手前の田んぼの側に高い木を植えない。池が隠れる。
             else if (at#y > 13.0 and Float64.abs(at#x - 11.5) < 15.0) (if (s(5) < 0.12) put(2, 0.6 + 0.4 * s(6)) else None)
+            // WhyNot: 池の手前に高い木を植えない。水ぎわが隠れる。
+            else if (stage == 3 and isDitch(x, z)) None
+            else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(2, 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(3, 0.7 + 0.5 * s(6)) else None)
+            // 手前の林は、画面の下を埋めないようにまばらにする
+            else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(3, 0.7 + 0.5 * s(6)) else None)
             else if (isForest and s(5) < 0.5) put(if (s(7) < 0.42) 1 else 0, 0.75 + 0.6 * s(6))
             else if (r > 1.18 and s(5) > 0.93) put(0, 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(2, 0.5 + 0.6 * s(6))
             else if (s(5) > 0.7 and s(5) < 0.86) put(3, 0.7 + 0.5 * s(6))
             else None
-        }, List.range(0 - halfX, halfX + 1)), List.range(z0, z1 + 1))
+        }, List.range(x0, x1 + 1)), List.range(z0, z1 + 1))
 
     def scattered(faces: Faces, kind: Int32, spots: List[(Int32, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
         let at = List.filter(s -> fst(s) == kind, spots) |> List.map(snd) |> List.toVector;

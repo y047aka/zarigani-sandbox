@@ -67,12 +67,25 @@ mod Stage {
 
     pub type alias Eye = { target = Vec3.Vec3, distance = Float64, pitch = Float64, yaw = Float64 }
 
-    pub def eyeOf(site: Site): Eye = match Skill.stage(site) {
+    pub def eyeOf(site: Site): Eye = eyeAt(Skill.stage(site))
+
+    def eyeAt(stage: Int32): Eye = match stage {
         // WhyNot: 堤の正面から見ない。堤の内側が死角になる。横の斜面から谷を渡して見ると、右に堤、左に上流が来る。
         case 1 => { target = Vec3.v3(0.0, 0.2, -3.6), distance = 20.0, pitch = 0.74, yaw = 1.9 }
-        case 2 => { target = Vec3.v3(-1.0, 0.0, -2.4), distance = 33.5, pitch = 0.80, yaw = 0.0 }
-        case _ => { target = Vec3.v3(0.0, 0.0, 5.2), distance = 47.0, pitch = 0.82, yaw = 0.0 }
+        // 谷の奥から見下ろす。堤が正面の奥に来て、その先に田んぼが開ける。
+        case 2 => { target = Vec3.v3(0.3, 0.0, 0.3), distance = 33.5, pitch = 0.72, yaw = 2.75 }
+        // 真横から見て、上の池を右、下の池を左に並べる。水は右から左へ下る。
+        case _ => { target = Vec3.v3(-1.0, 0.0, 6.9), distance = 44.5, pitch = 0.80, yaw = -1.97 }
     }
+
+    // WhyNot: どの池も同じ方位から照らさない。日光へ向かって見る池では、水面いっぱいに照り返しが出る。
+    /// 日光の方位を、その池でどれだけ回すか（度）。
+    pub def sunTurn(site: Site): Float64 = if (Skill.stage(site) == 3) 100.0 else 0.0
+
+    /// 点 (x, z) から、見ている向きへ d だけ進んだ所。
+    pub def beyond(stage: Int32, d: Float64, x: Float64, z: Float64): (Float64, Float64) =
+        let yaw = eyeAt(stage)#yaw;
+        (x + d * Num.sin(yaw), z + d * Num.cos(yaw))
 
     /// 画面の向き（右が x、下が y）を、その池の盤の向きへ直す。
     pub def wayOn(site: Site, way: Vec2.Vec2): Vec2.Vec2 =

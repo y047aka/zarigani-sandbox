@@ -203,8 +203,8 @@ mod Hud {
             let plate = Ui.panel(Surface.Card, Ui.column(
                 (Ui.row(Ui.text(Role.Body, StoryText.siteName(words, site)) :: Ui.text(Role.Body, "仲間${here}人") ::
                     (Ui.button("+", Press.Allot(next)) |> Ui.minWidth(44.0) |> Ui.enabled(here < Village.helpers())) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium)) :: entering) |> Ui.gap(Gap.Small)) |> Ui.variant(Variant.Custom("glass")) |> Ui.blockPointer;
-            let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 4.0, y = 16.5 } else { x = 1.0, y = 5.0 }, 1.0);
-            over(h#camera, at, { x = 300.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList
+            let at = Stage.toWorld(Stage.plotOf(site), if (isUpper) { x = 19.0, y = 6.5 } else { x = 24.0, y = 4.6 }, 0.0);
+            over(h#camera, at, { x = 142.0, y = 30.0 }, if (isUpper) plate |> NamedItems.withUiName(ScreenPart.Kind.PondPlate) else plate |> Ui.key(Ui.Key.Item("plate", i))) |> Option.toList
         }
 
     /// 捕れた数が、その場所から浮き上がる。
