@@ -32,8 +32,9 @@ mod Stage {
     // WhyNot: 棚田の池の山はここで作らない。地図（Ground）が作る。
     /// 画面の奥の岸では、斜面がすぐそばまで迫る。手前の岸では、林道を挟んで、低くなだらかに登る。
     def slopeOf(site: Site, near: Float64): Slope =
-        let high = match site { case Site.Terrace => 0.0 case Site.Valley => 5.5 case _ => 4.0 };
-        { gap = Num.lerp(0.5, roadEnd() + 0.5, near), span = Num.lerp(10.0, 12.0, near), high = high * Num.lerp(1.0, 0.6, near) }
+        // WhyNot: 奥の山を 25 度より急にしない。草の模様が縦に伸びて見える。
+        let (span, far, low) = match site { case Site.Terrace => (10.0, 0.0, 0.0) case Site.Valley => (13.0, 3.9, 3.3) case _ => (11.0, 3.3, 2.4) };
+        { gap = Num.lerp(0.5, roadEnd() + 0.5, near), span = Num.lerp(span, 12.0, near), high = Num.lerp(far, low, near) }
 
     /// 手前の岸の林道は、岸から 1.1〜2.2 マスの所を通る。
     pub def roadStart(): Float64 = 1.1
@@ -137,8 +138,12 @@ mod Stage {
             if (y <= 13.3) Num.lerp(basin, channelAt(away), streamShare(site, at)) else Num.lerp(basin, damHeight(), (y - 13.3) / 0.5)
         } else if (y < 14.8) damHeight()
         else {
-            let field = -0.9 - 0.45 * Float64.floor(Num.clamp(0.0, 4.0, (y - 15.9) / 2.4));
-            Num.lerp(damHeight(), Num.lerp(field, damHeight(), ease(away / 2.0)), ease(y - 14.8))
+            let tier = Num.clamp(0.0, 4.0, (y - 15.9) / 2.4);
+            // 田んぼは 1 枚ずつ段にする。わきの山すそには段を延ばさない
+            let field = -0.9 - 0.45 * Num.lerp(Float64.floor(tier), Float64.max(0.0, tier - 0.5), Num.clamp01(away));
+            // WhyNot: どの段のわきも同じ幅で登らせない。低い段ほど急になり、草の模様が伸びる。
+            let side = 4.0 * (damHeight() - field);
+            Num.lerp(damHeight(), Num.lerp(field, damHeight(), ease(away / side)), ease(y - 14.8))
         };
         floor + hill + climbAt(site, at)
 
