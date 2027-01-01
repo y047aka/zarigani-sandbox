@@ -77,6 +77,9 @@ mod Ground {
         // 0.9 までは湿った泥、その上は流れの底の、水を含んだ暗い土
         Vec3.v3(sample(at, p#soil, p), Float64.max(wetAt(at, away), 4.0 * (sample(at, p#brook, p) - 0.14)), sample(at, p#stone, p))
 
+    /// 土の割合に、林床の濃さを重ねる。林床は、土の割合を負にして伝える（頂点の色に、ほかの空きが無い）。
+    pub def littered(floor: Float64, w: Vec3.Vec3): Vec3.Vec3 = Vec3.v3(w#x - floor * (1.0 - Num.clamp01(4.0 * w#x)), w#y, w#z)
+
     /// 水ぎわの泥の割合。
     pub def wetAt(at: Vec2.Vec2, away: Float64): Float64 = if (at#y < 13.8) 0.85 * (1.0 - ease(0.0, 0.7, away)) else 0.0
 
@@ -127,22 +130,25 @@ mod Ground {
             :: ("blade", ground(0.27, 0.62, TexChan.G))
             :: ("wall", Field.Triplanar({ scale = 0.42, sharpness = 4.0, of = tex(TexChan.B) }))
             :: ("steep", rise(0.12, 0.34, invert(Field.Normal({ axis = Axis3.Y }))))
-            :: ("soil", mul(ragged(weight(TexChan.R), 0.26, 0.4), invert(ref("steep")))) :: ("mud", ragged(weight(TexChan.G), 0.3, 0.6)) :: ("brook", rise(0.95, 1.1, weight(TexChan.G)))
+            :: ("soil", mul(ragged(weight(TexChan.R), 0.26, 0.4), invert(ref("steep")))) :: ("mud", ragged(weight(TexChan.G), 0.3, 0.6))
+            :: ("litter", ragged(mul(weight(TexChan.R), k(-1.0)), 0.25, 0.85)) :: ("needles", rise(1.15, 1.75, mul(weight(TexChan.R), k(-1.0)))) :: ("brook", rise(0.95, 1.1, weight(TexChan.G)))
             :: ("stone", mul(ragged(add(weight(TexChan.B), mul(add(ref("large"), k(-0.5)), k(0.5))), 0.44, 0.56), rise(0.05, 0.16, invert(Field.Normal({ axis = Axis3.Y }))))) :: Nil;
         let blend = (a, b, by) -> Field.Blend({ a = a, b = b, by = by });
         // 1 つの色の明るい所と暗い所。c は R・G・B のどれか
         let color = (c, season) -> {
-            let (shadeG, lightG, dryG, bankG, soilA, soilB, mudA, mudB, stoneA, stoneB, brook) = c;
+            let (shadeG, lightG, dryG, bankG, soilA, soilB, mudA, mudB, stoneA, stoneB, brook, leafA, leafB, needleA, needleB) = c;
             let meadow = mul(blend(blend(k(shadeG), k(lightG), rise(0.25, 0.75, ref("large"))), k(dryG), mul(rise(0.55, 0.85, ref("fine")), k(0.45))), add(k(0.84), mul(ref("blade"), k(0.32))));
             let grass = mul(blend(meadow, mul(k(bankG), add(k(0.78), mul(ref("blade"), k(0.5)))), mul(ref("steep"), k(0.8))), season);
+            let fallen = mul(mul(blend(k(leafA), k(leafB), ref("fine")), season), add(k(0.8), mul(ref("blade"), k(0.4))));
+            let needles = mul(blend(k(needleA), k(needleB), ref("fine")), add(k(0.8), mul(ref("large"), k(0.4))));
             let earth = mul(blend(k(soilA), k(soilB), ref("large")), add(k(0.8), mul(ref("fine"), k(0.4))));
             let wet = mul(blend(k(mudA), k(mudB), ref("large")), add(k(0.84), mul(ref("fine"), k(0.32))));
             let rock = mul(blend(k(stoneA), k(stoneB), ref("wall")), add(k(0.85), mul(ref("fine"), k(0.3))));
-            blend(blend(blend(grass, earth, ref("soil")), rock, ref("stone")), blend(wet, mul(k(brook), add(k(0.75), mul(ref("fine"), k(0.5)))), ref("brook")), ref("mud"))
+            blend(blend(blend(blend(grass, blend(fallen, needles, ref("needles")), mul(ref("litter"), k(0.8))), earth, ref("soil")), rock, ref("stone")), blend(wet, mul(k(brook), add(k(0.75), mul(ref("fine"), k(0.5)))), ref("brook")), ref("mud"))
         };
-        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70, 0.43), Field.Param({ name = "season_r" })),
-                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66, 0.37), Field.Param({ name = "season_g" })),
-                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54, 0.26), Field.Param({ name = "season_b" })) });
+        let shade = Shade.Rgb({ r = color((0.40, 0.56, 0.68, 0.36, 0.64, 0.74, 0.46, 0.55, 0.24, 0.70, 0.43, 0.31, 0.45, 0.28, 0.40), Field.Param({ name = "season_r" })),
+                                g = color((0.56, 0.69, 0.70, 0.49, 0.53, 0.62, 0.38, 0.45, 0.22, 0.66, 0.37, 0.40, 0.49, 0.28, 0.37), Field.Param({ name = "season_g" })),
+                                b = color((0.27, 0.35, 0.42, 0.25, 0.37, 0.45, 0.26, 0.32, 0.15, 0.54, 0.26, 0.19, 0.25, 0.17, 0.21), Field.Param({ name = "season_b" })) });
         Scene3d.material({ name = "ground", cycleRate = 0.0, bindings = shared, out = Out.Fill({ shade = shade, alpha = k(1.0) }) }) |> Scene3d.withMetallicRoughness(0.0, 0.95)
 
     // ---- 模様 ----

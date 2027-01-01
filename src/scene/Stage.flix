@@ -93,6 +93,12 @@ mod Stage {
     /// 日光の方位を、その池でどれだけ回すか（度）。
     pub def sunTurn(site: Site): Float64 = if (Skill.stage(site) == 2) 130.0 else 0.0
 
+    /// 点 (x, z) が、画面の真ん中からどれだけ右（1 つ目）と奥（2 つ目）にあるか。
+    pub def seenFrom(stage: Int32, x: Float64, z: Float64): (Float64, Float64) =
+        let e = eyeAt(stage);
+        let (dx, dz) = (x - e#target#x, z - e#target#z);
+        (dx * Num.cos(e#yaw) - dz * Num.sin(e#yaw), dx * Num.sin(e#yaw) + dz * Num.cos(e#yaw))
+
     /// 点 (x, z) から、見ている向きへ d だけ進んだ所。
     pub def beyond(stage: Int32, d: Float64, x: Float64, z: Float64): (Float64, Float64) =
         let yaw = eyeAt(stage)#yaw;

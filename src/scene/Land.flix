@@ -9,6 +9,8 @@ mod Land {
 
     pub def build(stage: Int32, plants: Plants.Built, plan: Option[Ground.Plan]): Built =
         let spots = growthOf(stage, plan);
+        let area = areaOf(stage);
+        let floor = Woods.floorOf(area#x0, area#z0, Int32.toFloat64(area#nx) * area#step, Int32.toFloat64(area#nz) * area#step, standing(spots));
         { paddy = Mesh3d.fromPolygons(paddies(stage, plan)), rice = rice(stage, plan),
           plants = List.map(p -> {
               let many = scattered(p#mesh, Growth.Plant(p#kind), spots);
@@ -17,9 +19,9 @@ mod Land {
           textures = plants#textures,
           fixed = scattered(Mesh3d.fromPolygons(rock()), Growth.Rock, spots)
               :: List.map(m -> MultiMesh3d.build(Mesh3d.fromPolygons(m), 1, _ -> Mat4.identity()), works(stage, plan)),
-          ground = Ground.build(areaOf(stage), (x, z) -> {
+          ground = Ground.build(area, (x, z) -> {
               let (h, site, at) = heightAt(stage, plan, x, z);
-              (h, match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) })
+              (h, Ground.littered(floor(x, z), match plan { case Some(g) => Ground.weightsOf(at, Stage.awayAt(site, at), g) case None => weightsAt(site, at) }))
           }),
           brook = Option.flatMap(g -> brookOf(stage, g), plan),
           burrows = List.map(site -> (site, burrowsOf(stage, plan, site)), if (stage == 1) Site.Terrace :: Nil else if (stage == 2) Site.Valley :: Nil else Site.Fringe :: Site.Lake :: Nil) }
@@ -199,7 +201,10 @@ mod Land {
         }, ds);
         List.flatMap(iz -> List.filterMap(ix -> {
             let s = k -> Shapes.scatter(ix * 7 + k, iz * 11 + stage);
-            let (x, z) = (Int32.toFloat64(ix) + 0.8 * (s(1) - 0.5), Int32.toFloat64(iz) + 0.8 * (s(2) - 0.5));
+            let isCedarLand = Woods.isCedarLand(stage, Int32.toFloat64(ix), Int32.toFloat64(iz));
+            // 杉は人が植えたので、列がそろう
+            let stray = if (isCedarLand) 0.4 else 0.8;
+            let (x, z) = (Int32.toFloat64(ix) + stray * (s(1) - 0.5), Int32.toFloat64(iz) + stray * (s(2) - 0.5));
             let (h, site, at) = heightAt(stage, plan, x, z);
             let away = Stage.awayAt(site, at);
             let up = h - Stage.plotOf(site)#lift;
@@ -220,12 +225,25 @@ mod Land {
             else if (stage != 1 and hides(1.5 :: 3.0 :: 4.5 :: 6.0 :: Nil, x, z)) (if (s(5) < 0.14) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.3 * s(6)) else if (s(5) > 0.62) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
             // 手前の林は、画面の下を埋めないようにまばらにする
             else if (stage != 1 and s(8) < 0.55 and hides(8.0 :: 11.0 :: 14.0 :: Nil, x, z)) (if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6)) else None)
-            else if (isForest and standsAlone(stage, ix, iz)) put(Growth.Plant(if (s(7) < 0.42) Plants.Kind.Cedar else Plants.Kind.Tree), 0.75 + 0.6 * s(6))
+            else if (isForest and isCedarLand) (
+                if (Int32.modulo(ix, 2) == 0 and Int32.modulo(iz, 2) == 0 and s(9) < 0.92) put(Growth.Plant(Plants.Kind.Cedar), 0.8 + 0.3 * s(6))
+                else if (s(5) < 0.3) put(Growth.Plant(Plants.Kind.Grass), 0.6 + 0.4 * s(6)) else None)
+            else if (isForest and standsAlone(stage, ix, iz)) put(Growth.Plant(Plants.Kind.Tree), 0.85 + 0.55 * s(6))
+            else if (isForest and s(5) < 0.5 and s(5) > 0.3) put(Growth.Plant(Plants.Kind.Bush), 0.4 + 0.4 * s(6))
             else if (not isForest and away > 1.4 and s(5) > 0.93) put(Growth.Plant(Plants.Kind.Tree), 0.6 + 0.3 * s(6))
             else if (s(5) < 0.62 and s(5) > 0.5) put(Growth.Plant(Plants.Kind.Bush), 0.5 + 0.6 * s(6))
             else if (s(5) > 0.7 and s(5) < 0.86) put(Growth.Plant(Plants.Kind.Grass), 0.7 + 0.5 * s(6))
             else None
         }, List.range(x0, x1 + 1)), List.range(z0, z1 + 1))
+
+    /// 生えている物のうちの木。
+    def standing(spots: List[(Growth, Mat4.Mat4)]): List[Woods.Standing] =
+        let tree = (m, reach, isCedar) -> Some({ at = Mat4.apply(m, Vec3.zero()), reach = reach * Vec3.length(Mat4.applyDir(m, Vec3.v3(1.0, 0.0, 0.0))), isCedar = isCedar });
+        List.filterMap(s -> match s {
+            case (Growth.Plant(Plants.Kind.Tree), m) => tree(m, 2.6, false)
+            case (Growth.Plant(Plants.Kind.Cedar), m) => tree(m, 2.4, true)
+            case _ => None
+        }, spots)
 
     def scattered(mesh: Mesh3d.Mesh3d, kind: Growth, spots: List[(Growth, Mat4.Mat4)]): MultiMesh3d.MultiMesh3d =
         let at = List.filter(s -> fst(s) == kind, spots) |> List.map(snd) |> List.toVector;
