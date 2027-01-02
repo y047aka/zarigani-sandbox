@@ -8,7 +8,7 @@ mod Trials {
 
     /// 1 通りの値での結果。adults と young は、ほうっておいた池の 4〜6 年目の平均の匹数。mortality は成体の自然死亡（1 年あたりの瞬間率）。
     /// bigAdults と bigYoung は成体だけを、allAdults と allYoung は全部の大きさを、毎日 1% ずつ 3 年捕った時に残る割合。
-    pub type alias Outcome = {
+    type alias Outcome = {
         adults = Float64, young = Float64, mortality = Float64, length = Float64,
         bigAdults = Float64, bigYoung = Float64, allAdults = Float64, allYoung = Float64
     }
@@ -38,7 +38,7 @@ mod Trials {
 
     def dailyAdults(c: Census): Census = Census.map((cl, v) -> if (Census.isAdult(cl)) 0.01 * v else 0.0, c)
 
-    pub def outcomeOf(seed: Int32, law: EcologyDoc.Doc): Outcome =
+    def outcomeOf(seed: Int32, law: EcologyDoc.Doc): Outcome =
         let (_, grown) = years(0, 3, nothing, Pond.untended(law, Site.chart(Site.Valley), seed));
         let (rows, last) = years(3, 6, nothing, grown);
         let (adults, young) = (mean(fst, rows), mean(snd, rows));
