@@ -14,7 +14,7 @@
   - 要約のみ＝検索結果の要約から得た情報で、原典の該当箇所を確認していないもの。
   - 全文＝原典を通読したもの（R42〜R46 の短い発表要旨と、R53・R54 の論文）。
   - ゲーム以外の用途に使う場合は、必ず原典で確認してください。
-- **章**：その文献を使ったテーマのページ（[01](01-life-history.md) 生活史 ／ [02](02-tolerance-and-burrows.md) 耐性と巣穴 ／ [03](03-movement.md) 移動 ／ [04](04-water-and-plants.md) 水質と水草 ／ [05](05-native-species.md) 在来生物 ／ [06](06-removal-methods.md) 駆除の方法 ／ [07](07-recovery-cases.md) 回復の事例 ／ [08](08-assumptions.md) 仮定とした値 ／ [09](09-ponds-and-paddies.md) ため池と水田の位置）
+- **章**：その文献を使ったテーマのページ（[01](01-life-history.md) 生活史 ／ [02](02-tolerance-and-burrows.md) 耐性と巣穴 ／ [03](03-movement.md) 移動 ／ [04](04-water-and-plants.md) 水質と水草 ／ [05](05-native-species.md) 在来生物 ／ [06](06-removal-methods.md) 駆除の方法 ／ [07](07-recovery-cases.md) 回復の事例 ／ [08](08-assumptions.md) 仮定とした値 ／ [09](09-ponds-and-paddies.md) ため池と水田の位置 ／ [10](10-habitat-and-distribution.md) 水温・酸素と分布 ／ [11](11-population-processes.md) 共食い・成長・死亡・広がり）
 - **短い名前**：ゲームの「資料」で出典を示すときの名前。使う文献にだけ書く。リンク先は、「文献」の欄の始めの URL になる。
 
 ## A. 生活史・繁殖
@@ -24,7 +24,7 @@
 | R01 | Southern Regional Aquaculture Center. *Procambarid Crawfish: Life History and Biology*. SRAC Fact Sheet 2403. <br> https://www.srac.msstate.edu/pdfs/Fact%20Sheets/2403%20Procambarid%20Crawfish-%20Life%20History%20and%20Biology.pdf <br>（同内容 https://srac.tamu.edu/fact-sheets/serve/195 ） | 行政資料（普及資料） | 本文 | 全文（生活史・巣穴の節） | 01 | 米国南部の養殖資料 (SRAC 2403) |
 | R02 | 中国の養殖個体群の繁殖パターンと個体群動態. *PeerJ* (2019). <br> https://peerj.com/articles/6214 （PMC: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6347965/ ） | 論文 | 要旨 | 要旨 | 01 | |
 | R03 | 日本のアメリカザリガニ個体群の繁殖に関する研究の報道（2024年1月）. ScienceDaily. <br> https://sciencedaily.com/releases/2024/01/240110115744.htm （同内容 https://phys.org/news/2024-01-unveiling-reproductive-secrets-red-swamp.pdf ） | 報道・解説記事 | 要旨 | 要旨 | 01 | |
-| R04 | *Journal of Crustacean Biology* 43(4) ruad057 (2023). <br> https://academic.oup.com/jcb/article/43/4/ruad057/7325239 | 論文 | 要約のみ | 要約のみ（記述の出典を特定できていない） | 01 | |
+| R04 | "Reproductive biology of the red swamp crayfish *Procambarus clarkii* (Girard, 1852) (Decapoda: Astacidea: Cambaridae): A review" *Journal of Crustacean Biology* 43(4) ruad057 (2023). <br> https://academic.oup.com/jcb/article/43/4/ruad057/7325239 | 総説 | 要約のみ | 要約のみ（記述の出典を特定できていない） | 01 | |
 | R05 | *Tulane Studies in Zoology* 掲載論文. <br> https://journals.tulane.edu/tsz/article/view/4224/3921 | 論文 | 要約のみ | 要約のみ（同上） | 01 | |
 | R48 | 中田和義「岡山県に定着したアメリカザリガニの繁殖生態」水辺の自然再生共同シンポジウム 発表要旨 (2023). <br> https://www.jstage.jst.go.jp/article/sscawnrjs/14/0/14_64/_pdf/-char/en <br>（報道発表 https://www.okayama-u.ac.jp/tp/release/release_id1169.html ） | 学会要旨 | 本文 | 全文（3ページ） | 01, 08 | 中田 (2023) 学会要旨 |
 | R49 | Luong, Q.-T., Shiraishi, R., Kawai, T., Katsuhara, K. R. & Nakata, K. Reproductive biology of the introduced red-swamp crayfish *Procambarus clarkii* in western Japan. *Journal of Crustacean Biology* 43(4) ruad063 (2023). <br> https://academic.oup.com/jcb/article/43/4/ruad063/7334409 | 論文 | 要約のみ | 要約のみ（本文は取得できず） | 01 | |
@@ -160,6 +160,50 @@
 | R89 | "Investigation of Crayfish Control Technology" Final Report（米国開拓局のサイトに掲載）. <br> https://www.usbr.gov/lc/phoenix/biology/azfish/pdf/CrayfishFinal.pdf | 報告書 | 本文 | 手作業での除去の節 | 06 | |
 | R70 | 中村友和ほか「ため池の低水位管理と田んぼダムの相乗効果」2023年度（第72回）農業農村工学会大会講演会講演要旨集 [2-3]. <br> https://soil.en.a.u-tokyo.ac.jp/jsidre/search/PDFs/23/2-3.pdf | 学会要旨 | 本文 | ため池の立地に触れた部分 | 09 | |
 
+### すみ場所・水温・酸素（2027年1月に追加）
+
+| 番号 | 文献 | 種別 | 確認 | 確認範囲 | 章 | 短い名前 |
+|---|---|---|---|---|---|---|
+| R94 | Payette, A. L. *Thermoregulatory behavior of the crayfish Procambarus clarkii in a burrow environment*. University of Nevada, Las Vegas 修士論文 (2003). <br> https://digitalscholarship.unlv.edu/rtds/1502 <br>（論文版 https://www.sciencedirect.com/science/article/abs/pii/S1095643303002034 ） | 学位論文・論文 | 要旨 | 要旨（検索結果に載ったもの） | 10 | |
+| R95 | Espina ほか "Preferred and avoided temperatures in the crawfish *Procambarus clarkii*" (1993). URL 未確認 | 論文 | 要約のみ | 検索結果の要約のみ（ほかの文献での紹介） | 10 | |
+| R96 | "Diel thermoregulation of the crawfish *Procambarus clarkii* (Crustacea, Cambaridae)". <br> https://www.sciencedirect.com/science/article/abs/pii/0306456594900418 | 論文 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R97 | "Effects of Thermal Stress on Growth and Reproduction of *Procambarus clarkii* and Aquaculture Best Practices". <br> https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12896617/ | 総説 | 要約のみ | 検索結果の要約のみ。最適な水温が、要約によって違う | 11 | |
+| R98 | Zeng, Luo ほか "Effects of Hypoxia Stress on Survival, Antioxidant and Anaerobic Metabolic Enzymes, and Related Gene Expression of Red Swamp Crayfish *Procambarus clarkii*" *Biology* 13(1): 33 (2024). <br> https://doi.org/10.3390/biology13010033 <br>（PMC: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10813390/ ） | 論文 | 要約のみ | 要旨と、実験の条件の要約。水温ごとの窒息点の値は未確認 | 10 | |
+| R99 | LSU AgCenter *Louisiana Crawfish Production Manual* (Pub. 2637). <br> https://www.lsuagcenter.com/~/media/system/f/5/0/8/f508bea15f42bd9275fed1291c712184/pub2637crawfishproductionmanuallowres.pdf | 行政資料（普及資料） | 要約のみ | 検索結果の要約のみ（水質の章） | 10 | |
+| R100 | LSU AgCenter、同じ手引の第7章（水質と管理）の分冊. <br> https://www.lsuagcenter.com/~/media/system/8/e/7/0/8e7086fce66a31945c01bba292a26f8b/chapter7crawfishproductionwaterqualityandmgmt.pdf | 行政資料（普及資料） | 要約のみ | 検索結果の要約のみ | 10 | |
+| R101 | Louisiana Sea Grant（低酸素についての資料）. <br> https://www.seagrantfish.lsu.edu/resources/factsheets/hypoxia.htm | 行政資料（普及資料） | 要約のみ | 検索結果の要約のみ | 10 | |
+| R102 | ルイジアナ州アチャファラヤ湿地の低酸素とザリガニの研究（ルイジアナ州立大学）. 候補は <br> https://repository.lsu.edu/agrnr_pubs/440 <br> https://repository.lsu.edu/biosci_pubs/4281 <br> https://repository.lsu.edu/gradschool_dissertations/1745 | 論文・学位論文 | 要約のみ | 検索結果の要約のみ。**どの記述がどの文献のものか、特定できていない** | 10 | |
+| R103 | LSU AgCenter の教材 "Crawfish Farming" Section B. <br> https://www.lsuagcenter.com/NR/rdonlyres/E5A0163D-939F-40F0-A363-478196D4C674/22719/crawfish_SectionB.pdf | 行政資料（教材） | 要約のみ | 検索結果の要約のみ。R99・R98 と値が合わない | 10 | |
+| R104 | "Louisiana Crawfish: 3 Problems Causing Early Deaths" AgFax (2015). <br> https://agfax.com/2015/03/23/louisiana-crawfish-3-problems-causing-early-deaths/ | 報道・解説記事 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R105 | Donato, R. ほか "Habitat use and population structure of the invasive red swamp crayfish *Procambarus clarkii* (Girard, 1852) in a protected area in northern Italy" *Knowledge & Management of Aquatic Ecosystems* (2018). <br> https://www.kmae-journal.org/articles/kmae/full_html/2018/01/kmae170138/kmae170138.html | 論文 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R106 | Aquiloni, L. ほか (2005) ポルトガルの一時的な水域での電波追跡. <br> https://flore.unifi.it/bitstream/2158/210246/1/AquiloniEtAl_MFBP2005.pdf | 論文 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R107 | 中国の養殖での、隠れ場所と水草の割合の研究（題名未確認）. <br> https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11047563/ | 論文 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R117 | 科研費 研究課題 26850151 の実施状況報告 (2014年度). ため池の成層と水質. <br> https://kaken.nii.ac.jp/ja/report/KAKENHI-PROJECT-26850151/268501512014hokoku | 研究報告 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R118 | 科研費 研究課題 24658211 研究成果報告書. ため池の深い層の水. <br> https://kaken.nii.ac.jp/ja/file/KAKENHI-PROJECT-24658211/24658211seika.pdf | 研究報告 | 要約のみ | 検索結果の要約のみ | 10 | |
+| R119 | 森田・新井（比企丘陵のため池の調査）. <br> http://ris-geo.jp/pdf/publication/05-079.pdf | 論文 | 要約のみ | 検索結果の要約のみ。題名と URL の対応は未確認 | 10 | |
+| R120 | 後田ほか「浅い貯水池における貧酸素化及び富栄養化要因の解析」広島県立総合技術研究所保健環境センター研究報告 19: 27–36 (2011). <br> https://www.pref.hiroshima.lg.jp/uploaded/attachment/72022.pdf | 研究報告 | 要約のみ | 検索結果の要約のみ | 10 | |
+
+### 共食い・成長・死亡・広がりとモデル（2027年1月に追加）
+
+| 番号 | 文献 | 種別 | 確認 | 確認範囲 | 章 | 短い名前 |
+|---|---|---|---|---|---|---|
+| R108 | 本種の野外での食性の調査（稚ザリから成体までの餌の変化と共食い）. 候補 "Food choice by the introduced crayfish *Procambarus clarkii*" <br> https://researchgate.net/publication/256195525_Food_choice_by_the_introduced_crayfish_Procambarus_clarkii | 論文 | 要約のみ | 検索結果の要約のみ。**記述の出典を特定できていない** | 11 | |
+| R109 | "Feeding Preferences and Food Selection of the Red Swamp Crayfish, *Procambarus clarkii*, in Habitats Differing in Food Item Diversity". <br> https://www.academia.edu/9024443/Feeding_Preferences_and_Food_Selection_of_the_Red_Swamp_Crayfish_Procambarus_Clarkii_in_Habitats_Differing_in_Food_Item_Diversity | 論文 | 要約のみ | 掲載サイトの自動の要約だけ。割合の分母は未確認 | 11 | |
+| R110 | "Quantitative analysis of density dependent resource utilization, cannibalism, and competition of the red swamp crayfish (*Procambarus clarkii*) in rice-crayfish cocultures without supplementary food" *Aquaculture*. <br> https://www.sciencedirect.com/science/article/abs/pii/S0044848621006293 | 論文 | 要約のみ | 検索結果の要約のみ。共食いの率は未確認 | 11 | |
+| R111 | "Population dynamics of juveniles of red swamp crayfish (*Procambarus clarkii*) under controlled conditions". <br> https://www.researchgate.net/publication/235987276_Population_dynamics_of_juveniles_of_red_swamp_crayfish_Procambarus_clarkii_under_controlled_conditions | 論文 | 要約のみ | 検索結果の要約のみ。記述との対応は題名からの推定 | 11 | |
+| R112 | "Agricultural and Ecological Significance of Agonistic Behavior of *Procambarus clarkii*: Diet, Chelae, Density, and Shelter Use". <br> https://mdsoar.org/items/a00569d6-4d30-4df9-b0ab-716c996a42dc | 学位論文か論文（未確認） | 要約のみ | 検索結果の要約のみ。記述との対応は題名からの推定 | 11 | |
+| R113 | Houghton（アバディーン大学の著者稿）. 駆除と共食い・密度の関係. <br> https://abdn.elsevierpure.com/files/100150310/CR_3653_Houghton_finished.pdf | 論文 | 要約のみ | 検索結果の要約のみ。シグナルザリガニについての研究 | 11 | |
+| R114 | *Procambarus clarkii* の機能の反応（底と水中の餌、底の材質）. *NeoBiota*. <br> https://eprints.whiterose.ac.uk/180391/1/NB_article_39245_en_1.pdf | 論文 | 要約のみ | 検索結果の要約のみ | 11 | |
+| R115 | Sheppard & Ricciardi (2025) "Influence of warming on the functional responses of invasive omnivores, *Procambarus* crayfishes". <br> https://redpath-staff.mcgill.ca/ricciardi/Sheppard&Ricciardi2025.pdf <br>（データ https://datadryad.org/dataset/doi:10.5061/dryad.12jm63z89 ） | 論文 | 要約のみ | 検索結果の要約のみ | 11 | |
+| R116 | Anastácio, P. M., Nielsen, S. N. & Marques, J. C. "CRISP (crayfish and rice integrated system of production): 2. Modelling crayfish (*Procambarus clarkii*) population dynamics" *Ecological Modelling* 123: 5–16 (1999). <br> https://www.sciencedirect.com/science/article/abs/pii/S0304380099001647 <br>（著者稿 https://files01.core.ac.uk/download/pdf/144009265.pdf ） <br>（4. 水・藻・酸素のモデル https://www.sciencedirect.com/science/article/abs/pii/S0304380099001659 ） | 論文 | 要約のみ | 要旨と、式や表の一部の要約 | 11 | |
+| R121 | "Length-based stock assessment for *Procambarus clarkii* aquaculture management in China: An alarming of ongoing recruitment overfishing" *Aquaculture* (2024). <br> https://www.sciencedirect.com/science/article/abs/pii/S0044848623009560 | 論文 | 要約のみ | 検索結果の要約のみ | 11 | |
+| R122 | "Population dynamics of the invasive crayfish (*Procambarus clarkii* Girard, 1852) at two marshes with differing hydroperiods" *Annales de Limnologie* (2009). <br> https://doi.org/10.1051/limn/2009025 | 論文 | 要旨 | 要旨。密度は要約どうしが食い違い、未確認 | 11 | |
+| R123 | "Stress conditions extend maternal care and delay juvenile development in crayfish" *Current Zoology* 71(1): 25. <br> https://academic.oup.com/cz/article/71/1/25/7644437 | 論文 | 要約のみ | 検索結果の要約のみ。子の戻る行動は、別の文献の可能性がある | 11 | |
+| R124 | Ramalho, R. O. & Anastácio, P. M. "Factors inducing overland movement of invasive crayfish (*Procambarus clarkii*) in a ricefield habitat" *Hydrobiologia*. <br> https://link.springer.com/article/10.1007/s10750-014-2052-9 | 論文 | 要旨 | 要旨（検索結果に載ったもの） | 11 | |
+| R125 | Ramalho, R. *Dispersal and population regulation of the red swamp crayfish (Procambarus clarkii)*. エヴォラ大学 博士論文. <br> https://dspace.uevora.pt/rdpc/handle/10174/14932 | 学位論文 | 要約のみ | 検索結果の要約のみ | 11 | |
+| R126 | Milligan, W. R., Jones, M. T., Kats, L. B., Lucas, T. A. & Davis, C. L. "Predicting the effects of manual crayfish removal on California newt persistence in Santa Monica Mountain streams" *Ecological Modelling* 352: 139–151 (2017). <br> https://ideas.repec.org/a/eee/ecomod/v352y2017icp139-151.html | 論文 | 要旨 | 要旨 | 11 | |
+| R127 | "A dynamical population modeling of invasive species with reference to the crayfish *Procambarus clarkii*" arXiv:1210.3970 (2012). <br> https://arxiv.org/abs/1210.3970 | プレプリント | 要約のみ | 題名と要約のみ | 11 | |
+
 ## H. 今後確認したい文献（ゲームには未反映）
 
 検索で見つかったが、数値を確認できていないため使っていない文献です。
@@ -167,7 +211,6 @@
 | 文献 | 内容（検索結果の要約） |
 |---|---|
 | ミシガン州の23の池での6年間の罠による除去（*Freshwater Science*, DOI: 10.1086/742536）<br> https://www.journals.uchicago.edu/doi/10.1086/742536 | 罠の強度を3段階に分けて比較。根絶はできなかったが、強い除去で在来ザリガニの存続・回復が改善した。池での CPUE の値は未確認 |
-| Ramalho & Anastácio「Factors inducing overland movement of invasive crayfish (*Procambarus clarkii*) in a ricefield habitat」*Hydrobiologia*<br> https://link.springer.com/article/10.1007/s10750-014-2052-9 | 水田の排水が陸上の移動を引き起こすおもな要因で、排水のあとは雨が多いほど陸を移動する個体が増えた |
 | 池での罠・排水・捕食者の導入の比較. *Knowledge & Management of Aquatic Ecosystems* (2026).<br> https://www.kmae-journal.org/articles/kmae/abs/2026/01/kmae250078/kmae250078.html | 罠と排水の組み合わせは、巣穴や水草に隠れるため効かず、捕食者の導入と捕獲の組み合わせが有望とされる。論文のページは開けなかった |
 | 林紀男・稲森隆平「コイによるアメリカザリガニ捕食が沈水植物群落に及ぼす影響」*水草研究会誌* 94:28-34 (2010) | 題名だけを [R32] の文献リストで確認。コイの放流の扱いを見直すときに読みたい |
 | 三宅・宮下（Miyake & Miyashita）(2011)、桶ヶ谷沼のカムルチーとアメリカザリガニ | [R32] の23ページの紹介だけを読んだ |
