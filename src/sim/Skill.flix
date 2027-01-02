@@ -68,12 +68,12 @@ mod Skill {
     // WhyNot: at を枝ごとの相対にしない。線は株の上の 2 点を結ぶ。
     /// at は株の中の（列, 段）。枝分かれの上は、下の 2 つの真ん中の列に置く。
     pub def node(s: Skill): Node = match s {
-        case Skill.DipNetting => { branch = Branch.Searching, parent = None, cost = 2, at = (1.0, 0) }
-        case Skill.SkilledNetting => { branch = Branch.Searching, parent = Some(Skill.DipNetting), cost = 2, at = (0.5, 1) }
+        case Skill.DipNetting => { branch = Branch.Searching, parent = None, cost = 1, at = (1.0, 0) }
+        case Skill.SkilledNetting => { branch = Branch.Searching, parent = Some(Skill.DipNetting), cost = 1, at = (0.5, 1) }
         case Skill.NetSquad => { branch = Branch.Searching, parent = Some(Skill.SkilledNetting), cost = 3, at = (0.5, 2) }
-        case Skill.BurrowDigging => { branch = Branch.Searching, parent = Some(Skill.DipNetting), cost = 2, at = (1.5, 1) }
+        case Skill.BurrowDigging => { branch = Branch.Searching, parent = Some(Skill.DipNetting), cost = 1, at = (1.5, 1) }
         case Skill.BurrowSquad => { branch = Branch.Searching, parent = Some(Skill.BurrowDigging), cost = 3, at = (1.5, 2) }
-        case Skill.CageTrapping => { branch = Branch.Trapping, parent = None, cost = 2, at = (3.5, 0) }
+        case Skill.CageTrapping => { branch = Branch.Trapping, parent = None, cost = 1, at = (3.5, 0) }
         case Skill.MoreCages => { branch = Branch.Trapping, parent = Some(Skill.CageTrapping), cost = 3, at = (2.5, 1) }
         case Skill.ManyCages => { branch = Branch.Trapping, parent = Some(Skill.MoreCages), cost = 4, at = (2.5, 2) }
         case Skill.TrapSquad => { branch = Branch.Trapping, parent = Some(Skill.CageTrapping), cost = 3, at = (4.5, 1) }

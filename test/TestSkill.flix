@@ -10,7 +10,7 @@ mod TestSkill {
     /// 点が足りなければ断り、あと何点かを言う。
     @Test
     def testTooFewPointsAreRefused(): Unit \ Assert =
-        Assert.assertEq(expected = Some(Refusal.NotEnoughPoints(1)), Village.refusalOf(Skill.DipNetting, terrace(1)))
+        Assert.assertEq(expected = Some(Refusal.NotEnoughPoints(1)), Village.refusalOf(Skill.DipNetting, terrace(Skill.cost(Skill.DipNetting) - 1)))
 
     /// 親のスキルが先に要る。
     @Test
@@ -27,7 +27,7 @@ mod TestSkill {
     def testLearningSpendsPoints(): Unit \ Assert =
         let (v, _) = Village.tryLearn(Skill.DipNetting, terrace(5));
         Assert.assertTrue(Set.memberOf(Skill.DipNetting, v#known));
-        Assert.assertEq(expected = 3, Village.pointsLeft(v))
+        Assert.assertEq(expected = 5 - Skill.cost(Skill.DipNetting), Village.pointsLeft(v))
 
     /// 親はいつも子より先に並び、同じ所に 2 つ置かない。
     @Test
