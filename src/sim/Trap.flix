@@ -52,6 +52,7 @@ mod Trap {
 
     // WhyNot: M を L と同じだけ誘わない。成熟したての小さな成体は、餌の罠にほとんど入らない。
     pub def lure(cl: Class): Float64 = match cl {
+        case Class.Hatchling => 0.05
         case Class.Juvenile => 0.25
         case Class.Subadult => 2.5
         case Class.Adult(b, Census.Phase.Active) => if (b == Build.Medium) 0.03 else 1.0

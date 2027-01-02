@@ -5,7 +5,8 @@ mod Field {
     use Trap.Trap
     use fge::Num
 
-    pub type alias Patch = { plant = Float64, cray = Census }
+    /// food は底の餌（落ち葉などの有機物と小さな動物。g）。
+    pub type alias Patch = { plant = Float64, cray = Census, food = Float64 }
 
     /// その日の水のようす。tiles の岸は、水が引いて新しくできた水ぎわを映す。
     pub type alias Day = { chart = Chart, drawdown = Float64, tiles = Vector[Tile], warmth = Vector[Float64], fence = List[Int32], activity = Float64, law = EcologyDoc.Doc }
@@ -91,13 +92,14 @@ mod Field {
         let col = f -> Vector.map(p -> f(p#cray), ps);
         let near = Vector.map(t -> t#near, d#tiles);
         let go = (step, weight, field) -> stroll(near, m#steps, { move = step * d#activity, dry = m#dryStep }, weight, field);
+        let hatchlings = go(m#youngStep, w#young, col(Census.get(Class.Hatchling)));
         let juveniles = go(m#youngStep, w#young, col(Census.get(Class.Juvenile)));
         let subadults = go(m#youngStep, w#subadult, col(Census.get(Class.Subadult)));
         let mediums = go(m#adultStep, w#medium, col(Census.get(Class.Adult(Build.Medium, Phase.Active))));
         let larges = go(m#adultStep, w#large, col(Census.get(Class.Adult(Build.Large, Phase.Active))));
         Vector.mapWithIndex((k, p) -> {
-            let Census.Of(_, _, _, mb, me, _, lb, le) = p#cray;
-            { cray = Census.Of(Vector.get(k, juveniles), Vector.get(k, subadults), Vector.get(k, mediums), mb, me, Vector.get(k, larges), lb, le) | p }
+            let Census.Of(_, _, _, _, mb, me, _, lb, le) = p#cray;
+            { cray = Census.Of(Vector.get(k, hatchlings), Vector.get(k, juveniles), Vector.get(k, subadults), Vector.get(k, mediums), mb, me, Vector.get(k, larges), lb, le) | p }
         }, ps)
 
     /// steps 歩だけ歩かせる。1 歩ごとに move の割合が、いまのマスと隣の 4 マスから、weight に比例して行き先を選ぶ。
@@ -140,18 +142,18 @@ mod Field {
             }
         }, (ps, traps), traps)
 
-    /// 孵った稚ザリを、巣穴とそのまわりの水へ放つ。ひと腹の数と、生まれた匹数も返す。
-    pub def release(d: Day, mothers: Vector[Float64], ps: Vector[Patch], seed: Dice.Seed): (Vector[Patch], Int32, Float64, Dice.Seed) =
-        let (n, s0) = Dice.whole(Vector.foldLeft((a, b) -> a + b, 0.0, mothers), seed);
+    /// 孵った稚ザリを、巣穴とそのまわりの水へ放つ。mothers は、マスごとの子を放つメス（M, L）の数、sizes はそれぞれのひと腹の数。
+    /// ひと腹ごとに抽選し、何腹だったかと、生まれた匹数も返す。
+    pub def release(d: Day, mothers: Vector[(Float64, Float64)], sizes: (Float64, Float64), ps: Vector[Patch], seed: Dice.Seed): (Vector[Patch], Int32, Float64, Dice.Seed) =
+        let (n, s0) = Dice.whole(Vector.foldLeft((a, b) -> a + fst(b) + snd(b), 0.0, mothers), seed);
         if (n == 0) (ps, 0, 0.0, s0)
         else {
-            let r = EcologyDoc.rec(d#law)#breeding;
-            let nests = Vector.mapWithIndex((k, w) -> (w, k), mothers) |> Vector.filter(p -> fst(p) > 0.0) |> Vector.toList;
+            let nests = Vector.toList(Vector.mapWithIndex((k, w) -> (fst(w), (k, fst(sizes))) :: (snd(w), (k, snd(sizes))) :: Nil, mothers))
+                |> List.flatMap(List.filter(x -> fst(x) > 0.0));
             let (field, born, s1) = List.foldLeft((acc, _) -> {
                 let (f, b, s) = acc;
-                let (nest, sa) = Dice.weighted(nests, s);
-                let (size, sb) = Dice.between(r#broodLeast, r#broodMost, sa);
-                match nest { case None => (f, b, sb) case Some(k) => (hatchAt(d, k, size, f), b + size, sb) }
+                let (nest, next) = Dice.weighted(nests, s);
+                match nest { case None => (f, b, next) case Some((k, size)) => (hatchAt(d, k, size, f), b + size, next) }
             }, (ps, 0.0, s0), List.range(0, n));
             (field, n, born, s1)
         }
@@ -159,25 +161,38 @@ mod Field {
     def hatchAt(d: Day, nest: Int32, size: Float64, ps: Vector[Patch]): Vector[Patch] =
         let around = List.filter(k -> isWet(k, d), Vector.get(nest, d#tiles)#near);
         let share = if (List.isEmpty(around)) 0.0 else size / 2.0 / Int32.toFloat64(List.length(around));
-        let young = x -> Census.only(Class.Juvenile, x);
+        let young = x -> Census.only(Class.Hatchling, x);
         List.foldLeft((f, k) -> addCray(k, young(share), f),
             addCray(nest, young(size - share * Int32.toFloat64(List.length(around))), ps), around)
 
-    pub type alias Growing = { temperature = Float64, activity = Float64, seeds = Float64, isDrained = Bool, carp = Float64, turbidity = Float64 }
+    pub type alias Growing = { temperature = Float64, activity = Float64, seeds = Float64, isDrained = Bool, carp = Float64, turbidity = Float64, crowd = Census -> Float64 }
 
-    /// 水草の 1 日。ザリガニの食害・コイの掘り返し・濁りによる光不足で減る。
-    pub def grow(law: EcologyDoc.Doc, g: Growing, isFenced: Bool, t: Tile, f: Footing, p: Patch): Float64 =
-        let v = p#plant;
-        match f {
-            case Footing.Exposed => v * (1.0 - (if (g#isDrained) 0.01 else 0.001))
-            case Footing.Submerged(_) =>
-                let e = EcologyDoc.rec(law)#grazing;
-                let warm = Num.clamp01((g#temperature - 12.0) / 10.0);
-                let grazing = if (isFenced) 0.0 else e#rate * g#activity * (Census.active(p#cray) + e#youngShare * Census.immature(p#cray)) * v / (v + e#halfCover);
-                let growth = Water.light(g#turbidity, f) * (0.035 * warm * v * (1.0 - v / t#ceiling) + (0.0006 + g#seeds) * warm * t#ceiling);
-                let dying = 0.0012 * g#carp * g#activity * v + (if (g#temperature < 10.0) 0.003 * v else 0.0);
-                Num.clamp(0.0, t#ceiling, v + growth - grazing - dying)
+    /// 水草を 1 日ぶん進める関数。ザリガニの食害・コイの掘り返し・濁りによる光不足で減る。
+    pub def grow(law: EcologyDoc.Doc, g: Growing): (Bool, Tile, Footing, Patch) -> Float64 =
+        let e = EcologyDoc.rec(law)#feeding;
+        let (crowd, halfCover, turbidity) = (g#crowd, e#halfCover, g#turbidity);
+        let warm = Num.clamp01((g#temperature - 12.0) / 10.0);
+        let bite = e#plantRate * g#activity;
+        let sprouting = (0.0006 + g#seeds) * warm;
+        let dying = 0.0012 * g#carp * g#activity + (if (g#temperature < 10.0) 0.003 else 0.0);
+        let dry = 1.0 - (if (g#isDrained) 0.01 else 0.001);
+        (isFenced, t, f, p) -> {
+            let (v, most) = (p#plant, t#ceiling);
+            match f {
+                case Footing.Exposed => v * dry
+                case Footing.Submerged(_) =>
+                    let grazing = if (isFenced) 0.0 else bite * crowd(p#cray) * v / (v + halfCover);
+                    let growth = Water.light(turbidity, f) * (0.035 * warm * v * (1.0 - v / most) + sprouting * most);
+                    Num.clamp(0.0, most, v + growth - grazing - dying * v)
+            }
         }
+
+    /// 底の餌を 1 日ぶん進める関数。上限に近いほど増えにくく、食べられた分だけ減る。
+    pub def refill(law: EcologyDoc.Doc): (Float64, Float64, Float64) -> Float64 =
+        let f = EcologyDoc.rec(law)#feeding;
+        let (most, input) = (f#bottomMost, f#bottomInput);
+        (temperature, eaten, food) ->
+            Num.clamp(0.0, most, food - Float64.min(0.5 * food, eaten) + input * Num.clamp(0.1, 1.0, (temperature - 5.0) / 15.0) * (1.0 - food / most))
 
     /// 干した泥から芽吹く。
     pub def sprout(t: Tile, p: Patch): Patch =

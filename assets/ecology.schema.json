@@ -4,8 +4,8 @@
     "activity": {
       "fields": {
         "fullFrom": {
-          "default": 20,
-          "label": "いちばんよく動き始める水温（℃）【推定 R97】",
+          "default": 18,
+          "label": "いちばんよく動き始める水温（℃）【推定 R115】",
           "max": 30,
           "min": 10,
           "order": 2,
@@ -36,7 +36,7 @@
           "type": "float"
         },
         "stillBelow": {
-          "default": 8,
+          "default": 6,
           "label": "これより冷たいと、ほとんど動かない水温（℃）【推定 R97】",
           "max": 20,
           "min": 0,
@@ -58,20 +58,28 @@
     },
     "breeding": {
       "fields": {
-        "broodLeast": {
-          "default": 200,
-          "label": "1 匹が放つ稚ザリの、いちばん少ない数【推定 R48】",
+        "broodOffset": {
+          "default": 308.8,
+          "label": "ひと腹の数から引く数【文献 R48】",
           "max": 2000,
-          "min": 1,
+          "min": -1000,
+          "order": 10,
+          "type": "float"
+        },
+        "broodPerLength": {
+          "default": 17.1,
+          "label": "頭胸甲長 1mm ごとに増える、ひと腹の数【文献 R48】",
+          "max": 100,
+          "min": 0,
           "order": 9,
           "type": "float"
         },
-        "broodMost": {
-          "default": 400,
-          "label": "1 匹が放つ稚ザリの、いちばん多い数【推定 R48】",
-          "max": 2000,
+        "conditionDays": {
+          "default": 60,
+          "label": "栄養の状態が、食べた量に追いつくまでの日数（よく動く時）【仮定】",
+          "max": 730,
           "min": 1,
-          "order": 10,
+          "order": 11,
           "type": "float"
         },
         "femaleShare": {
@@ -141,7 +149,7 @@
       },
       "kind": "record",
       "label": "繁殖",
-      "order": 7
+      "order": 8
     },
     "burrow": {
       "fields": {
@@ -232,192 +240,328 @@
     },
     "death": {
       "fields": {
-        "adultBase": {
-          "default": 0.0011,
-          "label": "成体が 1 日に死ぬ割合【仮定】",
-          "max": 0.1,
+        "adultDry": {
+          "default": 0.06,
+          "label": "水が引いた所での、成体の死亡【仮定】",
+          "max": 2,
           "min": 0,
-          "order": 5,
+          "order": 14,
           "type": "float"
         },
-        "adultCrowd": {
-          "default": 0.0004,
-          "label": "成体の混み合いで死ぬ割合（マスの 1 匹ごと）【仮定】",
-          "max": 0.05,
-          "min": 0,
+        "airlessFrom": {
+          "default": 1,
+          "label": "低酸素で死に始める、底の酸素（mg/L）【推定 R99】",
+          "max": 10,
+          "min": 0.1,
           "order": 6,
           "type": "float"
         },
-        "adultDry": {
-          "default": 0.06,
-          "label": "水が引いた所で、成体が 1 日に死ぬ割合【仮定】",
-          "max": 1,
+        "airlessFull": {
+          "default": 0.5,
+          "label": "低酸素の死亡がいちばん強くなる、底の酸素（mg/L）【推定 R100】",
+          "max": 5,
           "min": 0,
           "order": 7,
           "type": "float"
         },
-        "burrowBase": {
-          "default": 0.0006,
-          "label": "巣穴の中で 1 日に死ぬ割合【仮定】",
+        "base": {
+          "default": 0.0025,
+          "label": "L のふだんの死亡（よく動く時）【推定 R02】",
           "max": 0.1,
           "min": 0,
-          "order": 8,
+          "order": 1,
+          "type": "float"
+        },
+        "burrowBase": {
+          "default": 0.0006,
+          "label": "巣穴の中での死亡【仮定】",
+          "max": 0.1,
+          "min": 0,
+          "order": 15,
           "type": "float"
         },
         "burrowDryBank": {
           "default": 0.002,
-          "label": "水が引いた岸の巣穴で、1 日に死ぬ割合の上乗せ【仮定】",
+          "label": "水が引いた岸の巣穴での、死亡の上乗せ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 16,
+          "type": "float"
+        },
+        "burrowDryBed": {
+          "default": 0.012,
+          "label": "水が引いた沖の巣穴での、死亡の上乗せ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 17,
+          "type": "float"
+        },
+        "crowd": {
+          "default": 0.00001,
+          "label": "混み合いの死亡（マスの総体重 1g ごと）【仮定】",
+          "max": 0.01,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        },
+        "heat": {
+          "default": 0.02,
+          "label": "いちばん暑い時の死亡【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 12,
+          "type": "float"
+        },
+        "heatFrom": {
+          "default": 31,
+          "label": "暑さで死に始める水温（℃）【推定 R94】",
+          "max": 40,
+          "min": 20,
+          "order": 10,
+          "type": "float"
+        },
+        "heatFull": {
+          "default": 35,
+          "label": "暑さの死亡がいちばん強くなる水温（℃）【推定 R97】",
+          "max": 45,
+          "min": 21,
+          "order": 11,
+          "type": "float"
+        },
+        "hunger": {
+          "default": 0.004,
+          "label": "何も食べられない時の死亡【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "massPower": {
+          "default": 0.3,
+          "label": "小さいほどふだんの死亡が増える度合い（体重の何乗か）【推定 R116】",
+          "max": 1,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "olderAirless": {
+          "default": 0.01,
+          "label": "低酸素での S と成体の死亡【仮定】",
           "max": 1,
           "min": 0,
           "order": 9,
           "type": "float"
         },
-        "burrowDryBed": {
-          "default": 0.012,
-          "label": "水が引いた沖の巣穴で、1 日に死ぬ割合の上乗せ【仮定】",
+        "stillShare": {
+          "default": 0.3,
+          "label": "動かない時の、ふだんの死亡の割合【仮定】",
           "max": 1,
           "min": 0,
-          "order": 10,
-          "type": "float"
-        },
-        "hunger": {
-          "default": 0.0012,
-          "label": "食べ物がない時に、成体が死ぬ割合の上乗せ【仮定】",
-          "max": 0.1,
-          "min": 0,
-          "order": 11,
-          "type": "float"
-        },
-        "hungerPlant": {
-          "default": 3,
-          "label": "水草が空腹をやわらげる強さ【仮定】",
-          "max": 50,
-          "min": 0,
-          "order": 12,
-          "type": "float"
-        },
-        "hungerPrey": {
-          "default": 0.15,
-          "label": "稚ザリと S を食べて空腹がやわらぐ強さ【仮定】",
-          "max": 10,
-          "min": 0,
-          "order": 13,
-          "type": "float"
-        },
-        "youngActive": {
-          "default": 0.008,
-          "label": "稚ザリと S が死ぬ割合の、よく動く時の上乗せ【仮定】",
-          "max": 0.2,
-          "min": 0,
-          "order": 2,
-          "type": "float"
-        },
-        "youngBase": {
-          "default": 0.003,
-          "label": "稚ザリと S が 1 日に死ぬ割合（動かない時）【仮定】",
-          "max": 0.2,
-          "min": 0,
-          "order": 1,
-          "type": "float"
-        },
-        "youngCrowd": {
-          "default": 0.0006,
-          "label": "稚ザリと S の混み合いで死ぬ割合（マスの 1 匹ごと）【仮定】",
-          "max": 0.05,
-          "min": 0,
           "order": 3,
+          "type": "float"
+        },
+        "youngAirless": {
+          "default": 0.05,
+          "label": "低酸素での稚ザリの死亡【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 8,
           "type": "float"
         },
         "youngDry": {
           "default": 0.25,
-          "label": "水が引いた所で、稚ザリと S が 1 日に死ぬ割合【仮定】",
-          "max": 1,
+          "label": "水が引いた所での、稚ザリと S の死亡【仮定】",
+          "max": 2,
           "min": 0,
-          "order": 4,
+          "order": 13,
           "type": "float"
         }
       },
       "kind": "record",
-      "label": "死ぬ割合",
-      "order": 5
+      "label": "死ぬ強さ（1 日あたり）",
+      "order": 6
     },
-    "grazing": {
+    "feeding": {
       "fields": {
-        "halfCover": {
-          "default": 0.05,
-          "label": "食べる速さが半分に落ちる、水草の割合【仮定】",
+        "appetite": {
+          "default": 0.03,
+          "label": "1 日に食べる量の係数（体重 1g の個体。g）【仮定】",
           "max": 1,
-          "min": 0.001,
-          "order": 3,
-          "type": "float"
-        },
-        "rate": {
-          "default": 0.006,
-          "label": "動いている成体 1 匹が、1 日に減らす水草【仮定】",
-          "max": 0.2,
           "min": 0,
           "order": 1,
           "type": "float"
         },
-        "youngShare": {
-          "default": 0.25,
-          "label": "稚ザリと S 1 匹の食べる量（成体を 1 として）【仮定】",
-          "max": 1,
+        "bottomInput": {
+          "default": 0.35,
+          "label": "1 マスの底に 1 日に入ってくる餌（暖かい時。g）【仮定】",
+          "max": 50,
           "min": 0,
-          "order": 2,
-          "type": "float"
-        }
-      },
-      "kind": "record",
-      "label": "水草を食べる",
-      "order": 10
-    },
-    "growth": {
-      "fields": {
-        "fullAt": {
-          "default": 25,
-          "label": "いちばん速く育つ水温（℃）【推定 R97】",
-          "max": 35,
-          "min": 10,
-          "order": 2,
+          "order": 4,
           "type": "float"
         },
-        "juvenileDays": {
-          "default": 30,
-          "label": "稚ザリから S になる日数（いちばん速く育つ時）【仮定】",
-          "max": 730,
-          "min": 1,
+        "bottomMost": {
+          "default": 12,
+          "label": "1 マスの底にたまる餌の上限（g）【仮定】",
+          "max": 1000,
+          "min": 0.1,
           "order": 3,
           "type": "float"
         },
-        "mediumDays": {
-          "default": 180,
-          "label": "M から L になる日数（いちばん速く育つ時）【仮定】",
-          "max": 3650,
-          "min": 1,
+        "halfCover": {
+          "default": 0.05,
+          "label": "水草を食べる速さが半分に落ちる、水草の割合【仮定】",
+          "max": 1,
+          "min": 0.001,
+          "order": 9,
+          "type": "float"
+        },
+        "halfFed": {
+          "default": 3.6,
+          "label": "半分だけ満ち足りる餌の量（1 マス。g）【仮定】",
+          "max": 1000,
+          "min": 0.01,
           "order": 5,
           "type": "float"
         },
-        "startsAt": {
-          "default": 15,
-          "label": "育ち始める水温（℃）【推定 R97】",
+        "massPower": {
+          "default": 0.75,
+          "label": "食べる量が体重で増える度合い（体重の何乗か）【仮定】",
+          "max": 1.2,
+          "min": 0.3,
+          "order": 2,
+          "type": "float"
+        },
+        "plantFood": {
+          "default": 4,
+          "label": "水草でおおわれたマスが、底の餌の何 g にあたるか【仮定】",
+          "max": 1000,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "plantRate": {
+          "default": 0.006,
+          "label": "動いている M 1 匹が、1 日に減らす水草【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        },
+        "preyFood": {
+          "default": 0.25,
+          "label": "食べた仲間の体重 1g が、底の餌の何 g にあたるか【仮定】",
+          "max": 5,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "食べる",
+      "order": 12
+    },
+    "growth": {
+      "fields": {
+        "bestEnd": {
+          "default": 28,
+          "label": "暑さで育ちが遅れ始める水温（℃）【文献 R97】",
+          "max": 38,
+          "min": 15,
+          "order": 7,
+          "type": "float"
+        },
+        "hatchlingWidth": {
+          "default": 7,
+          "label": "小さい稚ザリから次へ移るまでに伸びる長さ（mm）【仮定】",
+          "max": 60,
+          "min": 1,
+          "order": 9,
+          "type": "float"
+        },
+        "hotStop": {
+          "default": 34,
+          "label": "育たなくなる水温（℃）【文献 R97】",
+          "max": 45,
+          "min": 20,
+          "order": 8,
+          "type": "float"
+        },
+        "juvenileWidth": {
+          "default": 8,
+          "label": "大きい稚ザリから S へ移るまでに伸びる長さ（mm）【仮定】",
+          "max": 60,
+          "min": 1,
+          "order": 10,
+          "type": "float"
+        },
+        "maxLength": {
+          "default": 65,
+          "label": "育ちきった時の頭胸甲長（mm）【文献 R02】",
+          "max": 120,
+          "min": 40,
+          "order": 2,
+          "type": "float"
+        },
+        "mediumWidth": {
+          "default": 12,
+          "label": "M から L へ移るまでに伸びる長さ（mm）【仮定】",
+          "max": 60,
+          "min": 1,
+          "order": 12,
+          "type": "float"
+        },
+        "olderBest": {
+          "default": 20,
+          "label": "S と成体がいちばん速く育ち始める水温（℃）【文献 R97】",
+          "max": 35,
+          "min": 10,
+          "order": 6,
+          "type": "float"
+        },
+        "olderCold": {
+          "default": 10,
+          "label": "S と成体が育ち始める水温（℃）【推定 R97】",
           "max": 30,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "rate": {
+          "default": 1.2,
+          "label": "育つ速さの係数 K（1 年あたり。水温と餌がいちばん良い時）【推定 R02】",
+          "max": 5,
           "min": 0,
           "order": 1,
           "type": "float"
         },
-        "subadultDays": {
-          "default": 15,
-          "label": "S から M になる日数（いちばん速く育つ時）【仮定】",
-          "max": 730,
+        "subadultWidth": {
+          "default": 8,
+          "label": "S から M へ移るまでに伸びる長さ（mm）【仮定】",
+          "max": 60,
           "min": 1,
+          "order": 11,
+          "type": "float"
+        },
+        "youngBest": {
+          "default": 24,
+          "label": "稚ザリがいちばん速く育ち始める水温（℃）【文献 R97】",
+          "max": 35,
+          "min": 10,
           "order": 4,
+          "type": "float"
+        },
+        "youngCold": {
+          "default": 12,
+          "label": "稚ザリが育ち始める水温（℃）【推定 R97】",
+          "max": 30,
+          "min": 0,
+          "order": 3,
           "type": "float"
         }
       },
       "kind": "record",
       "label": "育つ速さ",
-      "order": 4
+      "order": 5
     },
     "habitat": {
       "fields": {
@@ -427,14 +571,6 @@
           "max": 5,
           "min": 0,
           "order": 6,
-          "type": "float"
-        },
-        "bottomFood": {
-          "default": 0.5,
-          "label": "水草のない所の、餌の足り具合【仮定】",
-          "max": 1,
-          "min": 0,
-          "order": 12,
           "type": "float"
         },
         "coldEdge": {
@@ -458,7 +594,7 @@
           "label": "すみやすさが半分に落ちる、1 マスの総体重（g）【仮定】",
           "max": 10000,
           "min": 1,
-          "order": 13,
+          "order": 12,
           "type": "float"
         },
         "hotEdge": {
@@ -467,30 +603,6 @@
           "max": 45,
           "min": 15,
           "order": 4,
-          "type": "float"
-        },
-        "juvenileMass": {
-          "default": 1,
-          "label": "稚ザリ 1 匹の体重（g）【仮定】",
-          "max": 100,
-          "min": 0.01,
-          "order": 14,
-          "type": "float"
-        },
-        "largeMass": {
-          "default": 30,
-          "label": "L 1 匹の体重（g）【仮定】",
-          "max": 200,
-          "min": 0.1,
-          "order": 17,
-          "type": "float"
-        },
-        "mediumMass": {
-          "default": 13,
-          "label": "M 1 匹の体重（g）【仮定】",
-          "max": 200,
-          "min": 0.1,
-          "order": 16,
           "type": "float"
         },
         "olderOxygen": {
@@ -525,14 +637,6 @@
           "order": 10,
           "type": "float"
         },
-        "subadultMass": {
-          "default": 5,
-          "label": "S 1 匹の体重（g）【仮定】",
-          "max": 100,
-          "min": 0.1,
-          "order": 15,
-          "type": "float"
-        },
         "temperatureFloor": {
           "default": 0.05,
           "label": "水温が合わない所の、すみやすさの下限【仮定】",
@@ -560,7 +664,30 @@
       },
       "kind": "record",
       "label": "すみやすさ",
-      "order": 8
+      "order": 9
+    },
+    "impact": {
+      "fields": {
+        "mudHalf": {
+          "default": 1,
+          "label": "濁りが半分まで進む混みぐあい（1 マスに M 何匹分か）【仮定】",
+          "max": 50,
+          "min": 0.05,
+          "order": 1,
+          "type": "float"
+        },
+        "nativeToll": {
+          "default": 4,
+          "label": "在来種を食べる強さの倍率【仮定】",
+          "max": 50,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "まわりへの影響",
+      "order": 11
     },
     "movement": {
       "fields": {
@@ -615,13 +742,13 @@
       },
       "kind": "record",
       "label": "歩いて広がる",
-      "order": 9
+      "order": 10
     },
     "predation": {
       "fields": {
         "cannibalism": {
           "default": 0.006,
-          "label": "共食いで 1 日に死ぬ割合（マスの成体 1 匹ごと）【仮定】",
+          "label": "共食いの死亡（マスの L 1 匹ごと）【仮定】",
           "max": 0.2,
           "min": 0,
           "order": 1,
@@ -629,25 +756,17 @@
         },
         "carp": {
           "default": 0.0036,
-          "label": "コイに 1 日に食べられる割合（混みぐあい 1 の時）【仮定】",
+          "label": "コイに食べられる強さ（混みぐあい 1 の時）【仮定】",
           "max": 0.2,
           "min": 0,
           "order": 5,
           "type": "float"
         },
-        "preyJuvenile": {
-          "default": 0.9,
-          "label": "稚ザリの狙われやすさ【仮定】",
-          "max": 1,
-          "min": 0,
-          "order": 2,
-          "type": "float"
-        },
-        "preySubadult": {
-          "default": 0.4,
-          "label": "S の狙われやすさ【仮定】",
-          "max": 1,
-          "min": 0,
+        "easyRatio": {
+          "default": 0.5,
+          "label": "相手のこの割合より短いと、いちばん狙われる【仮定】",
+          "max": 0.9,
+          "min": 0.01,
           "order": 3,
           "type": "float"
         },
@@ -658,11 +777,106 @@
           "min": 0,
           "order": 4,
           "type": "float"
+        },
+        "safeRatio": {
+          "default": 0.75,
+          "label": "相手のこの割合より長ければ、共食いされない【仮定】",
+          "max": 1,
+          "min": 0.3,
+          "order": 2,
+          "type": "float"
         }
       },
       "kind": "record",
-      "label": "食べられる割合",
-      "order": 6
+      "label": "食べられる強さ（1 日あたり）",
+      "order": 7
+    },
+    "size": {
+      "fields": {
+        "hatchlingLength": {
+          "default": 8.5,
+          "label": "小さい稚ザリの頭胸甲長（mm）【仮定】",
+          "max": 100,
+          "min": 1,
+          "order": 1,
+          "type": "float"
+        },
+        "hatchlingMass": {
+          "default": 0.3,
+          "label": "小さい稚ザリの体重（g）【仮定】",
+          "max": 100,
+          "min": 0.01,
+          "order": 6,
+          "type": "float"
+        },
+        "juvenileLength": {
+          "default": 16,
+          "label": "大きい稚ザリの頭胸甲長（mm）【仮定】",
+          "max": 100,
+          "min": 1,
+          "order": 2,
+          "type": "float"
+        },
+        "juvenileMass": {
+          "default": 1.5,
+          "label": "大きい稚ザリの体重（g）【仮定】",
+          "max": 100,
+          "min": 0.01,
+          "order": 7,
+          "type": "float"
+        },
+        "largeLength": {
+          "default": 46,
+          "label": "L の頭胸甲長（mm）【仮定】",
+          "max": 100,
+          "min": 1,
+          "order": 5,
+          "type": "float"
+        },
+        "largeMass": {
+          "default": 30,
+          "label": "L の体重（g）【仮定】",
+          "max": 200,
+          "min": 0.1,
+          "order": 10,
+          "type": "float"
+        },
+        "mediumLength": {
+          "default": 34,
+          "label": "M の頭胸甲長（mm）【仮定】",
+          "max": 100,
+          "min": 1,
+          "order": 4,
+          "type": "float"
+        },
+        "mediumMass": {
+          "default": 13,
+          "label": "M の体重（g）【仮定】",
+          "max": 200,
+          "min": 0.1,
+          "order": 9,
+          "type": "float"
+        },
+        "subadultLength": {
+          "default": 24,
+          "label": "S の頭胸甲長（mm）【仮定】",
+          "max": 100,
+          "min": 1,
+          "order": 3,
+          "type": "float"
+        },
+        "subadultMass": {
+          "default": 5,
+          "label": "S の体重（g）【仮定】",
+          "max": 100,
+          "min": 0.1,
+          "order": 8,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "大きさ",
+      "order": 4
     },
     "water": {
       "fields": {

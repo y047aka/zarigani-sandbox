@@ -37,7 +37,7 @@ mod Shore {
         case Some(p) =>
             let row = x -> {
                 let isDone = Option.exists(g -> x#now >= g, x#goal);
-                let aim = Option.map(g -> "目標 ${Num.roundInt(g)}${x#unit}${if (isDone) " 達成" else ""}", x#goal) |> Option.toList;
+                let aim = Option.map(g -> if (isDone) "目標を達成" else "目標 ${Num.roundInt(g)}${x#unit}", x#goal) |> Option.toList;
                 Ui.row((Ui.oneLine(Role.Body, x#name) |> Ui.width(Size.Px(144.0))) :: Chart.view(spark(x)) ::
                     (Ui.column((Ui.oneLine(Role.Numeric, "${Num.floorInt(x#now)}${x#unit}")) :: List.map(line -> Ui.oneLine(Role.Custom("axis"), line), aim)) |> Ui.gap(Gap.None) |> Ui.textAlign(TextAlign.End) |> Ui.align(Align.Stretch) |> Ui.width(Size.Grow(1.0))) :: Nil) |> Ui.gap(Gap.Medium) |> Ui.align(Align.Center)
             };

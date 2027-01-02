@@ -57,6 +57,6 @@ mod ThingCatalog {
             case Kind.Bundle => seen("束ねた網。もぐりこんだ小さな個体を引き上げる。")
             case Kind.Tub => seen("水草を植えた容器。ヤゴとミズカマキリの避難先になる。")
             case Kind.Board => seen("水を下げる間、池のまわりに立てて、陸へ逃げるザリガニを止める。")
-            case Kind.Weed => seen("ザリガニが減ると、池じゅうへ広がる。水を澄ませ、生きもののすみかになる。") |> GameCatalog.withFacts(List.map(GameCatalog.docFact("assets/zarigani.ecology.json"), "grazing.halfCover" :: "grazing.rate" :: "grazing.youngShare" :: Nil))
+            case Kind.Weed => seen("ザリガニが減ると、池じゅうへ広がる。水を澄ませ、生きもののすみかになる。") |> GameCatalog.withFacts(List.map(GameCatalog.docFact("assets/zarigani.ecology.json"), "feeding.halfCover" :: "feeding.plantRate" :: Nil))
         }
 }

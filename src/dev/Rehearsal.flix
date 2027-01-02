@@ -63,6 +63,48 @@ mod Rehearsal {
         let whole = Vector.foldLeft((a, b) -> a + b, 0.0, goal);
         Vector.zip(Field.stroll(near, steps, { move = 0.6, dry = 0.9 }, weight, Vector.mapWithIndex((k, _) -> if (k == 0) 1.0 else 0.0, near)), Vector.map(g -> g / whole, goal))
 
+    /// 誰も手を入れない池の 1 年。mortality は成体の自然死亡（1 年あたりの瞬間率）、eatenShare は死んだもののうち共食いの割合。
+    pub type alias Year = { year = Int32, adults = Float64, fewest = Float64, most = Float64, born = Float64, mortality = Float64, eatenShare = Float64, condition = Float64, food = Float64 }
+
+    def aloneFor(site: Site, years: Int32): List[(Int32, Pond.Pond)] =
+        List.scanLeft((x, n) -> (n, Pond.neglect(n, snd(x))), (0, Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7)), List.range(1, 365 * years + 1))
+
+    pub def yearsAlone(site: Site, years: Int32): List[Year] =
+        let days = aloneFor(site, years);
+        List.map(y -> {
+            let ps = List.filter(x -> fst(x) >= 365 * (y - 1) and fst(x) <= 365 * y, days) |> List.map(snd);
+            let (a, z) = (List.head(ps) |> Option.getWithDefault(Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7)), List.last(ps) |> Option.getWithDefault(Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7)));
+            let n = Int32.toFloat64(List.length(ps));
+            let adults = List.foldLeft((s, p) -> s + Census.adults(Pond.census(p)), 0.0, ps) / n;
+            let kids = List.map(p -> Census.immature(Pond.census(p)), ps);
+            { year = y, adults = adults, fewest = List.foldLeft(Float64.min, 1.0e9, kids), most = List.foldLeft(Float64.max, 0.0, kids),
+              born = z#tally#born - a#tally#born, mortality = (z#tally#adultsDied - a#tally#adultsDied) / Float64.max(1.0, adults),
+              eatenShare = (z#tally#eaten - a#tally#eaten) / Float64.max(1.0, z#tally#died - a#tally#died), condition = z#condition,
+              food = List.foldLeft((s, p) -> s + Vector.foldLeft((f, q) -> f + q#food, 0.0, p#patches) / Int32.toFloat64(Vector.length(p#patches)), 0.0, ps) / n }
+        }, List.range(1, years + 1))
+
+    pub def monthsAlone(site: Site, years: Int32): List[String] =
+        List.filter(x -> fst(x) > 365 * (years - 1) and Int32.modulo(fst(x), 30) == 0, aloneFor(site, years)) |> List.map(x -> {
+            let c = Pond.census(snd(x));
+            let n = v -> "${Num.roundInt(v)}";
+            let Census.Of(h, j, s, ma, mb, me, la, lb, le) = c;
+            "${Cal.fullText(fst(x))} " + String.intercalate("/", List.map(n, h :: j :: s :: ma + mb :: la + lb :: me + le :: Nil))
+        })
+
+    /// 5 月 1 日に独り立ちした稚ザリだけを、底の餌が food グラムのままの 1 マスで days 日育てた時の、平均の頭胸甲長（mm）。
+    pub def lengthAfter(food: Float64, days: Int32): Float64 =
+        let law = EcologyDoc.defaults();
+        let z = EcologyDoc.rec(law)#size;
+        let live = Crayfish.living(law);
+        let start = List.find(d -> Cal.doyOf(d) == 121, List.range(0, 366)) |> Option.getWithDefault(0);
+        let c = List.foldLeft((c, d) -> {
+            let t = Cal.waterTemperature(d);
+            live({ temperature = t, activity = Crayfish.activity(law, t), footing = Site.Footing.Submerged(0.5), shore = Site.Shore.Natural,
+                   plant = 0.0, carp = 0.0, isFalling = false, oxygen = 8.0, noon = t }, food, c)#alive
+        }, Census.only(Census.Class.Hatchling, 1.0), List.range(start, start + days));
+        let Census.Of(h, j, s, m, _, _, l, _, _) = c;
+        (h * z#hatchlingLength + j * z#juvenileLength + s * z#subadultLength + m * z#mediumLength + l * z#largeLength) / Census.total(c)
+
     /// 自動で遊ぶ役が days 日だけ手入れした所。
     pub def playing(site: Site, days: Int32, w: World.World): World.World =
         let plan = Balance.bestPlan(site);

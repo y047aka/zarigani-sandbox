@@ -18,10 +18,6 @@ mod Dice {
         let bits = shift(11, 9007199254740991i64, scramble(next));
         (Int64.toFloat64(bits) / 9007199254740992.0, next)
 
-    pub def between(low: Float64, high: Float64, seed: Seed): (Float64, Seed) =
-        let (u, next) = roll(seed);
-        (low + (high - low) * u, next)
-
     /// 期待値 x を、端数を抽選にして整数にする。
     pub def whole(x: Float64, seed: Seed): (Int32, Seed) =
         let sure = Float64.floor(x);

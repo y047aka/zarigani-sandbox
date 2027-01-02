@@ -91,7 +91,7 @@ mod Water {
         case Regime.Raising(d) => Some("水位を戻し中 ${d}/${raiseDays()}日")
     }
 
-    pub type alias Murk = { regime = Regime, activity = Float64, density = Float64, carp = Float64, plants = Float64 }
+    pub type alias Murk = { regime = Regime, activity = Float64, density = Float64, mudHalf = Float64, carp = Float64, plants = Float64 }
 
     /// 1 日たった濁りと、泥の締まり具合。
     pub def murkier(m: Murk, turbidity: Float64, settled: Float64): (Float64, Float64) =
@@ -100,7 +100,7 @@ mod Water {
             case Regime.Dry(_) => turbidity
             case Regime.Refilling(_) => 0.7
             case _ => Num.clamp(0.05, 1.0,
-                0.35 * (1.0 - 0.6 * settled) + 0.6 * m#activity * m#density / (m#density + 4.0)
+                0.35 * (1.0 - 0.6 * settled) + 0.6 * m#activity * m#density / (m#density + m#mudHalf)
                     + 0.35 * m#carp / (m#carp + 3.0) - 0.55 * m#plants)
         };
         (turbidity + 0.04 * (target - turbidity), Float64.max(0.0, settled - 1.0 / 1095.0))

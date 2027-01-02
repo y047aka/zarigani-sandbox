@@ -104,7 +104,7 @@ mod Hud {
         };
         let off = if (s#layer == Layer.Bare) Nil else (Ui.button("ふつうの表示にもどす", Press.Show(Layer.Bare)) |> Ui.variant(Variant.Quiet)) :: Nil;
         Ui.panel(Surface.Window, Ui.column(
-            (Ui.wrapRow(List.filterMap(item, Layers.all())) |> Ui.gap(Gap.Small) |> Ui.width(Size.Px(2.0 * wide + 6.0))) :: off) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch))
+            (Ui.wrapRow(List.filterMap(item, Layers.all())) |> Ui.gap(Gap.Small) |> Ui.width(Size.Px(3.0 * wide + 12.0))) :: off) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch))
             |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerList)
 
     /// 色の帯と、両端と中ほどの値、読み方。

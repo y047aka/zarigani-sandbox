@@ -31,8 +31,10 @@ mod Pond {
     pub type alias Quiet = { days = Int32, caught = Float64, effort = Float64 }
 
     /// 始めからの匹数の出入り。died は、捕獲と、コイ・サギに食べられた分を除く。
-    pub type alias Tally = { born = Float64, entered = Float64, died = Float64 }
+    /// eaten は共食いで、adultsDied は成体で死んだ分（どちらも died のうち）。
+    pub type alias Tally = { born = Float64, entered = Float64, died = Float64, eaten = Float64, adultsDied = Float64 }
 
+    /// condition は、池じゅうの個体の栄養の状態（0 から 1）。ひと腹の数に効く。
     /// law は、池を作った時の生態の値。同じ池の途中では変えない。
     pub type alias Pond = {
         chart = Chart, patches = Vector[Patch], natives = Map[Native, Float64], carp = Int32,
@@ -41,7 +43,7 @@ mod Pond {
         caught = Catches, recent = List[Map[Int32, Float64]], places = Map[Int32, Float64], landed = List[(Int32, Float64)],
         ashore = Census, strayed = Float64, stranded = Float64, quiet = Quiet,
         canal = Option[Canal.Canal], entering = List[(Int32, Int32, Int32)], source = Float64, nearby = Map[Native, Float64],
-        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], months = List[Month], reports = List[Report], told = Set[Story], tally = Tally, law = EcologyDoc.Doc
+        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], months = List[Month], reports = List[Report], told = Set[Story], tally = Tally, condition = Float64, law = EcologyDoc.Doc
     }
 
     def blankMark(): Mark = { plant = 0.0, transparency = 0.0, recovery = 0.0, entered = 0, strayed = 0.0, remaining = None, caught = Map.empty(), adults = 1.0, scorpions = 0.0, day = 0 }
@@ -50,13 +52,13 @@ mod Pond {
     pub def untended(law: EcologyDoc.Doc, chart: Chart, seed: Int32): Pond =
         let room = Site.roominess(chart);
         { chart = chart,
-          patches = Vector.map(t -> { plant = 0.05 * t#ceiling, cray = Census.add(Census.only(Class.Juvenile, 4.0), Census.only(Class.Adult(Build.Large, Phase.Active), 6.0)) }, chart#tiles),
+          patches = Vector.map(t -> { plant = 0.05 * t#ceiling, food = EcologyDoc.rec(law)#feeding#bottomMost, cray = Census.add(Census.only(Class.Hatchling, 4.0), Census.only(Class.Adult(Build.Large, Phase.Active), 6.0)) }, chart#tiles),
           natives = Natives.initial(room), carp = 0, turbidity = 0.5, settled = 0.0, mated = Crayfish.mated(law, 1000.0), seed = Dice.seedOf(seed),
           traps = Map.empty(), shifted = Map.empty(), fence = Nil, wary = Map.empty(),
           caught = Map.empty(), recent = Nil, places = Map.empty(), landed = Nil,
           ashore = Census.empty(), strayed = 0.0, stranded = 0.0, quiet = { days = 0, caught = 0.0, effort = 0.0 },
           canal = if (chart#site == Site.Fringe) Some(Canal.quiet()) else None, entering = Nil, source = 1.0, nearby = Map.empty(),
-          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, months = Nil, reports = Nil, told = Set#{}, tally = { born = 0.0, entered = 0.0, died = 0.0 }, law = law }
+          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, months = Nil, reports = Nil, told = Set#{}, tally = { born = 0.0, entered = 0.0, died = 0.0, eaten = 0.0, adultsDied = 0.0 }, condition = 1.0, law = law }
 
     pub def spinUpDays(): Int32 = 1095
 
@@ -81,8 +83,8 @@ mod Pond {
 
     pub def plantCover(p: Pond): Float64 = Vector.foldLeft((s, q) -> s + q#plant, 0.0, p#patches) / cellCount(p)
 
-    /// 1 マスあたりの、動いているザリガニ（稚ザリと S は 0.3 匹に数える）。
-    def density(p: Pond): Float64 = let c = census(p); (Census.active(c) + 0.3 * Census.immature(c)) / cellCount(p)
+    /// 1 マスあたりの、動いているザリガニ（食べる量で比べて、M 何匹にあたるか）。
+    def density(p: Pond): Float64 = (Crayfish.appetite(p#law))(census(p)) / cellCount(p)
 
     def carpCrowd(p: Pond): Float64 = Int32.toFloat64(p#carp) / room(p)
 
@@ -124,7 +126,7 @@ mod Pond {
             match Site.footing(drawdown, t) {
                 case Footing.Submerged(depth) if not Field.isFenced(k, d) =>
                     let (here, plant) = (Vector.get(k, warmth), q#plant);
-                    rate(swing(here, depth), oxygen(here, depth, plant), t#shore, plant)
+                    rate(swing(here, depth), oxygen(here, depth, plant), t#shore, plant, q#food)
                 case _ => Suitability.none()
             }
         }, p#patches)
@@ -157,19 +159,29 @@ mod Pond {
         let warm = Cal.waterTemperature(e#day);
         let isFalling = Water.isEmptying(e#regime) or (match e#regime { case Regime.Lowering(_) => true case _ => false });
         let law = p0#law;
-        let habitat = (carp, k, q) -> {
-            let t = Vector.get(k, d#tiles);
-            let w = Vector.get(k, d#warmth);
-            { temperature = w, activity = Crayfish.activity(law, w), doy = doy, footing = Site.footing(d#drawdown, t), shore = t#shore,
-              plant = q#plant, carp = carp, isFalling = isFalling }
-        };
+        let swing = WaterQuality.dayAndNight(law);
+        let oxygen = WaterQuality.bottomOxygen(law, warm, p0#settled);
+        let active = Crayfish.activityAt(law);
+        let (tiles, warmth, drawdown) = (d#tiles, d#warmth, d#drawdown);
+        let carp = carpCrowd(p0) / 2.0;
+        // WhyNot: 使うたびに求め直さない。1 日の中では同じなので、始めに 1 度だけ求める。
+        let habitats = Vector.mapWithIndex((k, q) -> {
+            let t = Vector.get(k, tiles);
+            let w = Vector.get(k, warmth);
+            let plant = q#plant;
+            let footing = Site.footing(drawdown, t);
+            let depth = match footing { case Footing.Submerged(z) => z case Footing.Exposed => 0.0 };
+            { temperature = w, activity = active(w), footing = footing, shore = t#shore,
+              plant = plant, carp = carp, isFalling = isFalling,
+              oxygen = snd(oxygen(w, depth, plant)), noon = fst(swing(w, depth)) }
+        }, p0#patches);
         let adultsBefore = Census.adults(census(p0));
-        let crowd0 = carpCrowd(p0) / 2.0;
         let sunk = if (Water.isDrained(e#regime)) Map.empty() else p0#traps;
         let ratings = suitability(e, d, p0);
+        let burrow = Crayfish.burrow(law);
         // 巣穴への出入り → 逃げる → 夜に散る → 罠
         let hidden = Field.keepOut(p0#chart, p0#fence, p0#patches)
-            |> Vector.mapWithIndex((k, q) -> { cray = Crayfish.burrow(law, habitat(crowd0, k, q), q#cray) | q });
+            |> Vector.zipWith((h, q) -> { cray = burrow(h, q#cray) | q }, habitats);
         let (stayed, fled) = if (isFalling) Field.fleeing(d, hidden) else (hidden, Census.empty());
         let (trapped, filled) = Field.runTraps(d, sunk, Field.roam(d, ratings, sunk, stayed));
         let p1 = tended(e, sunk, filled, { patches = trapped, recent = List.take(30, Map.empty() :: p0#recent), landed = Nil | p0 })
@@ -180,28 +192,41 @@ mod Pond {
         let gathering = gatheringOf(d, p2#patches);
         let seeds = if (List.isEmpty(p2#fence)) 0.0
             else 0.0012 * List.foldLeft((s, k) -> s + Vector.get(k, p0#patches)#plant, 0.0, p2#fence) / Int32.toFloat64(List.length(p2#fence));
-        let growing = { temperature = warm, activity = d#activity, seeds = seeds, isDrained = Water.isDrained(e#regime), carp = carpCrowd(p2), turbidity = p0#turbidity };
+        let growing = { temperature = warm, activity = d#activity, seeds = seeds, isDrained = Water.isDrained(e#regime), carp = carpCrowd(p2), turbidity = p0#turbidity, crowd = Crayfish.appetite(law) };
+        let live = Crayfish.living(law);
+        let refill = Field.refill(law);
+        let brood = Crayfish.brood(law, doy, mating, gathering);
+        let grow = Field.grow(law, growing);
         let grown = Vector.mapWithIndex((k, q) -> {
-            let h = habitat(crowd0, k, q);
-            let (alive, byCarp, died) = Crayfish.demography(law, h, q#cray);
+            let h = Vector.get(k, habitats);
+            let life = live(h, q#food, q#cray);
+            let (alive, byCarp) = (life#alive, life#byCarp);
             let byEgrets = egretsEat(e#regime, h#footing, alive);
             let spared = Census.without(byEgrets, alive);
             let left = dryOut(e#regime, h#footing, spared);
-            let (cray, hatched) = Crayfish.brood(law, h, mating, gathering, left);
-            { patch = { plant = Field.grow(law, growing, Field.isFenced(k, d), Vector.get(k, d#tiles), h#footing, q), cray = cray },
-              hatched = hatched, byCarp = byCarp, byEgrets = byEgrets, died = died + Census.total(spared) - Census.total(left),
+            let (cray, hatched) = brood(h, left);
+            { patch = { plant = grow(Field.isFenced(k, d), Vector.get(k, tiles), h#footing, q), cray = cray, food = refill(h#temperature, life#bottom, q#food) },
+              hatched = hatched, byCarp = byCarp, byEgrets = byEgrets, intake = life#intake, demand = life#demand, eaten = life#eaten, adultsDied = life#adultsDied + Census.adults(spared) - Census.adults(left),
+              died = life#died + Census.total(spared) - Census.total(left),
               stranded = if (Water.isEmptying(e#regime) and h#footing == Footing.Exposed) Float64.max(0.0, Census.total(q#cray) - Census.total(left)) else 0.0 }
         }, p2#patches);
-        let (born, broods, young, seed1) = Field.release(d, Vector.map(g -> g#hatched, grown), Vector.map(g -> g#patch, grown), p2#seed);
+        let (ofMedium, ofLarge) = Crayfish.broodSizes(law);
+        let (born, broods, young, seed1) = Field.release(d, Vector.map(g -> g#hatched, grown), (ofMedium * p2#condition, ofLarge * p2#condition), Vector.map(g -> g#patch, grown), p2#seed);
+        let sum = f -> Vector.foldLeft((s, g) -> s + f(g), 0.0, grown);
+        let demand = sum(g -> g#demand);
+        // WhyNot: 食べない冬にも同じ速さで変えない。暖かい日の数だけで、腹の空きぐあいが決まる。
+        let feeling = if (demand <= 0.0) p2#condition
+            else p2#condition + Float64.min(1.0, d#activity / EcologyDoc.rec(law)#breeding#conditionDays) * (sum(g -> g#intake) / demand - p2#condition);
         let eaten = f -> Vector.foldLeft((s, g) -> Census.add(s, f(g)), Census.empty(), grown);
         // WhyNot: 夜の居場所のまま 1 日を終えない。人の手と画面は昼なので、隠れ場所へ戻った後のものを見せる。
-        let p3 = { patches = Field.settle(d, ratings, born), seed = seed1, mated = mating,
-                   tally = { born = p2#tally#born + young, entered = p2#tally#entered, died = Vector.foldLeft((s, g) -> s + g#died, p2#tally#died, grown) },
-                   stranded = p2#stranded + Vector.foldLeft((s, g) -> s + g#stranded, 0.0, grown),
+        let p3 = { patches = Field.settle(d, ratings, born), seed = seed1, mated = mating, condition = feeling,
+                   tally = { born = p2#tally#born + young, entered = p2#tally#entered, died = p2#tally#died + sum(g -> g#died),
+                             eaten = p2#tally#eaten + sum(g -> g#eaten), adultsDied = p2#tally#adultsDied + sum(g -> g#adultsDied) },
+                   stranded = p2#stranded + sum(g -> g#stranded),
                    caught = p2#caught |> Catches.addTo(Means.ByCarp, eaten(g -> g#byCarp)) |> Catches.addTo(Means.ByEgrets, eaten(g -> g#byEgrets)) | p2 };
         let p4 = murk(e, d#activity, p3);
         let (natives, arrived, seed2) = Natives.step({
-            room = room(p4), doy = doy, activity = d#activity, density = density(p4), carp = carpCrowd(p4), plants = plantCover(p4),
+            room = room(p4), doy = doy, activity = d#activity, density = EcologyDoc.rec(law)#impact#nativeToll * density(p4), carp = carpCrowd(p4), plants = plantCover(p4),
             hasWater = not Water.isEmptying(e#regime), nearby = p4#nearby, sheltered = sheltered(e, doy) }, p4#natives, p4#seed);
         let p5 = { natives = natives, seed = seed2 | p4 };
         // WhyNot: 半匹に満たない期待値を残さない。いない池で、いつまでも増え直してしまう。
@@ -295,7 +320,7 @@ mod Pond {
     }
 
     def murk(e: Env, activity: Float64, p: Pond): Pond =
-        let (turbidity, settled) = Water.murkier({ regime = e#regime, activity = activity, density = density(p), carp = carpCrowd(p), plants = plantCover(p) }, p#turbidity, p#settled);
+        let (turbidity, settled) = Water.murkier({ regime = e#regime, activity = activity, density = density(p), mudHalf = EcologyDoc.rec(p#law)#impact#mudHalf, carp = carpCrowd(p), plants = plantCover(p) }, p#turbidity, p#settled);
         { turbidity = turbidity, settled = settled | p }
 
     /// 避難ビオトープから、春〜夏に毎日加わる数。

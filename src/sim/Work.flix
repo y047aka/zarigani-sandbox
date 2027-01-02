@@ -36,6 +36,8 @@ mod Work {
 
     /// 大きさによる捕れやすさ。手は小さいほどつかみにくい。
     def grip(t: Tool, cl: Class, big: Float64, small: Float64): Float64 = match cl {
+        // WhyNot: 大きい稚ザリと同じにしない。網の目を抜け、指ではほとんどつかめない。
+        case Class.Hatchling => small * (if (t == Tool.Hands) 0.2 else 0.4)
         case Class.Juvenile => small * (if (t == Tool.Hands) 0.6 else 1.0)
         case Class.Subadult => small * (if (t == Tool.Hands) 1.5 else 1.0)
         case Class.Adult(_, Phase.Active) => big
@@ -263,6 +265,7 @@ mod Work {
         else {
             let d = Pond.dayOf(e, p);
             let hides = cl -> match cl {
+                case Class.Hatchling => 0.4
                 case Class.Juvenile => 0.4
                 case Class.Subadult => 0.25
                 case Class.Adult(Build.Medium, Phase.Active) => 0.03

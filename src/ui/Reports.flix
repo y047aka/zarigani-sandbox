@@ -123,7 +123,7 @@ mod Reports {
                     case Some(c) => (if (List.length(Harvest.surveys(ago, p)) < 2) Ui.text(Role.Caption, "推移のグラフは、記録が2週分たまると出ます。") else Chart.view(surveyed(ago, p))) ::
                         legend(List.map(b -> (bulkName(b), bulkColor(b), Int32.toFloat64(Hud.approximate(Harvest.countOf(b, c)))), Harvest.bulks())) :: Nil
                 };
-                Ui.column(titled("平均の大きさ（月別、全長cm）", Some("稚ザリ2.5・S5・M7・L9cmに換算した目安")) :: Chart.view(lengths(ago, p, s)) :: Ui.text(Role.Caption, spokenLength(ago, p, s)) ::
+                Ui.column(titled("平均の大きさ（月別、全長cm）", Some("稚ザリ2と3.5・S5・M7・L9cmに換算した目安")) :: Chart.view(lengths(ago, p, s)) :: Ui.text(Role.Caption, spokenLength(ago, p, s)) ::
                     titled("残りの推定（週別）", Option.map(c -> "約${Hud.approximate(Census.total(c))}匹", now)) :: rest) |> Ui.gap(Gap.Px(8.0))
         }
     }

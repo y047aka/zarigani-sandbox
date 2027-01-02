@@ -2,12 +2,12 @@
 mod TestSuitability {
     use Site.{Shore, Site}
 
-    type alias Spot = { temperature = Float64, oxygen = Float64, shore = Shore, plant = Float64 }
+    type alias Spot = { temperature = Float64, oxygen = Float64, shore = Shore, plant = Float64, food = Float64 }
 
-    def spot(): Spot = { temperature = 24.0, oxygen = 6.0, shore = Shore.Natural, plant = 0.0 }
+    def spot(): Spot = { temperature = 24.0, oxygen = 6.0, shore = Shore.Natural, plant = 0.0, food = 3.0 }
 
     def rate(s: Spot): Suitability.Rating =
-        (Suitability.rate(EcologyDoc.defaults()))((s#temperature, s#temperature), (s#oxygen, s#oxygen), s#shore, s#plant)
+        (Suitability.rate(EcologyDoc.defaults()))((s#temperature, s#temperature), (s#oxygen, s#oxygen), s#shore, s#plant, s#food)
 
     /// 条件が変わらなければ、分布は「すみやすさ × いまと隣の合計」に比例する形へ落ち着く。
     @Test

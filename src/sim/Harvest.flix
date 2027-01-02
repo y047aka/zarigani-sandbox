@@ -13,7 +13,7 @@ mod Harvest {
     pub def bulks(): List[Bulk] = Bulk.Juvenile :: Bulk.Small :: Bulk.Medium :: Bulk.Large :: Bulk.Brooding :: Nil
 
     pub def countOf(b: Bulk, c: Census): Float64 = match b {
-        case Bulk.Juvenile => Census.get(Class.Juvenile, c)
+        case Bulk.Juvenile => Census.get(Class.Hatchling, c) + Census.get(Class.Juvenile, c)
         case Bulk.Small => Census.get(Class.Subadult, c)
         case Bulk.Medium => Census.get(Class.Adult(Build.Medium, Census.Phase.Active), c) + Census.get(Class.Adult(Build.Medium, Census.Phase.InBurrow), c)
         case Bulk.Large => Census.get(Class.Adult(Build.Large, Census.Phase.Active), c) + Census.get(Class.Adult(Build.Large, Census.Phase.InBurrow), c)
@@ -22,7 +22,8 @@ mod Harvest {
 
     /// 全長の目安（cm）。
     def lengthOf(cl: Class): Float64 = match cl {
-        case Class.Juvenile => 2.5
+        case Class.Hatchling => 2.0
+        case Class.Juvenile => 3.5
         case Class.Subadult => 5.0
         case Class.Adult(Build.Medium, _) => 7.0
         case Class.Adult(Build.Large, _) => 9.0
