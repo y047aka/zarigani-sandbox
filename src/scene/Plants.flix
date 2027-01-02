@@ -267,7 +267,7 @@ mod Plants {
         (Array.toVector(tones), Array.toVector(cover))
     }
 
-    /// 1 枚の絵に 3 つの模様を入れる。R と A は葉の小枝（A が抜き）、G は葉の重なりのむら、B は葉の落ちた小枝の抜き。
+    /// 1 枚の絵に 2 つの模様を入れる。R と A は葉の小枝（A が抜き）、G は葉の重なりのむら。
     def leafMap(): Option[Texture3d.Texture3d] =
         let n = real(side());
         let twig = List.flatMap(k -> List.map(b -> {
@@ -280,19 +280,9 @@ mod Plants {
         let heap = List.map(k -> { x = n * scatter(k, 101), y = n * scatter(k, 102), a = Num.tau() * scatter(k, 103), long = 22.0, wide = 11.0, tone = 0.68 + 0.32 * scatter(k, 104) }, List.range(0, 700));
         let (tone, cover) = painted(false, 0.84, twig);
         let (mass, _) = painted(true, 0.8, heap);
-        // 葉の落ちた小枝。真ん中から出る枝に、細い枝を左右へ付ける
-        let stick = (x, y, a, long, wide) -> { x = x, y = y, a = a, long = long, wide = wide, tone = 1.0 };
-        let (_, bones) = painted(false, 0.0, List.flatMap(b -> {
-            let a = Num.tau() * real(b) / 5.0 + 0.6 * jitter(b, 111);
-            let long = n * (0.38 + 0.1 * scatter(b, 112));
-            stick(n / 2.0, n / 2.0, a, long, 11.0) :: List.map(k -> {
-                let q = long * (0.28 + 0.22 * real(k));
-                stick(n / 2.0 + q * Num.cos(a), n / 2.0 + q * Num.sin(a), a + (if (Int32.modulo(k, 2) == 0) 1.0 else -1.0) * (0.5 + 0.4 * scatter(b, 113 + k)), n * (0.22 - 0.03 * real(k)), 7.5)
-            }, List.range(0, 3))
-        }, List.range(0, 5)));
         let byte = x -> Num.clampInt(0, 255, Num.roundInt(255.0 * x));
         Texture3d.fromArgb(side(), side(), Vector.init(i ->
-            Int32.bitwiseOr(Int32.leftShift(byte(Vector.get(i, cover)), 24), Int32.bitwiseOr(Int32.leftShift(byte(Vector.get(i, tone)), 16), Int32.bitwiseOr(Int32.leftShift(byte(Vector.get(i, mass)), 8), byte(Vector.get(i, bones))))), side() * side()))
+            Int32.bitwiseOr(Int32.leftShift(byte(Vector.get(i, cover)), 24), Int32.bitwiseOr(Int32.leftShift(byte(Vector.get(i, tone)), 16), Int32.leftShift(byte(Vector.get(i, mass)), 8))), side() * side()))
             |> Result.toOption
 
     def looks(): Looks =
@@ -313,8 +303,7 @@ mod Plants {
         };
         let breeze = (strength, high, m) -> Scene3d.withWind({ strength = strength, frequency = 0.28, wavelength = 7.0, weight = Scene3d.WindWeight.Height(high) | Scene3d.defaultWind() }, m);
         // 葉は、模様の暗い物から順に落ちる
-        let fewer = Field.Smoothstep({ lo = 0.0, hi = 0.02, of = Field.Bin({ op = BinOp.Sub, a = tex(TexChan.R), b = Field.Bin({ op = BinOp.Mul, a = Field.Param({ name = "bare" }), b = Field.Const(1.02) }) }) });
-        let bones = Field.Bin({ op = BinOp.Mul, a = tex(TexChan.B), b = Field.Smoothstep({ lo = 0.35, hi = 0.75, of = Field.Param({ name = "bare" }) }) });
-        { leaf = tinted("leaf", tex(TexChan.R), Field.Bin({ op = BinOp.Max, a = Field.Bin({ op = BinOp.Mul, a = tex(TexChan.A), b = fewer }), b = bones })) |> Scene3d.withAlphaCutoff(0.42) |> breeze(0.05, 2.5), mass = tinted("leaf_mass", tex(TexChan.G), Field.Const(1.0)),
+        let fewer = Field.Smoothstep({ lo = 0.0, hi = 0.02, of = Field.Bin({ op = BinOp.Sub, a = tex(TexChan.R), b = Field.Bin({ op = BinOp.Mul, a = Field.Param({ name = "bare" }), b = Field.Const(0.89) }) }) });
+        { leaf = tinted("leaf", tex(TexChan.R), Field.Bin({ op = BinOp.Mul, a = tex(TexChan.A), b = fewer })) |> Scene3d.withAlphaCutoff(0.42) |> breeze(0.05, 2.5), mass = tinted("leaf_mass", tex(TexChan.G), Field.Const(1.0)),
           blade = tinted("blade", Field.Const(1.0), Field.Const(1.0)) |> breeze(0.06, 1.2), solid = tinted("solid", Field.Const(1.0), Field.Const(1.0)), textures = Option.toList(map) }
 }

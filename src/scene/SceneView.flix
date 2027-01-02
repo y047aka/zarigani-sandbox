@@ -88,8 +88,8 @@ mod SceneView {
     def frosted(snow: Float64, bare: Float64, bloom: Float64, m: Scene3d.Material3d): Scene3d.Material3d = Scene3d.withParamValues(("snow", snow) :: ("bare", bare) :: ("bloom", bloom) :: Nil, m)
 
     def seasoned(doy: Int32, snow: Float64, tint: Plants.Tint, m: Scene3d.Material3d): Scene3d.Material3d = match tint {
-        case Plants.Tint.Broadleaf => frosted(0.75 * snow, bareAt(doy), 0.0, m)
-        case Plants.Tint.Blossom   => frosted(0.75 * snow, during(322.0, 350.0, 437.0, 449.0, doy), bloomAt(doy), m)
+        case Plants.Tint.Broadleaf => frosted(snow, bareAt(doy), 0.0, m)
+        case Plants.Tint.Blossom   => frosted(snow, during(322.0, 350.0, 437.0, 449.0, doy), bloomAt(doy), m)
         case Plants.Tint.Turf      => frosted(0.3 * snow, 0.0, 0.0, m)
         case _                     => frosted(snow, 0.0, 0.0, m)
     }
