@@ -1,6 +1,6 @@
 /// 生態の値（動き・成長・死亡・繁殖・移動・食べる量）の Doc。見出しの【】は値の根拠で、番号は docs/research/bibliography.md のもの。
 mod EcologyDoc {
-    use fge::{DocField, DocSpec}
+    use fge::{DocField, DocSpec, JsonCodec}
 
     // WhyNot: 全部の欄を 1 枚の record に並べない。欄が多いほど引くのが遅く、マスごとの計算が重くなる。
     pub type alias Water = { daySwing = Float64, swingDepth = Float64, demand = Float64, demandHeat = Float64, settling = Float64, layersFrom = Float64, layersFull = Float64, mixedDepth = Float64, mixingScale = Float64, plantSwing = Float64 }
@@ -27,19 +27,24 @@ mod EcologyDoc {
     // WhyNot: assets/zarigani.ecology.json と別の値にしない（同じ値から出発する）。
     pub def defaults(): Doc = Doc.Doc(defaultRec())
 
+    /// group の key だけを value に替えた値。無い名前なら、もとのまま。整数の欄には整数の値を渡す。
+    pub def withValue(group: String, key: String, value: Float64, d: Doc): Doc =
+        let object = (k, v) -> JsonCodec.encodeObject((k, v) :: Nil);
+        Doc.Doc(fst(DocSpec.read(spec(), rec(d), object(group, object(key, JsonCodec.encodeFloat(value))))))
+
     def defaultRec(): Rec = {
         water = { daySwing = 2.5, swingDepth = 0.5, demand = 1.5, demandHeat = 1.07, settling = 0.6, layersFrom = 15.0, layersFull = 25.0, mixedDepth = 1.0, mixingScale = 0.5, plantSwing = 1.5 },
         activity = { stillBelow = 6.0, fullFrom = 18.0, hotAbove = 30.0, stillLevel = 0.03, hotSlope = 0.12, hotLevel = 0.5 },
         burrow = { coolBelow = 13.0, coldBelow = 10.0, coolRate = 0.02, coldRate = 0.06, offshore = 0.5, dryBank = 0.35, dryBed = 0.15, fallingDepth = 0.3, fallingRate = 0.08, leaving = 0.08 },
         size = { hatchlingLength = 8.5, juvenileLength = 16.0, subadultLength = 24.0, mediumLength = 34.0, largeLength = 46.0, hatchlingMass = 0.3, juvenileMass = 1.5, subadultMass = 5.0, mediumMass = 13.0, largeMass = 30.0 },
-        growth = { rate = 1.2, maxLength = 65.0, youngCold = 12.0, youngBest = 24.0, olderCold = 10.0, olderBest = 20.0, bestEnd = 28.0, hotStop = 34.0, hatchlingWidth = 7.0, juvenileWidth = 8.0, subadultWidth = 8.0, mediumWidth = 12.0 },
+        growth = { rate = 1.05, maxLength = 65.0, youngCold = 12.0, youngBest = 24.0, olderCold = 10.0, olderBest = 20.0, bestEnd = 28.0, hotStop = 34.0, hatchlingWidth = 7.0, juvenileWidth = 8.0, subadultWidth = 8.0, mediumWidth = 12.0 },
         death = { base = 0.0025, massPower = 0.3, stillShare = 0.3, crowd = 1e-05, hunger = 0.004, airlessFrom = 1.0, airlessFull = 0.5, youngAirless = 0.05, olderAirless = 0.01, heatFrom = 31.0, heatFull = 35.0, heat = 0.02, youngDry = 0.25, adultDry = 0.06, burrowBase = 0.0006, burrowDryBank = 0.002, burrowDryBed = 0.012 },
-        predation = { cannibalism = 0.006, safeRatio = 0.75, easyRatio = 0.5, refuge = 4.0, carp = 0.0036 },
+        predation = { cannibalism = 0.002, safeRatio = 0.75, easyRatio = 0.5, refuge = 4.0, carp = 0.0036 },
         breeding = { matingDay = 200, layFrom = 205, layUntil = 300, layDays = 96.0, hatchFrom = 253, hatchHeat = 1000.0, femaleShare = 0.5, success = 0.4, broodPerLength = 17.1, broodOffset = 308.8, conditionDays = 60.0 },
         habitat = { coldEdge = 12.0, coolEnd = 22.0, warmEnd = 27.0, hotEdge = 31.0, temperatureFloor = 0.05, airless = 0.5, youngOxygen = 2.0, olderOxygen = 1.5, oxygenFloor = 0.02, placeFloor = 0.3, openShelter = 0.35, crowdMass = 300.0 },
         movement = { steps = 3, youngStep = 0.25, adultStep = 0.6, dryStep = 0.9, flee = 0.3, comeBack = 0.7 },
-        impact = { mudHalf = 1.0, nativeToll = 4.0 },
-        feeding = { appetite = 0.03, massPower = 0.75, bottomMost = 12.0, bottomInput = 0.35, halfFed = 3.6, plantFood = 4.0, preyFood = 0.25, plantRate = 0.006, halfCover = 0.05 }
+        impact = { mudHalf = 4.0, nativeToll = 1.0 },
+        feeding = { appetite = 0.03, massPower = 0.75, bottomMost = 12.0, bottomInput = 2.5, halfFed = 3.6, plantFood = 4.0, preyFood = 0.25, plantRate = 0.006, halfCover = 0.05 }
     }
 
     def spec(): DocSpec.Spec[Rec] = DocSpec.make("ecology", List#{
@@ -195,7 +200,7 @@ mod EcologyDoc {
         DocField.float("appetite", r -> r#appetite, (v, r) -> { appetite = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("1 日に食べる量の係数（体重 1g の個体。g）【仮定】"),
         DocField.float("massPower", r -> r#massPower, (v, r) -> { massPower = v | r }) |> DocField.range(0.3, 1.2) |> DocField.label("食べる量が体重で増える度合い（体重の何乗か）【仮定】"),
         DocField.float("bottomMost", r -> r#bottomMost, (v, r) -> { bottomMost = v | r }) |> DocField.range(0.1, 1000.0) |> DocField.label("1 マスの底にたまる餌の上限（g）【仮定】"),
-        DocField.float("bottomInput", r -> r#bottomInput, (v, r) -> { bottomInput = v | r }) |> DocField.range(0.0, 50.0) |> DocField.label("1 マスの底に 1 日に入ってくる餌（暖かい時。g）【仮定】"),
+        DocField.float("bottomInput", r -> r#bottomInput, (v, r) -> { bottomInput = v | r }) |> DocField.range(0.0, 50.0) |> DocField.label("1 マスの底に 1 日に入ってくる餌（暖かい時。乾いた重さ g）【推定 R129】"),
         DocField.float("halfFed", r -> r#halfFed, (v, r) -> { halfFed = v | r }) |> DocField.range(0.01, 1000.0) |> DocField.label("半分だけ満ち足りる餌の量（1 マス。g）【仮定】"),
         DocField.float("plantFood", r -> r#plantFood, (v, r) -> { plantFood = v | r }) |> DocField.range(0.0, 1000.0) |> DocField.label("水草でおおわれたマスが、底の餌の何 g にあたるか【仮定】"),
         DocField.float("preyFood", r -> r#preyFood, (v, r) -> { preyFood = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("食べた仲間の体重 1g が、底の餌の何 g にあたるか【仮定】"),

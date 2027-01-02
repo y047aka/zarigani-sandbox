@@ -92,8 +92,7 @@ mod Rehearsal {
         })
 
     /// 5 月 1 日に独り立ちした稚ザリだけを、底の餌が food グラムのままの 1 マスで days 日育てた時の、平均の頭胸甲長（mm）。
-    pub def lengthAfter(food: Float64, days: Int32): Float64 =
-        let law = EcologyDoc.defaults();
+    pub def lengthAfter(law: EcologyDoc.Doc, food: Float64, days: Int32): Float64 =
         let z = EcologyDoc.rec(law)#size;
         let live = Crayfish.living(law);
         let start = List.find(d -> Cal.doyOf(d) == 121, List.range(0, 366)) |> Option.getWithDefault(0);

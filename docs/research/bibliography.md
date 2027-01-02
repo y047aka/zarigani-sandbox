@@ -204,6 +204,8 @@
 | R126 | Milligan, W. R., Jones, M. T., Kats, L. B., Lucas, T. A. & Davis, C. L. "Predicting the effects of manual crayfish removal on California newt persistence in Santa Monica Mountain streams" *Ecological Modelling* 352: 139–151 (2017). <br> https://ideas.repec.org/a/eee/ecomod/v352y2017icp139-151.html | 論文 | 要旨 | 要旨 | 11 | |
 | R127 | "A dynamical population modeling of invasive species with reference to the crayfish *Procambarus clarkii*" arXiv:1210.3970 (2012). <br> https://arxiv.org/abs/1210.3970 | プレプリント | 要約のみ | 題名と要約のみ | 11 | |
 | R128 | V. M. Ponce "Saturation dissolved oxygen concentration Ss = f(T)", San Diego State University. <br> https://ponce.sdsu.edu/onlinedossft.html | 計算用の表 | 要約のみ | 検索結果の要約（真水・海面気圧で 0℃ 約14.6、22℃ 8.73 mg/L） | 10 | |
+| R129 | 一時的な池6つに入る落ち葉の量についての学会発表. Ecological Society of America 年次大会 (2015). <br> https://eco.confex.com/eco/2015/webprogram/Paper55014.html | 学会要旨 | 要約のみ | 検索結果の要約のみ（落ち葉 1m² あたり年188〜253g）。題名・著者は未確認 | 11 | |
+| R130 | 小さな富栄養の池の、植物プランクトンの一次生産と、ミジンコ・フサカの二次生産の研究 (1989). <br> https://doi.org/10.1007/BF02346942 | 論文 | 要約のみ | 検索結果の要約のみ（4〜12月に 290gC/m²）。題名・著者は未確認 | 11 | |
 
 ## H. 今後確認したい文献（ゲームには未反映）
 

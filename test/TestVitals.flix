@@ -15,13 +15,25 @@ mod TestVitals {
     /// 5 月生まれは、翌年 2 月に頭胸甲長 25〜28mm になる [R02]。餌は、ほうっておいた池の平均に近い量。
     @Test
     def testGrowthMatchesTheField(): Unit \ Assert =
-        let length = Rehearsal.lengthAfter(5.0, 290);
+        let length = Rehearsal.lengthAfter(EcologyDoc.defaults(), 8.0, 290);
         Assert.assertTrue(length >= 25.0 and length <= 28.0)
 
     /// 成体の自然死亡は、1 年あたりの瞬間率で 0.93〜2.83 [R02]。
     @Test
     def testAdultMortalityMatchesTheField(): Unit \ Assert =
         Assert.assertTrue(List.forAll(y -> y#mortality >= 0.93 and y#mortality <= 2.83, Rehearsal.yearsAlone(Site.Terrace, 4)))
+
+    /// ほうっておいた谷あいの池で、罠に入りうる大きさの密度は、高密度の試験池の約 1 匹/m² [R43] の半分から 1.5 倍に入る。
+    @Test
+    def testDensityMatchesTheField(): Unit \ Assert =
+        let density = Trials.wildDensity();
+        Assert.assertTrue(density >= 0.5 and density <= 1.5)
+
+    /// 値を 1 つ替えると、その値だけが変わる。
+    @Test
+    def testOneValueIsReplaced(): Unit \ Assert =
+        let (before, after) = (EcologyDoc.rec(EcologyDoc.defaults()), EcologyDoc.rec(EcologyDoc.withValue("growth", "rate", 2.0, EcologyDoc.defaults())));
+        Assert.assertEq(expected = (2.0, before#growth#maxLength, before#death#base), (after#growth#rate, after#growth#maxLength, after#death#base))
 
     /// 死んだ数と、生き残った数を足すと、始めの数になる。
     @Test

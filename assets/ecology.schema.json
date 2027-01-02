@@ -392,8 +392,8 @@
           "type": "float"
         },
         "bottomInput": {
-          "default": 0.35,
-          "label": "1 マスの底に 1 日に入ってくる餌（暖かい時。g）【仮定】",
+          "default": 2.5,
+          "label": "1 マスの底に 1 日に入ってくる餌（暖かい時。乾いた重さ g）【推定 R129】",
           "max": 50,
           "min": 0,
           "order": 4,
@@ -527,7 +527,7 @@
           "type": "float"
         },
         "rate": {
-          "default": 1.2,
+          "default": 1.05,
           "label": "育つ速さの係数 K（1 年あたり。水温と餌がいちばん良い時）【推定 R02】",
           "max": 5,
           "min": 0,
@@ -669,7 +669,7 @@
     "impact": {
       "fields": {
         "mudHalf": {
-          "default": 1,
+          "default": 4,
           "label": "濁りが半分まで進む混みぐあい（1 マスに M 何匹分か）【仮定】",
           "max": 50,
           "min": 0.05,
@@ -677,7 +677,7 @@
           "type": "float"
         },
         "nativeToll": {
-          "default": 4,
+          "default": 1,
           "label": "在来種を食べる強さの倍率【仮定】",
           "max": 50,
           "min": 0,
@@ -747,7 +747,7 @@
     "predation": {
       "fields": {
         "cannibalism": {
-          "default": 0.006,
+          "default": 0.002,
           "label": "共食いの死亡（マスの L 1 匹ごと）【仮定】",
           "max": 0.2,
           "min": 0,

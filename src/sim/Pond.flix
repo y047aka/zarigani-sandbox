@@ -65,7 +65,7 @@ mod Pond {
     /// ほうっておいた 1 日。day は 1〜spinUpDays。
     pub def neglect(day: Int32, p: Pond): Pond = fst(ecology(wild(day), p))
 
-    def wild(day: Int32): Env = { day = day, regime = Regime.Full, turn = None, known = Set#{}, share = { here = 1, among = 1, takesRest = false } }
+    pub def wild(day: Int32): Env = { day = day, regime = Regime.Full, turn = None, known = Set#{}, share = { here = 1, among = 1, takesRest = false } }
 
     // WhyNot: 在来種を 3 年ぶん減ったままにしない。始まりの数は、手引きにある「残っている池」に合わせて決めてある。
     /// 手入れを始める日の池。

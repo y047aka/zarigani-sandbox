@@ -53,7 +53,7 @@
   },
   "feeding": {
     "appetite": 0.03,
-    "bottomInput": 0.35,
+    "bottomInput": 2.5,
     "bottomMost": 12,
     "halfCover": 0.05,
     "halfFed": 3.6,
@@ -71,7 +71,7 @@
     "mediumWidth": 12,
     "olderBest": 20,
     "olderCold": 10,
-    "rate": 1.2,
+    "rate": 1.05,
     "subadultWidth": 8,
     "youngBest": 24,
     "youngCold": 12
@@ -91,8 +91,8 @@
     "youngOxygen": 2
   },
   "impact": {
-    "mudHalf": 1,
-    "nativeToll": 4
+    "mudHalf": 4,
+    "nativeToll": 1
   },
   "movement": {
     "adultStep": 0.6,
@@ -103,7 +103,7 @@
     "youngStep": 0.25
   },
   "predation": {
-    "cannibalism": 0.006,
+    "cannibalism": 0.002,
     "carp": 0.0036,
     "easyRatio": 0.5,
     "refuge": 4,
