@@ -1,0 +1,13 @@
+{
+  "skip": [
+    "docs/research/01-life-history.md",
+    "docs/research/02-tolerance-and-burrows.md",
+    "docs/research/03-movement.md",
+    "docs/research/04-water-and-plants.md",
+    "docs/research/05-native-species.md",
+    "docs/research/06-removal-methods.md",
+    "docs/research/07-recovery-cases.md",
+    "docs/research/08-assumptions.md",
+    "docs/research/09-ponds-and-paddies.md"
+  ]
+}
