@@ -52,7 +52,7 @@
   "// tasks": "ゲーム固有の作業（bin/fge task <名前> [K=V…]・Makefile に別名があれば make <名前> も）。entry はヘッドレスの入口・cmd はコマンドの並び・env は K=V の既定",
   "tasks": {
     "balance": {"entry": "Balance.write", "about": "自動で遊ぶ役を何年か働かせて、季節ごとの池のようすを書き出す（釣り合いの確かめ）"},
-    "places": {"entry": "Balance.places", "about": "3 年ほうっておいた池で、成体がどこにいるかを、季節ごとに昼と夜で書き出す"},
+    "places": {"entry": "Places.write", "about": "3 年ほうっておいた池で、成体がどこにいるかを、季節ごとに昼と夜で書き出す"},
     "doc-schema": {"entry": "DocSchemas.write", "about": "欄の宣言（DocSpec）で読む Doc の schema（assets/*.schema.json）を spec の出力で書き直す"},
     "catalog": {"entry": "CatalogBook.write", "about": "ゲームのカタログ（部品・ルール・敵・道具の名前と絵）を書く。流すのは bin/fge catalog build"}
   },

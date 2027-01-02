@@ -4,7 +4,7 @@ mod Balance {
     use Skill.Skill
     use Village.Village
     use Water.Winter
-    use fge::{Num, Vec2}
+    use fge::Vec2
 
     /// wish は、点がたまったら上から順に習得するもの。
     pub type alias Plan = { name = String, site = Site, isWalking = Bool, wish = List[Skill], winter = Winter }
@@ -26,16 +26,6 @@ mod Balance {
             play(p, Village.open(p#site, start, known, Skill.costOf(known)));
             println("   ${Time.Clock.now() - t1} ms")
         }, plans())
-
-    /// 3 年ほうっておいた池で、動いている成体がどこにいるかを、季節ごとに昼と夜で書き出す。
-    pub def places(): Unit \ IO =
-        foreach (site <- Site.Terrace :: Site.Valley :: Site.Lake :: Nil; doy <- 105 :: 200 :: 285 :: 15 :: Nil) {
-            let x = Rehearsal.dayAndNight(site, doy);
-            let pct = v -> "${Num.roundInt(100.0 * v)}%";
-            let cells = at -> pct(Int32.toFloat64(Vector.count(identity, at)) / Int32.toFloat64(Vector.length(at)));
-            let row = at -> "広さ${cells(at)} 昼${pct(Rehearsal.shareAt(at, x#day))} 夜${pct(Rehearsal.shareAt(at, x#night))}";
-            println("${Site.name(site)} ${doy}日め 岸 ${row(x#shore)}｜1mより深い ${row(x#deep)}｜酸素2mg/L未満 ${row(x#airless)}")
-        }
 
     def plans(): List[Plan] =
         { name = "何もしない", site = Site.Terrace, isWalking = false, wish = Nil, winter = Winter.KeepWater } ::
