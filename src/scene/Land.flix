@@ -219,7 +219,8 @@ mod Land {
         let isClear = (gap, s: (Growth, Mat4.Mat4)) -> List.forAll(c -> { let d = Vec3.sub(Mat4.apply(snd(s), Vec3.zero()), Mat4.apply(snd(c), Vec3.zero())); Vec3.length(Vec3.v3(d#x, 0.0, d#z)) > gap }, blossom);
         blossom ::: List.filter(isClear(2.2), grove(stage, plan, true) ::: grove(stage, plan, false)) ::: List.filter(isClear(1.0), undergrowth(stage, plan))
 
-    // WhyNot: 林の中に混ぜない。田んぼのきわと小屋のわきにだけ立てて、春の目印にする。
+    // WhyNot: 堤の上と外側の坂には植えない。根が堤を傷めるので、本物のため池でも木を植えない。
+    // 林の中に混ぜず、田んぼの両わきの山すそと小屋のわきにだけ立てて、春の目印にする。
     /// 桜の木。
     def cherries(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
         List.mapWithIndex((i, spot) -> {
@@ -228,9 +229,9 @@ mod Land {
             let (h, _, _) = heightAt(stage, plan, w#x, w#z);
             let k = 1.0 + 0.2 * Shapes.scatter(i, 31 + stage);
             (Growth.Plant(Plants.Kind.Cherry), Mat4.trs(Vec3.v3(w#x, h - 0.04, w#z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(i, 37 + stage), 0.0), Vec3.v3(k, k, k)))
-        }, if (stage == 1) (Site.Terrace, 18.6, 13.6) :: (Site.Terrace, 13.4, 16.0) :: (Site.Terrace, 9.6, 16.2) :: (Site.Terrace, 5.6, 15.9) :: Nil
-           else if (stage == 2) (Site.Valley, 2.6, 13.9) :: (Site.Valley, 7.6, 16.2) :: (Site.Valley, 11.2, 16.4) :: (Site.Valley, 15.2, 16.1) :: (Site.Valley, 18.8, 16.3) :: Nil
-           else (Site.Lake, 20.2, 13.9) :: (Site.Lake, 15.4, 16.2) :: (Site.Lake, 11.6, 16.4) :: (Site.Lake, 7.6, 16.1) :: (Site.Fringe, 8.0, 15.8) :: Nil)
+        }, if (stage == 1) (Site.Terrace, 16.4, 10.2) :: (Site.Terrace, 17.0, 16.3) :: (Site.Terrace, 5.5, 16.4) :: Nil
+           else if (stage == 2) (Site.Valley, 2.6, 13.9) :: (Site.Valley, 3.8, 16.8) :: (Site.Valley, 3.0, 19.6) :: (Site.Valley, 19.4, 16.8) :: (Site.Valley, 20.4, 19.4) :: Nil
+           else (Site.Lake, 20.4, 13.9) :: (Site.Lake, 19.4, 16.8) :: (Site.Lake, 20.2, 19.6) :: (Site.Lake, 3.4, 16.8) :: (Site.Lake, 2.6, 19.4) :: Nil)
 
     /// 生える物を探す広さ（x0, x1, z0, z1）。
     def reachOf(stage: Int32): (Int32, Int32, Int32, Int32) =

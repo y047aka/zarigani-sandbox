@@ -308,7 +308,7 @@ mod Plants {
             // 花は、葉と同じ明るさの付き方のまま色だけを替える
             let petal = pink -> mul(Field.Const(pink), add(Field.Const(0.5), mul(Field.VertexColor({ chan = TexChan.G }), Field.Const(0.75))));
             let of = (chan, twig, pink, white) -> blend(mul(blend(blend(Field.VertexColor({ chan = chan }), petal(pink), Field.Param({ name = "bloom" })), Field.Const(twig), Field.Param({ name = "bare" })), tone), Field.Const(white), snow);
-            Scene3d.material({ name = title, cycleRate = 0.0, bindings = Nil, out = Out.Fill({ shade = Shade.Rgb({ r = of(TexChan.R, 0.40, 1.27, 0.88), g = of(TexChan.G, 0.33, 1.04, 0.92), b = of(TexChan.B, 0.29, 1.03, 0.99) }), alpha = alpha }) })
+            Scene3d.material({ name = title, cycleRate = 0.0, bindings = Nil, out = Out.Fill({ shade = Shade.Rgb({ r = of(TexChan.R, 0.40, 1.0, 0.88), g = of(TexChan.G, 0.33, 0.80, 0.92), b = of(TexChan.B, 0.29, 0.87, 0.99) }), alpha = alpha }) })
                 |> Scene3d.withMetallicRoughness(0.0, 0.95)
         };
         let breeze = (strength, high, m) -> Scene3d.withWind({ strength = strength, frequency = 0.28, wavelength = 7.0, weight = Scene3d.WindWeight.Height(high) | Scene3d.defaultWind() }, m);
