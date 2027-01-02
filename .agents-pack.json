@@ -135,13 +135,13 @@
     ]
   },
   "followLatest": {
-    "atelier-draft": "0.154.0",
-    "critique-code": "0.154.0",
-    "critique-render": "0.154.0",
-    "pixel-art": "0.154.0",
-    "pixel-art-modern": "0.154.0",
-    "pixel-art-retro": "0.154.0",
-    "style-interview": "0.154.0"
+    "atelier-draft": "0.154.1",
+    "critique-code": "0.154.1",
+    "critique-render": "0.154.1",
+    "pixel-art": "0.154.1",
+    "pixel-art-modern": "0.154.1",
+    "pixel-art-retro": "0.154.1",
+    "style-interview": "0.154.1"
   },
   "detected": {
     "3d": 9,

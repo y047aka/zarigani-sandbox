@@ -119,9 +119,9 @@ mod Hud {
             Ui.text(Role.Custom("axis"), Layers.note(s#layer)) :: Nil) |> Ui.gap(Gap.Small) |> Ui.align(Align.Stretch) |> Ui.width(Size.Px(10.0 * Int32.toFloat64(Layers.steps()))))
             |> Ui.variant(Variant.Custom("glass")) |> Ui.padding(Gap.Px(16.0)) |> Ui.alignSelf(Align.Start) |> Ui.blockPointer |> NamedItems.withUiName(ScreenPart.Kind.LayerLegend)
 
-    // WhyNot: 字の幅ちょうどに詰めない。ブラウザ版は、どの字も全角の幅とみなして並べるので、詰めると値が 2 行に折れる。
-    /// 値の札の幅。
-    def wideOf(line: String): Float64 = 18.0 * Int32.toFloat64(String.length(line)) + 10.0
+    /// 値の札の幅。半角の字は全角の 6 割ほどの幅で数える。
+    def wideOf(line: String): Float64 =
+        List.foldLeft((w, c) -> w + (if (Char.isAscii(c) and c != '%') 11.0 else 18.0), 10.0, String.toList(line))
 
     /// 指しているマスの値。
     def aimed(h: In): List[Node] =
