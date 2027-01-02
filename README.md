@@ -16,12 +16,12 @@
 2. このゲームが使う版のエンジンと JDK を取り、起動します。
 
    ```sh
-   fge engines install 0.154.0
+   fge engines install 0.154.1
    make sync-agents   # bin/fge の中身を手元に置く（最初の 1 回だけ）
    bin/fge run
    ```
 
-   Windows で `make` がなければ、`~/.flix_ge/engines/0.154.0/bin/` の `fge-go.exe` を、このリポジトリの `bin/` へ写します。
+   Windows で `make` がなければ、`~/.flix_ge/engines/0.154.1/bin/` の `fge-go.exe` を、このリポジトリの `bin/` へ写します。
 
 | 操作 | キー・マウス |
 |---|---|
