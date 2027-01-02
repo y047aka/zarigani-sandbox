@@ -32,6 +32,15 @@
     "leaving": 0.08,
     "offshore": 0.5
   },
+  "cage": {
+    "adultCap": 20,
+    "adultRate": 1,
+    "capacity": 15,
+    "pull": 5,
+    "reach": 0,
+    "youngCap": 10,
+    "youngRate": 0.06
+  },
   "death": {
     "adultDry": 0.06,
     "airlessFrom": 1,
@@ -120,6 +129,30 @@
     "mediumMass": 13,
     "subadultLength": 24,
     "subadultMass": 5
+  },
+  "trap": {
+    "brooding": 0.3,
+    "deep": 0.15,
+    "fineMedium": 1.5,
+    "fineYoung": 1.9,
+    "hatchling": 0.05,
+    "juvenile": 0.25,
+    "large": 1,
+    "medium": 0.5,
+    "middle": 0.3,
+    "scare": 3,
+    "shallow": 0.5,
+    "smellReach": 4,
+    "subadult": 2.5
+  },
+  "twin": {
+    "adultCap": 60,
+    "adultRate": 0.6,
+    "capacity": 200,
+    "pull": 8,
+    "reach": 1,
+    "youngCap": 40,
+    "youngRate": 0.015
   },
   "version": 1,
   "water": {

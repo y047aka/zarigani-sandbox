@@ -238,6 +238,69 @@
       "label": "巣穴への出入り",
       "order": 3
     },
+    "cage": {
+      "fields": {
+        "adultCap": {
+          "default": 20,
+          "label": "1 日に入る成体の上限（匹）【仮定】",
+          "max": 1000,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "adultRate": {
+          "default": 1,
+          "label": "成体が 1 日に入る強さ【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "capacity": {
+          "default": 15,
+          "label": "いっぱいになる数（匹）【仮定】",
+          "max": 1000,
+          "min": 1,
+          "order": 5,
+          "type": "float"
+        },
+        "pull": {
+          "default": 5,
+          "label": "餌のにおいで寄せる強さ【仮定】",
+          "max": 100,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "reach": {
+          "default": 0,
+          "label": "直に入るマスの広がり（罠から何マスまで）【仮定】",
+          "max": 5,
+          "min": 0,
+          "order": 7,
+          "type": "int"
+        },
+        "youngCap": {
+          "default": 10,
+          "label": "1 日に入る稚ザリと S の上限（匹）【仮定】",
+          "max": 1000,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        },
+        "youngRate": {
+          "default": 0.06,
+          "label": "稚ザリと S が 1 日に入る強さ【仮定】",
+          "max": 5,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "かご罠",
+      "order": 14
+    },
     "death": {
       "fields": {
         "adultDry": {
@@ -877,6 +940,180 @@
       "kind": "record",
       "label": "大きさ",
       "order": 4
+    },
+    "trap": {
+      "fields": {
+        "brooding": {
+          "default": 0.3,
+          "label": "子を抱えたメスの入りやすさ（ほかの成体を 1 として）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        },
+        "deep": {
+          "default": 0.15,
+          "label": "沖の、1m より深い置き場所の良さ【推定 R45】",
+          "max": 1,
+          "min": 0,
+          "order": 12,
+          "type": "float"
+        },
+        "fineMedium": {
+          "default": 1.5,
+          "label": "網目を細かくしたときの倍率（小さな成体）【仮定】",
+          "max": 10,
+          "min": 1,
+          "order": 9,
+          "type": "float"
+        },
+        "fineYoung": {
+          "default": 1.9,
+          "label": "網目を細かくしたときの倍率（稚ザリと S）【仮定】",
+          "max": 10,
+          "min": 1,
+          "order": 8,
+          "type": "float"
+        },
+        "hatchling": {
+          "default": 0.05,
+          "label": "稚ザリ（小）の入りやすさ【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "juvenile": {
+          "default": 0.25,
+          "label": "稚ザリ（大）の入りやすさ【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "large": {
+          "default": 1,
+          "label": "大きな成体の入りやすさ【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "medium": {
+          "default": 0.5,
+          "label": "小さな成体の入りやすさ【推定 R62】",
+          "max": 20,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "middle": {
+          "default": 0.3,
+          "label": "沖の、深さ 1m までの置き場所の良さ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 11,
+          "type": "float"
+        },
+        "scare": {
+          "default": 3,
+          "label": "かご罠で、中の成体が何匹いると小さな個体が約 1/3 しか入らないか【仮定】",
+          "max": 100,
+          "min": 0.1,
+          "order": 13,
+          "type": "float"
+        },
+        "shallow": {
+          "default": 0.5,
+          "label": "沖の、深さ 0.5m までの置き場所の良さ（岸ぎわを 1 として）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 10,
+          "type": "float"
+        },
+        "smellReach": {
+          "default": 4,
+          "label": "餌のにおいが届く距離（マス。1 マス 2.5m）【推定 R45】",
+          "max": 20,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "subadult": {
+          "default": 2.5,
+          "label": "S の入りやすさ【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "罠への入りやすさ",
+      "order": 13
+    },
+    "twin": {
+      "fields": {
+        "adultCap": {
+          "default": 60,
+          "label": "1 日に入る成体の上限（匹）【仮定】",
+          "max": 1000,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "adultRate": {
+          "default": 0.6,
+          "label": "成体が 1 日に入る強さ【推定 R43】",
+          "max": 20,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "capacity": {
+          "default": 200,
+          "label": "いっぱいになる数（匹）【仮定】",
+          "max": 1000,
+          "min": 1,
+          "order": 5,
+          "type": "float"
+        },
+        "pull": {
+          "default": 8,
+          "label": "餌のにおいで寄せる強さ【推定 R43】",
+          "max": 100,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "reach": {
+          "default": 1,
+          "label": "直に入るマスの広がり（罠から何マスまで）【仮定】",
+          "max": 5,
+          "min": 0,
+          "order": 7,
+          "type": "int"
+        },
+        "youngCap": {
+          "default": 40,
+          "label": "1 日に入る稚ザリと S の上限（匹）【仮定】",
+          "max": 1000,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        },
+        "youngRate": {
+          "default": 0.015,
+          "label": "稚ザリと S が 1 日に入る強さ【推定 R43】",
+          "max": 5,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "連続捕獲装置",
+      "order": 15
     },
     "water": {
       "fields": {

@@ -40,6 +40,7 @@ mod GameLint {
                 |> allowIn(Fn.Places_write, "project.json の tasks（bin/fge task places）が名前で呼ぶ入口")
                 |> allowIn(Fn.Vitals_write, "project.json の tasks（bin/fge task vitals）が名前で呼ぶ入口")
                 |> allowIn(Fn.Trials_write, "project.json の tasks（bin/fge task trials）が名前で呼ぶ入口")
+                |> allowIn(Fn.Trials_trapSweep, "project.json の tasks（bin/fge task trap-sweep）が名前で呼ぶ入口")
                 |> allowIn(Fn.Trials_sensitivity, "project.json の tasks（bin/fge task sensitivity）が名前で呼ぶ入口")
                 |> allowIn(Fn.CatalogBook_write, "project.json の tasks（bin/fge catalog build）が名前で呼ぶ入口")
                 |> allowIn(Fn.Balance_write, "project.json の tasks（bin/fge task balance）が名前で呼ぶ入口")

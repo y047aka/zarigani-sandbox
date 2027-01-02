@@ -9,74 +9,80 @@ mod Trap {
     /// log は最近 7 日に入った数（新しい順）。いっぱいで休んだ日は入れない。
     pub type alias Trap = { kind = Kind, isFine = Bool, inside = Census, log = List[Float64] }
 
-    // WhyNot: 2 部屋の罠にも scare を付けない。入口の部屋がいつも空くので、小さな個体も怖がらない。
-    type alias Spec = { adultQ = Float64, youngQ = Float64, adultCap = Float64, youngCap = Float64, capacity = Float64, scare = Bool, pull = Float64, reach = Int32 }
-
-    def spec(k: Kind): Spec = match k {
-        case Kind.Cage => { adultQ = 1.0, youngQ = 0.06, adultCap = 20.0, youngCap = 10.0, capacity = 15.0, scare = true, pull = 5.0, reach = 0 }
-        case Kind.TwinRooms => { adultQ = 0.8, youngQ = 0.015, adultCap = 60.0, youngCap = 40.0, capacity = 200.0, scare = false, pull = 12.0, reach = 1 }
+    // WhyNot: かご罠と連続捕獲装置を別の record にしない。どちらも同じ欄で、使う側は種類を知らなくてよい。
+    def spec(law: EcologyDoc.Doc, k: Kind): EcologyDoc.Cage = match k {
+        case Kind.Cage => EcologyDoc.rec(law)#cage
+        case Kind.TwinRooms => EcologyDoc.rec(law)#twin
     }
 
     pub def fresh(kind: Kind, isFine: Bool): Trap = { kind = kind, isFine = isFine, inside = Census.empty(), log = Nil }
 
     pub def held(t: Trap): Float64 = Census.total(t#inside)
 
-    pub def fullness(t: Trap): Float64 = held(t) / spec(t#kind)#capacity
+    pub def fullness(law: EcologyDoc.Doc, t: Trap): Float64 = held(t) / spec(law, t#kind)#capacity
 
     pub def emptied(t: Trap): Trap = { inside = Census.empty() | t }
 
     /// 1 日の終わり。きょう入った数を記録する。
-    pub def fill(inside: Census, t: Trap): Trap =
-        let log = if (fullness(t) > 0.9) t#log else List.take(7, (Census.total(inside) - held(t)) :: t#log);
+    pub def fill(law: EcologyDoc.Doc, inside: Census, t: Trap): Trap =
+        let log = if (fullness(law, t) > 0.9) t#log else List.take(7, (Census.total(inside) - held(t)) :: t#log);
         { inside = inside, log = log | t }
 
     pub def perDay(t: Trap): Option[Float64] =
         if (List.length(t#log) < 3) None
         else Some(List.foldLeft((a, b) -> a + b, 0.0, t#log) / Int32.toFloat64(List.length(t#log)))
 
-    /// 餌の匂いが届くマスの、罠からのずれ。
-    pub def catchment(t: Trap): List[(Int32, Int32)] =
-        let r = spec(t#kind)#reach;
+    /// 罠に直に入るマスの、罠からのずれ。
+    pub def catchment(law: EcologyDoc.Doc, t: Trap): List[(Int32, Int32)] =
+        let r = spec(law, t#kind)#reach;
         List.flatMap(dy -> List.map(dx -> (dx, dy), List.range(0 - r, r + 1)), List.range(0 - r, r + 1))
             |> Sort.sortStableBy(d -> Int32.abs(fst(d)) + Int32.abs(snd(d)))
 
     /// 置き場所の良さ。岸ぎわがいちばんよく、沖は深いほど悪い。
-    pub def siting(shore: Shore, depth: Float64): Float64 = match shore {
-        case Shore.Offshore => if (depth < 0.5) 0.5 else if (depth < 1.0) 0.3 else 0.15
+    pub def siting(law: EcologyDoc.Doc, shore: Shore, depth: Float64): Float64 = match shore {
+        case Shore.Offshore =>
+            let r = EcologyDoc.rec(law)#trap;
+            if (depth < 0.5) r#shallow else if (depth < 1.0) r#middle else r#deep
         case _ => 1.0
     }
 
-    /// 周りの個体を寄せる強さ（1 で寄せない）。
-    pub def attraction(activity: Float64, place: Float64, t: Trap): Float64 =
-        if (spec(t#kind)#capacity - held(t) < 0.5) 1.0 else 1.0 + spec(t#kind)#pull * activity * place
+    /// 餌のにおいで寄せる強さ。いっぱいの罠は寄せない。
+    pub def scent(law: EcologyDoc.Doc, activity: Float64, place: Float64, t: Trap): Float64 =
+        let s = spec(law, t#kind);
+        if (s#capacity - held(t) < 0.5) 0.0 else s#pull * activity * place
 
-    // WhyNot: M を L と同じだけ誘わない。成熟したての小さな成体は、餌の罠にほとんど入らない。
-    pub def lure(cl: Class): Float64 = match cl {
-        case Class.Hatchling => 0.05
-        case Class.Juvenile => 0.25
-        case Class.Subadult => 2.5
-        case Class.Adult(b, Census.Phase.Active) => if (b == Build.Medium) 0.03 else 1.0
-        case Class.Adult(_, Census.Phase.InBurrow) => 0.0
-        case Class.Adult(b, Census.Phase.Brooding) => 0.3 * (if (b == Build.Medium) 0.03 else 1.0)
-    }
+    // WhyNot: 小さな成体を、罠に入らないものとしない。英国の別の種ではほとんど入らないが、この種では頭胸甲長 27mm 程度から多く捕れる。
+    /// 大きさごとの入りやすさ。
+    pub def lure(law: EcologyDoc.Doc): Class -> Float64 =
+        let r = EcologyDoc.rec(law)#trap;
+        cl -> match cl {
+            case Class.Hatchling => r#hatchling
+            case Class.Juvenile => r#juvenile
+            case Class.Subadult => r#subadult
+            case Class.Adult(b, Census.Phase.Active) => if (b == Build.Medium) r#medium else r#large
+            case Class.Adult(_, Census.Phase.InBurrow) => 0.0
+            case Class.Adult(b, Census.Phase.Brooding) => r#brooding * (if (b == Build.Medium) r#medium else r#large)
+        }
 
-    def mesh(t: Trap, cl: Class): Float64 =
+    def mesh(law: EcologyDoc.Doc, t: Trap, cl: Class): Float64 =
         if (not t#isFine) 1.0
         else match cl {
-            case Class.Adult(Build.Medium, _) => 2.5
+            case Class.Adult(Build.Medium, _) => EcologyDoc.rec(law)#trap#fineMedium
             case Class.Adult(Build.Large, _) => 1.0
-            case _ => 1.9
+            case _ => EcologyDoc.rec(law)#trap#fineYoung
         }
 
     /// 1 マスの個体のうち、きょう入る数。inside はいま中にいる数、k は活発さ×置き場所。
-    pub def enter(k: Float64, inside: Census, here: Census, t: Trap): Census =
-        let s = spec(t#kind);
+    pub def enter(law: EcologyDoc.Doc, k: Float64, inside: Census, here: Census, t: Trap): Census =
+        let s = spec(law, t#kind);
+        let tempt = lure(law);
         let left = Float64.max(0.0, s#capacity - Census.total(inside));
         let willing = Census.map((cl, v) ->
-            v * (1.0 - Float64.exp(0.0 - lure(cl) * (if (Census.isAdult(cl)) s#adultQ else s#youngQ) * mesh(t, cl) * k)), here);
+            v * (1.0 - Float64.exp(0.0 - tempt(cl) * (if (Census.isAdult(cl)) s#adultRate else s#youngRate) * mesh(law, t, cl) * k)), here);
         let bigOnes = Census.adults(willing);
         let bigIn = Float64.min(Float64.min(s#adultCap, left), bigOnes);
-        let calm = if (s#scare) Float64.exp(0.0 - (bigIn + Census.adults(inside)) / 3.0) else 1.0;
+        // WhyNot: 連続捕獲装置では小さな個体を減らさない。入口の部屋がいつも空くので、怖がらない。
+        let calm = if (t#kind == Kind.Cage) Float64.exp(0.0 - (bigIn + Census.adults(inside)) / EcologyDoc.rec(law)#trap#scare) else 1.0;
         let small = Census.immature(willing) * calm;
         let smallIn = Float64.min(Float64.min(s#youngCap, left - bigIn), small);
         let share = (part, whole) -> if (whole > 0.0) part / whole else 0.0;

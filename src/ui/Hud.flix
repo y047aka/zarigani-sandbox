@@ -162,7 +162,7 @@ mod Hud {
             let count = Num.floorInt(Trap.held(trap));
             let label = match Map.get(k, rates) {
                 case Some((look, rate)) => Some((look, "日に${oneDecimal(rate)}", 64.0))
-                case None => if (count > 0) Some((if (Trap.fullness(trap) > 0.9) "full" else "tag", "${count}", 26.0)) else None
+                case None => if (count > 0) Some((if (Trap.fullness(p#law, trap) > 0.9) "full" else "tag", "${count}", 26.0)) else None
             };
             forM (
                 (look, line, w) <- label;

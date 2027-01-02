@@ -15,9 +15,12 @@ mod EcologyDoc {
     pub type alias Movement = { steps = Int32, youngStep = Float64, adultStep = Float64, dryStep = Float64, flee = Float64, comeBack = Float64 }
     pub type alias Impact = { mudHalf = Float64, nativeToll = Float64 }
     pub type alias Feeding = { appetite = Float64, massPower = Float64, bottomMost = Float64, bottomInput = Float64, halfFed = Float64, plantFood = Float64, preyFood = Float64, plantRate = Float64, halfCover = Float64 }
+    pub type alias Trap = { smellReach = Float64, hatchling = Float64, juvenile = Float64, subadult = Float64, medium = Float64, large = Float64, brooding = Float64, fineYoung = Float64, fineMedium = Float64, shallow = Float64, middle = Float64, deep = Float64, scare = Float64 }
+    pub type alias Cage = { adultRate = Float64, youngRate = Float64, adultCap = Float64, youngCap = Float64, capacity = Float64, pull = Float64, reach = Int32 }
+    pub type alias Twin = { adultRate = Float64, youngRate = Float64, adultCap = Float64, youngCap = Float64, capacity = Float64, pull = Float64, reach = Int32 }
 
     // WhyNot: record のまま外へ出さない。型検査が record を展開しないため enum で包む。
-    pub type alias Rec = { water = Water, activity = Activity, burrow = Burrow, size = Size, growth = Growth, death = Death, predation = Predation, breeding = Breeding, habitat = Habitat, movement = Movement, impact = Impact, feeding = Feeding }
+    pub type alias Rec = { water = Water, activity = Activity, burrow = Burrow, size = Size, growth = Growth, death = Death, predation = Predation, breeding = Breeding, habitat = Habitat, movement = Movement, impact = Impact, feeding = Feeding, trap = Trap, cage = Cage, twin = Twin }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
 
@@ -44,7 +47,10 @@ mod EcologyDoc {
         habitat = { coldEdge = 12.0, coolEnd = 22.0, warmEnd = 27.0, hotEdge = 31.0, temperatureFloor = 0.05, airless = 0.5, youngOxygen = 2.0, olderOxygen = 1.5, oxygenFloor = 0.02, placeFloor = 0.3, openShelter = 0.35, crowdMass = 300.0 },
         movement = { steps = 3, youngStep = 0.25, adultStep = 0.6, dryStep = 0.9, flee = 0.3, comeBack = 0.7 },
         impact = { mudHalf = 4.0, nativeToll = 1.0 },
-        feeding = { appetite = 0.03, massPower = 0.75, bottomMost = 12.0, bottomInput = 2.5, halfFed = 3.6, plantFood = 4.0, preyFood = 0.25, plantRate = 0.006, halfCover = 0.05 }
+        feeding = { appetite = 0.03, massPower = 0.75, bottomMost = 12.0, bottomInput = 2.5, halfFed = 3.6, plantFood = 4.0, preyFood = 0.25, plantRate = 0.006, halfCover = 0.05 },
+        trap = { smellReach = 4.0, hatchling = 0.05, juvenile = 0.25, subadult = 2.5, medium = 0.5, large = 1.0, brooding = 0.3, fineYoung = 1.9, fineMedium = 1.5, shallow = 0.5, middle = 0.3, deep = 0.15, scare = 3.0 },
+        cage = { adultRate = 1.0, youngRate = 0.06, adultCap = 20.0, youngCap = 10.0, capacity = 15.0, pull = 5.0, reach = 0 },
+        twin = { adultRate = 0.6, youngRate = 0.015, adultCap = 60.0, youngCap = 40.0, capacity = 200.0, pull = 8.0, reach = 1 }
     }
 
     def spec(): DocSpec.Spec[Rec] = DocSpec.make("ecology", List#{
@@ -59,7 +65,10 @@ mod EcologyDoc {
         DocField.record("habitat", r -> r#habitat, (v, r) -> { habitat = v | r }, habitatFields()) |> DocField.label("すみやすさ"),
         DocField.record("movement", r -> r#movement, (v, r) -> { movement = v | r }, movementFields()) |> DocField.label("歩いて広がる"),
         DocField.record("impact", r -> r#impact, (v, r) -> { impact = v | r }, impactFields()) |> DocField.label("まわりへの影響"),
-        DocField.record("feeding", r -> r#feeding, (v, r) -> { feeding = v | r }, feedingFields()) |> DocField.label("食べる")
+        DocField.record("feeding", r -> r#feeding, (v, r) -> { feeding = v | r }, feedingFields()) |> DocField.label("食べる"),
+        DocField.record("trap", r -> r#trap, (v, r) -> { trap = v | r }, trapFields()) |> DocField.label("罠への入りやすさ"),
+        DocField.record("cage", r -> r#cage, (v, r) -> { cage = v | r }, cageFields()) |> DocField.label("かご罠"),
+        DocField.record("twin", r -> r#twin, (v, r) -> { twin = v | r }, twinFields()) |> DocField.label("連続捕獲装置")
     })
 
     def waterFields(): List[DocField.DocField[Water]] = List#{
@@ -206,5 +215,41 @@ mod EcologyDoc {
         DocField.float("preyFood", r -> r#preyFood, (v, r) -> { preyFood = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("食べた仲間の体重 1g が、底の餌の何 g にあたるか【仮定】"),
         DocField.float("plantRate", r -> r#plantRate, (v, r) -> { plantRate = v | r }) |> DocField.range(0.0, 0.2) |> DocField.label("動いている M 1 匹が、1 日に減らす水草【仮定】"),
         DocField.float("halfCover", r -> r#halfCover, (v, r) -> { halfCover = v | r }) |> DocField.range(0.001, 1.0) |> DocField.label("水草を食べる速さが半分に落ちる、水草の割合【仮定】")
+    }
+
+    def trapFields(): List[DocField.DocField[Trap]] = List#{
+        DocField.float("smellReach", r -> r#smellReach, (v, r) -> { smellReach = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("餌のにおいが届く距離（マス。1 マス 2.5m）【推定 R45】"),
+        DocField.float("hatchling", r -> r#hatchling, (v, r) -> { hatchling = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("稚ザリ（小）の入りやすさ【仮定】"),
+        DocField.float("juvenile", r -> r#juvenile, (v, r) -> { juvenile = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("稚ザリ（大）の入りやすさ【仮定】"),
+        DocField.float("subadult", r -> r#subadult, (v, r) -> { subadult = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("S の入りやすさ【仮定】"),
+        DocField.float("medium", r -> r#medium, (v, r) -> { medium = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("小さな成体の入りやすさ【推定 R62】"),
+        DocField.float("large", r -> r#large, (v, r) -> { large = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("大きな成体の入りやすさ【仮定】"),
+        DocField.float("brooding", r -> r#brooding, (v, r) -> { brooding = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("子を抱えたメスの入りやすさ（ほかの成体を 1 として）【仮定】"),
+        DocField.float("fineYoung", r -> r#fineYoung, (v, r) -> { fineYoung = v | r }) |> DocField.range(1.0, 10.0) |> DocField.label("網目を細かくしたときの倍率（稚ザリと S）【仮定】"),
+        DocField.float("fineMedium", r -> r#fineMedium, (v, r) -> { fineMedium = v | r }) |> DocField.range(1.0, 10.0) |> DocField.label("網目を細かくしたときの倍率（小さな成体）【仮定】"),
+        DocField.float("shallow", r -> r#shallow, (v, r) -> { shallow = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("沖の、深さ 0.5m までの置き場所の良さ（岸ぎわを 1 として）【仮定】"),
+        DocField.float("middle", r -> r#middle, (v, r) -> { middle = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("沖の、深さ 1m までの置き場所の良さ【仮定】"),
+        DocField.float("deep", r -> r#deep, (v, r) -> { deep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("沖の、1m より深い置き場所の良さ【推定 R45】"),
+        DocField.float("scare", r -> r#scare, (v, r) -> { scare = v | r }) |> DocField.range(0.1, 100.0) |> DocField.label("かご罠で、中の成体が何匹いると小さな個体が約 1/3 しか入らないか【仮定】")
+    }
+
+    def cageFields(): List[DocField.DocField[Cage]] = List#{
+        DocField.float("adultRate", r -> r#adultRate, (v, r) -> { adultRate = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("成体が 1 日に入る強さ【仮定】"),
+        DocField.float("youngRate", r -> r#youngRate, (v, r) -> { youngRate = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("稚ザリと S が 1 日に入る強さ【仮定】"),
+        DocField.float("adultCap", r -> r#adultCap, (v, r) -> { adultCap = v | r }) |> DocField.range(0.0, 1000.0) |> DocField.label("1 日に入る成体の上限（匹）【仮定】"),
+        DocField.float("youngCap", r -> r#youngCap, (v, r) -> { youngCap = v | r }) |> DocField.range(0.0, 1000.0) |> DocField.label("1 日に入る稚ザリと S の上限（匹）【仮定】"),
+        DocField.float("capacity", r -> r#capacity, (v, r) -> { capacity = v | r }) |> DocField.range(1.0, 1000.0) |> DocField.label("いっぱいになる数（匹）【仮定】"),
+        DocField.float("pull", r -> r#pull, (v, r) -> { pull = v | r }) |> DocField.range(0.0, 100.0) |> DocField.label("餌のにおいで寄せる強さ【仮定】"),
+        DocField.int("reach", r -> r#reach, (v, r) -> { reach = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("直に入るマスの広がり（罠から何マスまで）【仮定】")
+    }
+
+    def twinFields(): List[DocField.DocField[Twin]] = List#{
+        DocField.float("adultRate", r -> r#adultRate, (v, r) -> { adultRate = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("成体が 1 日に入る強さ【推定 R43】"),
+        DocField.float("youngRate", r -> r#youngRate, (v, r) -> { youngRate = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("稚ザリと S が 1 日に入る強さ【推定 R43】"),
+        DocField.float("adultCap", r -> r#adultCap, (v, r) -> { adultCap = v | r }) |> DocField.range(0.0, 1000.0) |> DocField.label("1 日に入る成体の上限（匹）【仮定】"),
+        DocField.float("youngCap", r -> r#youngCap, (v, r) -> { youngCap = v | r }) |> DocField.range(0.0, 1000.0) |> DocField.label("1 日に入る稚ザリと S の上限（匹）【仮定】"),
+        DocField.float("capacity", r -> r#capacity, (v, r) -> { capacity = v | r }) |> DocField.range(1.0, 1000.0) |> DocField.label("いっぱいになる数（匹）【仮定】"),
+        DocField.float("pull", r -> r#pull, (v, r) -> { pull = v | r }) |> DocField.range(0.0, 100.0) |> DocField.label("餌のにおいで寄せる強さ【推定 R43】"),
+        DocField.int("reach", r -> r#reach, (v, r) -> { reach = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("直に入るマスの広がり（罠から何マスまで）【仮定】")
     }
 }

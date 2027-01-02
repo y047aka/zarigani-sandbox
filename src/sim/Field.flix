@@ -65,15 +65,27 @@ mod Field {
         }, p#cray), ps);
         (Vector.zipWith((p, g) -> { cray = Census.without(g, p#cray) | p }, ps, gone), Vector.foldLeft(Census.add, Census.empty(), gone))
 
-    /// 夜の移動。餌のある所へ散る。罠の餌は、M を除く動く個体を引き寄せる。
+    /// 夜の移動。餌のある所へ散る。罠の餌は、においの届く所の動く個体を引き寄せる。
     pub def roam(d: Day, ratings: Vector[Suitability.Rating], traps: Map[Int32, Trap], ps: Vector[Patch]): Vector[Patch] =
-        let room = roominess(d, ps);
-        let bait = Vector.mapWithIndex((k, x) -> match (Map.get(k, traps), footingAt(k, d)) {
-            case (Some(t), Footing.Submerged(depth)) => x * Trap.attraction(d#activity, Trap.siting(Vector.get(k, d#tiles)#shore, depth), t)
-            case _ => x
-        }, room);
-        walk(d, { young = Vector.zipWith((r, x) -> r#youngNight * x, ratings, bait), subadult = Vector.zipWith((r, x) -> r#olderNight * x, ratings, bait),
-                  medium = Vector.zipWith((r, x) -> r#olderNight * x, ratings, room), large = Vector.zipWith((r, x) -> r#olderNight * x, ratings, bait) }, ps)
+        let bait = scented(d, traps, roominess(d, ps));
+        let older = Vector.zipWith((r, x) -> r#olderNight * x, ratings, bait);
+        walk(d, { young = Vector.zipWith((r, x) -> r#youngNight * x, ratings, bait), subadult = older, medium = older, large = older }, ps)
+
+    /// xs に、罠の餌のにおいの強さを掛ける。においは罠から離れるほど弱く、重なる所では強いほうだけが効く。
+    def scented(d: Day, traps: Map[Int32, Trap], xs: Vector[Float64]): Vector[Float64] =
+        let range = EcologyDoc.rec(d#law)#trap#smellReach + 1.0;
+        let sources = Map.foldLeftWithKey((acc, k, t) -> match footingAt(k, d) {
+            case Footing.Exposed => acc
+            case Footing.Submerged(depth) =>
+                let c = Vector.get(k, d#tiles);
+                (c#x, c#y, Trap.scent(d#law, d#activity, Trap.siting(d#law, c#shore, depth), t)) :: acc
+        }, Nil, traps);
+        if (List.isEmpty(sources)) xs
+        else Vector.zipWith((x, c) -> x * (1.0 + List.foldLeft((m, s) -> {
+            let (sx, sy, strength) = s;
+            let (dx, dy) = (Int32.toFloat64(sx - c#x), Int32.toFloat64(sy - c#y));
+            Float64.max(m, strength * (1.0 - Num.sqrt(dx * dx + dy * dy) / range))
+        }, 0.0, sources)), xs, d#tiles)
 
     /// 昼の移動。隠れ場所のある所へ戻る。
     pub def settle(d: Day, ratings: Vector[Suitability.Rating], ps: Vector[Patch]): Vector[Patch] =
@@ -130,15 +142,15 @@ mod Field {
                 case Footing.Exposed => (field, done)
                 case Footing.Submerged(depth) =>
                     let t = Vector.get(k, d#tiles);
-                    let pull = Crayfish.activity(d#law, Vector.get(k, d#warmth)) * Trap.siting(t#shore, depth);
-                    let reach = Trap.catchment(trap) |> List.filterMap(o -> Site.cellAt(t#x + fst(o), t#y + snd(o), d#chart)) |> List.filter(c -> isWet(c, d));
+                    let pull = Crayfish.activity(d#law, Vector.get(k, d#warmth)) * Trap.siting(d#law, t#shore, depth);
+                    let reach = Trap.catchment(d#law, trap) |> List.filterMap(o -> Site.cellAt(t#x + fst(o), t#y + snd(o), d#chart)) |> List.filter(c -> isWet(c, d));
                     let (field1, inside) = List.foldLeft((a, c) -> {
                         let (f, held) = a;
                         let p = Vector.get(c, f);
-                        let got = Trap.enter(pull, held, p#cray, trap);
+                        let got = Trap.enter(d#law, pull, held, p#cray, trap);
                         (Vector.update(c, { cray = Census.without(got, p#cray) | p }, f), Census.add(held, got))
                     }, (field, trap#inside), reach);
-                    (field1, Map.insert(k, Trap.fill(inside, trap), done))
+                    (field1, Map.insert(k, Trap.fill(d#law, inside, trap), done))
             }
         }, (ps, traps), traps)
 

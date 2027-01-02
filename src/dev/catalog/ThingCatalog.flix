@@ -53,7 +53,9 @@ mod ThingCatalog {
             case Kind.Carp => seen("ザリガニを食べるが、水をにごらせ、虫や貝も食べる。池干しのときだけ取りのぞける。")
             case Kind.Net => seen("歩いて探るときに使う。稚ザリもすくえる。")
             case Kind.Spade => seen("岸のきわや干上がった所で、巣穴を掘る。")
-            case Kind.Cage => seen("餌で誘って捕る。浮きの色で、置いた所が分かる。")
+            case Kind.Cage => seen("餌で誘って捕る。浮きの色で、置いた所が分かる。改良すると、2部屋をつないだ連続捕獲装置になる。")
+                |> GameCatalog.withFacts(List.map(GameCatalog.docFact("assets/zarigani.ecology.json"), "trap.smellReach" :: "trap.hatchling" :: "trap.juvenile" :: "trap.subadult" :: "trap.medium" :: "trap.large" :: "trap.brooding" :: "trap.fineYoung" :: "trap.fineMedium" :: "trap.shallow" :: "trap.middle" :: "trap.deep" :: "trap.scare" ::
+                    "cage.adultRate" :: "cage.youngRate" :: "cage.adultCap" :: "cage.youngCap" :: "cage.capacity" :: "cage.pull" :: "cage.reach" :: "twin.adultRate" :: "twin.youngRate" :: "twin.adultCap" :: "twin.youngCap" :: "twin.capacity" :: "twin.pull" :: "twin.reach" :: Nil))
             case Kind.Bundle => seen("束ねた網。もぐりこんだ小さな個体を引き上げる。")
             case Kind.Tub => seen("水草を植えた容器。ヤゴとミズカマキリの避難先になる。")
             case Kind.Board => seen("水を下げる間、池のまわりに立てて、陸へ逃げるザリガニを止める。")

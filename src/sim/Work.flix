@@ -121,7 +121,7 @@ mod Work {
 
     pub def sitingAt(k: Int32, d: Day): Float64 = match Field.footingAt(k, d) {
         case Footing.Exposed => 0.0
-        case Footing.Submerged(depth) => Trap.siting(Vector.get(k, d#tiles)#shore, depth)
+        case Footing.Submerged(depth) => Trap.siting(d#law, Vector.get(k, d#tiles)#shore, depth)
     }
 
     pub def canHold(k: Int32, d: Day, p: Pond): Bool = Field.isWet(k, d) and not Map.memberOf(k, p#traps) and not Field.isFenced(k, d)
@@ -318,7 +318,8 @@ mod Work {
         if (not Pond.knows(Skill.TrapScouts, e) or not Cal.isWeekStart(e#day) or Water.isDrained(e#regime) or Crayfish.activity(p#law, Cal.waterTemperature(e#day)) < 0.3) p
         else {
             let d = Pond.dayOf(e, p);
-            let tempted = Vector.map(q -> Census.total(Census.map((cl, v) -> v * Trap.lure(cl) * (if (Census.isAdult(cl)) 1.0 else 0.1), q#cray)), p#patches);
+            let lure = Trap.lure(p#law);
+            let tempted = Vector.map(q -> Census.total(Census.map((cl, v) -> v * lure(cl) * (if (Census.isAdult(cl)) 1.0 else 0.1), q#cray)), p#patches);
             let worth = Vector.mapWithIndex((k, t) -> sitingAt(k, d) * List.foldLeft((s, n) -> s + Vector.get(n, tempted), Vector.get(k, tempted), t#near), p#chart#tiles);
             List.foldLeft((acc, _) -> {
                 let poorest = List.minimum(List.map(x -> (Vector.get(fst(x), worth), fst(x)), Map.toList(acc#traps)));

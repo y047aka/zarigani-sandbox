@@ -29,6 +29,12 @@ mod TestVitals {
         let density = Trials.wildDensity();
         Assert.assertTrue(density >= 0.5 and density <= 1.5)
 
+    /// 連続捕獲装置は、1 週に 1 台 40〜200 匹（文献は 50〜200 匹 [R42]）、1 年で成体を 1〜3 割に減らす（文献は約 1/5 [R46]）。
+    @Test
+    def testDeviceCatchesLikeTheField(): Unit \ Assert =
+        let haul = Trials.deviceHaul();
+        Assert.assertEq(expected = (true, true), (haul#week >= 40.0 and haul#week <= 200.0, haul#adults >= 0.1 and haul#adults <= 0.3))
+
     /// 値を 1 つ替えると、その値だけが変わる。
     @Test
     def testOneValueIsReplaced(): Unit \ Assert =

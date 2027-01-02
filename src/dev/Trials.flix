@@ -115,30 +115,57 @@ mod Trials {
             match List.maximum(List.map(k -> (worth(k), k), shallow)) { case None => chosen case Some((_, k)) => k :: chosen }
         }, List.take(1, shallow), List.range(1, n))
 
-    /// 6 年ほうっておいた谷あいの池で、5 月 20 日から 1 年、装置を週に 1 度だけ空にする。週ごとの（水温・装置 1 台の捕獲・罠に入りうる数・成体の数）。
-    def trapped(n: Int32): List[(Float64, Float64, Float64, Float64)] =
-        let start = List.find(d -> Cal.doyOf(d) == 140, List.range(2190, 2556)) |> Option.getWithDefault(2190);
-        let wild = List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(EcologyDoc.defaults(), Site.chart(Site.Valley), 7), List.range(1, start));
+    /// 罠を試す日。5 月 20 日。
+    def trialDay(): Int32 = List.find(d -> Cal.doyOf(d) == 140, List.range(1460, 1826)) |> Option.getWithDefault(1460)
+
+    def wildAtTrial(): Pond.Pond =
+        List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(EcologyDoc.defaults(), Site.chart(Site.Valley), 7), List.range(1, trialDay()))
+
+    /// 罠を週に 1 度空にして 1 年。week・season・harvest は 1 週・3 週・5 か月（21 週）までの捕獲。rest・adults は 3 週後の罠に入りうる数と、1 年後の成体。どれも始めに対する割合で、week だけは罠 1 台の匹数。
+    pub type alias Haul = { week = Float64, season = Float64, rest = Float64, harvest = Float64, adults = Float64 }
+
+    def haulOf(kind: Trap.Kind, n: Int32, law: EcologyDoc.Doc, wild: Pond.Pond): Haul =
+        let start = trialDay();
         let sites = devices(n, Pond.dayOf(Pond.wild(start), wild), wild);
-        let set = { traps = List.toMap(List.map(k -> (k, Trap.fresh(Trap.Kind.TwinRooms, false)), sites)) | wild };
-        List.scanLeft((acc, week) -> {
-            let (_, p) = acc;
+        let set = { law = law, traps = List.toMap(List.map(k -> (k, Trap.fresh(kind, false)), sites)) | wild };
+        let weeks = List.scanLeft((acc, week) -> {
+            let (sum, p) = acc;
             let q = List.foldLeft((r, d) -> Pond.neglect(d, r), p, List.range(start + 7 * week, start + 7 * week + 7));
-            let got = Map.foldLeft((s, t) -> s + Trap.held(t), 0.0, q#traps) / Int32.toFloat64(n);
-            let c = Pond.census(q);
-            ((Cal.waterTemperature(start + 7 * week + 3), got, trappable(c), Census.adults(c)), { traps = Map.map(Trap.emptied, q#traps) | q })
-        }, ((Cal.waterTemperature(start), 0.0, trappable(Pond.census(wild)), Census.adults(Pond.census(wild))), set), List.range(0, 52)) |> List.map(fst)
+            (sum + Map.foldLeft((s, t) -> s + Trap.held(t), 0.0, q#traps), { traps = Map.map(Trap.emptied, q#traps) | q })
+        }, (0.0, set), List.range(0, 52)) |> List.toVector;
+        let (caught, there) = (w -> fst(Vector.get(w, weeks)), w -> Pond.census(snd(Vector.get(w, weeks))));
+        let all = trappable(there(0));
+        { week = caught(1) / Int32.toFloat64(n), season = caught(3) / all, rest = trappable(there(3)) / all, harvest = caught(21) / all,
+          adults = Census.adults(there(52)) / Census.adults(there(0)) }
+
+    pub def deviceHaul(): Haul = haulOf(Trap.Kind.TwinRooms, 4, EcologyDoc.defaults(), wildAtTrial())
+
+    def haulLine(h: Haul): String =
+        let pct = v -> "${Num.roundInt(100.0 * v)}%";
+        "1 週めに 1 台 ${Num.roundInt(h#week)}匹・3 週で ${pct(h#season)} を捕獲（残り ${pct(h#rest)}）・5 か月で ${pct(h#harvest)} を捕獲・1 年後の成体 ${pct(h#adults)}"
+
+    /// 罠の値を変えて比べる。
+    pub def trapSweep(): Unit \ IO =
+        let law = EcologyDoc.defaults();
+        let wild = wildAtTrial();
+        let w = (g, k, v, d) -> EcologyDoc.withValue(g, k, v, d);
+        let rows = (Trap.Kind.TwinRooms, "装置 標準", law) :: (Trap.Kind.Cage, "かご 標準", law) ::
+            List.flatMap(x -> (Trap.Kind.TwinRooms, "装置 ${x#name} ${x#low}", w(x#group, x#key, x#low, law)) :: (Trap.Kind.TwinRooms, "装置 ${x#name} ${x#high}", w(x#group, x#key, x#high, law)) :: Nil,
+                { name = "におい", group = "trap", key = "smellReach", low = 0.0, high = 8.0 } ::
+                { name = "寄せる強さ", group = "twin", key = "pull", low = 6.0, high = 24.0 } ::
+                { name = "小さな成体", group = "trap", key = "medium", low = 0.03, high = 1.0 } ::
+                { name = "成体の入る強さ", group = "twin", key = "adultRate", low = 0.4, high = 1.6 } ::
+                { name = "稚ザリと S の入る強さ", group = "twin", key = "youngRate", low = 0.0075, high = 0.045 } :: Nil);
+        shared(x -> { let (kind, name, doc) = x; (name, haulOf(kind, 4, doc, wild)) }, rows)
+            |> List.forEach(x -> println("${fst(x)} | ${haulLine(snd(x))}"))
 
     /// 合わせるのに使っていない実測と、計算の結果を並べる。
     pub def write(): Unit \ IO =
         let one = v -> "${Num.roundInt(v)}";
-        let rows = trapped(4);
-        let at = week -> List.nth(week, rows) |> Option.getWithDefault((0.0, 0.0, 0.0, 0.0));
-        let catchUntil = week -> List.foldLeft((s, r) -> { let (_, got, _, _) = r; s + 4.0 * got }, 0.0, List.take(week + 1, rows));
-        let line = week -> { let (t, got, there, adults) = at(week); "${week}週め 水温${one(t)}℃ 1台${one(got)}匹/週 罠に入りうる数${one(there)} 成体${one(adults)} 累計${one(catchUntil(week))}" };
         println("罠に入りうる大きさの密度 ${Num.roundInt(100.0 * wildDensity())}/100 匹/m²");
-        println("装置 4 台を谷あいの池（${Site.size(Site.chart(Site.Valley))}マス・1 マス 6.25m²）へ:");
-        List.forEach(w -> println("  " + line(w)), 0 :: 1 :: 3 :: 8 :: 13 :: 18 :: 22 :: 26 :: 30 :: 39 :: 52 :: Nil);
+        let wild = wildAtTrial();
+        shared(kind -> haulOf(kind, 4, EcologyDoc.defaults(), wild), Trap.Kind.TwinRooms :: Trap.Kind.Cage :: Nil)
+            |> List.zip("連続捕獲装置 4 台" :: "かご罠 4 個" :: Nil) |> List.forEach(x -> println("${fst(x)} | ${haulLine(snd(x))}"));
         let x = Rehearsal.dayAndNight(Site.Valley, 200);
         println("7 月、1m より深い所の広さ ${one(100.0 * Int32.toFloat64(Vector.count(identity, x#deep)) / Int32.toFloat64(Vector.length(x#deep)))}%、そこにいる動ける成体 昼${one(100.0 * Rehearsal.shareAt(x#deep, x#day))}%・夜${one(100.0 * Rehearsal.shareAt(x#deep, x#night))}%");
         println("月ごとに生まれた数（6 年目）: " + String.intercalate(" ", birthsByMonth()))

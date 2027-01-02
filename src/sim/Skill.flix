@@ -134,7 +134,7 @@ mod Skill {
     pub def cages(site: Site, known: Set[Skill]): Int32 =
         let steps = if (Set.memberOf(Skill.ManyCages, known)) 3 else if (Set.memberOf(Skill.MoreCages, known)) 2
                     else if (Set.memberOf(Skill.CageTrapping, known)) 1 else 0;
-        steps * 5 * (if (isPaired(site)) 2 else 1)
+        steps * 3 * (if (isPaired(site)) 2 else 1)
 
     pub def bundles(site: Site): Int32 = if (isPaired(site)) 10 else 5
 

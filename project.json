@@ -53,6 +53,7 @@
   "tasks": {
     "balance": {"entry": "Balance.write", "about": "自動で遊ぶ役を何年か働かせて、季節ごとの池のようすを書き出す（釣り合いの確かめ）"},
     "trials": {"entry": "Trials.write", "about": "連続捕獲装置の効き・夏の分布・生まれる月を、文献の実測と比べる数で書き出す"},
+    "trap-sweep": {"entry": "Trials.trapSweep", "about": "罠の値を変えて、捕獲と 1 年後の残りがどれだけ動くかを書き出す"},
     "sensitivity": {"entry": "Trials.sensitivity", "about": "生態の値を 1 つずつ変えて、匹数と捕った後の残りがどれだけ動くかを書き出す（数分かかる）"},
     "vitals": {"entry": "Vitals.write", "about": "誰も手を入れない池の、育つ速さ・死ぬ割合・月ごとの匹数を書き出す"},
     "places": {"entry": "Places.write", "about": "3 年ほうっておいた池で、成体がどこにいるかを、季節ごとに昼と夜で書き出す"},
