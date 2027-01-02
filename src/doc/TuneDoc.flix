@@ -26,11 +26,11 @@ mod TuneDoc {
         DocSpec.make("tune", List#{
             DocField.float("walkSpeed", r -> r#walkSpeed, (v, r) -> { walkSpeed = v | r }) |> DocField.range(0.1, 5.0) |> DocField.label("1 日（1 秒）に歩くマスの数") |> me,
             DocField.float("searchPause", r -> r#searchPause, (v, r) -> { searchPause = v | r }) |> DocField.range(0.05, 5.0) |> DocField.label("探ったあと、次に探れるまでの日数") |> me,
-            DocField.float("wheelZoom", r -> r#wheelZoom, (v, r) -> { wheelZoom = v | r }) |> DocField.range(0.01, 1.0) |> DocField.label("ホイール 1 目盛りで寄る量（1 で寄りきる）") |> me,
+            DocField.float("wheelZoom", r -> r#wheelZoom, (v, r) -> { wheelZoom = v | r }) |> DocField.range(0.01, 1.0) |> DocField.label("ホイール 1 こまで寄る量（1 で寄りきる）") |> me,
             DocField.float("crewPace", r -> r#crewPace, (v, r) -> { crewPace = v | r }) |> DocField.range(0.1, 5.0) |> DocField.label("1 秒に歩くマスの数") |> crew,
             DocField.float("crewStay", r -> r#crewStay, (v, r) -> { crewStay = v | r }) |> DocField.range(0.5, 30.0) |> DocField.label("1 か所ではたらく秒") |> crew,
             DocField.float("haulStay", r -> r#haulStay, (v, r) -> { haulStay = v | r }) |> DocField.range(0.5, 30.0) |> DocField.label("罠 1 個のそばに立ち止まる秒") |> crew,
-            DocField.float("bgmVolume", r -> r#bgmVolume, (v, r) -> { bgmVolume = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("曲の大きさ") |> sound,
-            DocField.float("bgmReading", r -> r#bgmReading, (v, r) -> { bgmReading = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("窓を読んでいる間の、曲の大きさ") |> sound
+            DocField.float("bgmVolume", r -> r#bgmVolume, (v, r) -> { bgmVolume = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("BGM の大きさ") |> sound,
+            DocField.float("bgmReading", r -> r#bgmReading, (v, r) -> { bgmReading = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("窓を読んでいる間の、BGM の大きさ") |> sound
         })
 }

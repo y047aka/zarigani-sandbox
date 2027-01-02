@@ -123,7 +123,7 @@
         "L"
       ],
       "kind": "field",
-      "label": "池に重ねる情報の一覧を開く・閉じる",
+      "label": "池に重ねる情報の一覧を開く・とじる",
       "order": 7,
       "type": {
         "list": {
@@ -356,7 +356,7 @@
         "M"
       ],
       "kind": "field",
-      "label": "メニューを開く・閉じる",
+      "label": "メニューを開く・とじる",
       "order": 5,
       "type": {
         "list": {
@@ -473,7 +473,7 @@
         "Right"
       ],
       "kind": "field",
-      "label": "右へ歩く",
+      "label": "みぎへ歩く",
       "order": 4,
       "type": {
         "list": {
@@ -589,7 +589,7 @@
         "K"
       ],
       "kind": "field",
-      "label": "スキルを開く・閉じる",
+      "label": "スキルを開く・とじる",
       "order": 6,
       "type": {
         "list": {

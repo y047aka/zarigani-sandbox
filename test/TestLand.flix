@@ -1,0 +1,26 @@
+// 岸の巣穴の置き場所のきまり。
+mod TestLand {
+    use Site.Site
+    use fge::{Mat4, Vec3}
+
+    /// 巣穴の口の真ん中は、満水の水面より上にある。
+    @Test
+    def testBurrowsSitAboveTheWater(): Unit \ Assert =
+        Assert.assertTrue(Vector.forAll(Option.forAll(m -> Mat4.apply(m, Vec3.zero())#y > Stage.plotOf(Site.Valley)#lift + Stage.waterHeight(0.0)), Land.burrowsOf(2, None, Site.Valley)))
+
+    /// 岸に接するマスには、どこにも巣穴の置き場所がある。
+    @Test
+    def testEveryShoreHasRoomForABurrow(): Unit \ Assert =
+        let chart = Site.chart(Site.Valley);
+        Assert.assertEq(expected = Vector.count(t -> t#shore != Site.Shore.Offshore, chart#tiles), Vector.count(b -> not Option.isEmpty(b), Land.burrowsOf(2, None, Site.Valley)))
+
+    /// 池へ注ぐ流れは、両わきの岸より低い所を通る。
+    @Test
+    def testTheStreamRunsBelowItsBanks(): Unit \ Assert =
+        Assert.assertTrue(List.forAll(at -> Stage.groundAt(Site.Valley, at) < Stage.groundAt(Site.Valley, { x = at#x + 2.5 | at }), Stage.courseOf(Site.Valley)))
+
+    /// 2 つの池の面では、上の池への流れ込みと、あいだの水路に水が流れる。
+    @Test
+    def testEveryWaterwayHasWater(): Unit \ Assert =
+        Assert.assertEq(expected = 2, List.length(Land.brooksOf(3, None)))
+}

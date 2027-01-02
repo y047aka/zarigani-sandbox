@@ -21,6 +21,7 @@
       "desc": "始めて40日。ひとりで歩いて捕る。",
       "tags": []
     },
+    {"name": "splash", "title": "捕まえた瞬間", "desc": "歩くと波が広がり、捕まえるとしぶきが上がる。", "tags": []},
     {
       "name": "valley",
       "title": "谷あいのため池",
@@ -51,6 +52,24 @@
       "name": "winter_pond",
       "title": "水を下げた冬",
       "desc": "サギの来た冬の池。",
+      "tags": []
+    },
+    {
+      "name": "spring",
+      "title": "桜の咲く春",
+      "desc": "4月の谷の池。新緑と、田んぼのわきの桜。",
+      "tags": []
+    },
+    {
+      "name": "autumn",
+      "title": "紅葉の秋",
+      "desc": "11月の2つの池。",
+      "tags": []
+    },
+    {
+      "name": "snow",
+      "title": "雪の積もった冬",
+      "desc": "1月の棚田の池。",
       "tags": []
     },
     {

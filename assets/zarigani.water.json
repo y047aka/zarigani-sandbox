@@ -1,0 +1,43 @@
+{
+  "algaeBody": "#4a693d",
+  "clearBody": "#3a4b34",
+  "clearFoam": "#cce6e0",
+  "clearLoss": [
+    0.5,
+    0.36,
+    0.45
+  ],
+  "clearTint": "#fdfef2",
+  "cloud": 0.5,
+  "fineSize": 2.7,
+  "fineSpeed": 0.17,
+  "fineStrength": 0.4,
+  "foamWidth": 0.03,
+  "glint": 0.1,
+  "loss": 2.2,
+  "murkyBody": "#6e5839",
+  "murkyFoam": "#bda173",
+  "murkyLoss": [
+    0.9,
+    1,
+    1.25
+  ],
+  "murkyTint": "#f5d69e",
+  "refraction": 0.006,
+  "rippleSize": 4.6,
+  "rippleSpeed": 0.22,
+  "rippleStrength": 0.5,
+  "roughness": 0.68,
+  "sheen": 0.015,
+  "swellHeight": 0.006,
+  "ringSize": 0.8,
+  "ringStrength": 0.24,
+  "splashHeight": 0.45,
+  "brookSpeed": 0.5,
+  "swellLength": 2.4,
+  "version": 1,
+  "web": 1.8,
+  "webSize": 2.6,
+  "poolSize": 11.0,
+  "shaft": 0.07
+}

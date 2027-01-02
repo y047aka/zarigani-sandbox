@@ -48,7 +48,7 @@ mod World {
 
     pub type alias Session = {
         village = Village, panels = List[Panel], report = Option[Report], notices = List[Notice], events = List[(Int32, Told)],
-        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person],
+        layer = Layer, isChoosingLayer = Bool, aim = Option[(Int32, Int32)], grip = Grip, pointer = Option[(Int32, Vec2.Vec2)], pops = List[Pop], folk = List[Folk.Person], ripples = List[Ripple.Mark],
         zoom = Float64, chosen = Skill, topic = Int32, desk = Desk, count = Int32,
         // aim は、部品の無い所で指しているマス（池と番号）
         steer = Vec2.Vec2 // キーかスティックで、今歩かせている向き
@@ -130,9 +130,12 @@ mod World {
 
     def plots(v: Village): List[Stage.Plot] = List.map(p -> Stage.plotOf(Pond.site(p)), v#ponds)
 
+    /// 表紙で首を振る真ん中。棚田の池は、地面の端が入らない側へ寄せる。
+    def titleSway(site: Site): Float64 = if (site == Site.Terrace) -0.15 else 0.0
+
     pub def eyeOf(w: World): Stage.Eye = match w#screen {
-        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { target = Vec3.v3(e#target#x, e#target#y, e#target#z - 0.17 * e#distance),  yaw = 0.22 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.58 | e }
-        case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
+        case Screen.Title(v) => let e = Stage.eyeOf(v#site); { yaw = e#yaw + titleSway(v#site) + 0.17 * Num.sin(w#t * 0.12), distance = e#distance * 0.94, pitch = 0.70 | Stage.lowered(0.17 * e#distance, e) }
+        case Screen.Travel(t) => let e = Stage.eyeOf(t#site); { yaw = e#yaw + 0.25 * (1.0 - Int32.toFloat64(t#day) / Int32.toFloat64(Pond.spinUpDays())), distance = e#distance * 0.9, pitch = 0.62 | e }
         case Screen.Play(s) =>
             let e = Stage.eyeOf(s#village#site);
             match s#village#walker {
@@ -151,7 +154,7 @@ mod World {
         else match w#screen {
             case Screen.Title(_) => w
             case Screen.Travel(t) => travel(input#tune, t, w)
-            case Screen.Play(s) => { screen = Screen.Play(play(input, dt, cameraOf(w), s)) | w }
+            case Screen.Play(s) => { screen = Screen.Play(play(input, w#t, dt, cameraOf(w), s)) | w }
         }
 
     def daysPerFrame(): Int32 = 12
@@ -166,10 +169,10 @@ mod World {
 
     pub def begin(tune: TuneDoc.Rec, v: Village): Session =
         { village = v, panels = Panel.Told(v#site, Story.Welcome(v#site)) :: Nil, report = None, notices = Nil, events = (0, { site = v#site, story = Story.Welcome(v#site) }) :: Nil,
-          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(tune, v, 0.0, Nil),
+          layer = Layer.Bare, isChoosingLayer = false, aim = None, grip = Grip.Free, pointer = None, pops = Nil, folk = Folk.step(tune, v, 0.0, Nil), ripples = Nil,
           zoom = 0.0, chosen = Skill.DipNetting, topic = 0, desk = freshDesk(), count = 0, steer = Vec2.zero() }
 
-    def play(input: Input, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
+    def play(input: Input, now: Float64, dt: Float64, cam: Camera3d.Camera3d, s0: Session): Session =
         let s1 = List.foldLeft((s, c) -> obey(c, s), { pointer = pointed(cam, input#cursor, s0#village), zoom = Num.clamp(0.0, 1.0, s0#zoom + input#wheel * input#tune#wheelZoom) | s0 }, input#commands);
         let s2 = if (List.isEmpty(s1#panels)) steered(input, handle(input, { aim = if (input#isOnUi) None else cellUnder(s1) | s1 })) else { grip = Grip.Free, aim = None, steer = Vec2.zero() | s1 };
         if (isStopped(s2)) s2
@@ -177,8 +180,12 @@ mod World {
             let aged = { pops = List.filter(p -> p#age < 1.6, List.map(p -> { age = p#age + dt | p }, s2#pops)),
                          notices = List.filter(n -> n#left > 0.0, List.map(n -> { left = n#left - dt | n }, s2#notices)),
                          folk = Folk.step(input#tune, s2#village, dt, s2#folk) | s2 };
-            advance(dt, walk(input#tune, aged#steer, dt, aged))
+            let next = advance(dt, walk(input#tune, aged#steer, dt, aged));
+            { ripples = Ripple.step(now, dt, seen(s0), seen(next), next#ripples) | next }
         }
+
+    def seen(s: Session): Ripple.Seen =
+        { village = s#village, folk = s#folk, caught = List.filter(p -> p#age == 0.0, s#pops) |> List.map(p -> (p#pond, p#cell, p#n)) }
 
     def obey(c: Command, s: Session): Session = match (c, s#panels) {
         case (Command.ToggleMenu, Nil) => { desk = freshDesk(), panels = Panel.Menu(Tab.Report) :: Nil | s }
@@ -193,8 +200,8 @@ mod World {
 
     def pointed(cam: Camera3d.Camera3d, cursor: Vec2.Vec2, v: Village): Option[(Int32, Vec2.Vec2)] =
         List.zip(List.range(0, List.length(v#ponds)), plots(v))
-            |> List.filterMap(x -> { let (i, plot) = x; Stage.pointAt(plot, cam, size(), cursor) |> Option.map(at -> (i, at)) })
-            |> List.find(x -> { let (_, at) = x; at#x > -1.0 and at#x < 24.0 and at#y > (if (List.length(v#ponds) == 1) -4.0 else 0.0 - 0.8) and at#y < 15.0 })
+            |> List.filterMap(x -> { let (i, plot) = x; Stage.pointAt(plot, cam, size(), cursor) |> Option.map(at -> (i, plot#site, at)) })
+            |> List.find(x -> { let (_, on, at) = x; at#y < 15.0 and Stage.awayAt(on, at) < 2.0 }) |> Option.map(x -> { let (i, _, at) = x; (i, at) })
 
     def cellUnder(s: Session): Option[(Int32, Int32)] = s#pointer |> Option.flatMap(x -> {
         let (i, at) = x;
@@ -248,7 +255,7 @@ mod World {
     // ---- 歩く・日が進む ----
 
     def walk(tune: TuneDoc.Rec, way: Vec2.Vec2, days: Float64, s: Session): Session =
-        let (v, got) = Village.walk(tune, way, days, s#village);
+        let (v, got) = Village.walk(tune, Stage.wayOn(s#village#site, way), days, s#village);
         match got {
             case Some((k, n)) if n >= 1.0 => { village = v, pops = { pond = 0, cell = k, n = Num.roundInt(n), age = 0.0 } :: s#pops | s }
             case _ => { village = v | s }

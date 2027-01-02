@@ -186,9 +186,10 @@ mod Figures {
                 Shapes.facing(v(0.0, 1.0, 0.0), pts, Shapes.shade(0.85, c)) :: Nil
             }, 1.0 :: -1.0 :: Nil)
 
-    /// 岸の巣穴。
+    // WhyNot: 口のまわりに土の輪を付けない。つぶや目玉のように見える。
+    /// 岸の巣穴。土に開いた暗い口だけを、奥へ向けて少し暗くする。
     def hole(): Faces =
-        Shapes.lathe(7, (0.2, 0.0, Shapes.rgb(150, 120, 84)) :: (0.14, 0.1, Shapes.rgb(150, 120, 84)) :: (0.09, 0.1, Shapes.rgb(40, 30, 26)) :: (0.0, 0.04, Shapes.rgb(30, 22, 20)) :: Nil)
+        Shapes.lathe(12, (0.094, 0.012, Shapes.rgb(84, 64, 48)) :: (0.075, 0.02, Shapes.rgb(58, 44, 34)) :: (0.0, 0.02, Shapes.rgb(44, 33, 26)) :: Nil)
 
     /// 情報を重ねるときの、1 マスぶんの札。
     def tile(): Faces =

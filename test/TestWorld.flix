@@ -45,12 +45,12 @@ mod TestWorld {
         Assert.assertEq(expected = Some(Nil), session(s -> s#panels, World.step(key, 0.01, opened)));
         Assert.assertEq(expected = Some(Panel.Winter :: Nil), session(s -> s#panels, World.step(key, 0.01, World.press(Press.Open(Panel.Winter), playing(Site.Valley)))))
 
-    /// 押した向きへ歩く。
+    /// 押した向きへ歩く。棚田の池では、画面の上が盤の右。
     @Test
-    def testWalkingRight(): Unit \ Assert =
+    def testWalkingUp(): Unit \ Assert =
         let w = playing(Site.Terrace);
-        Assert.assertTrue(walkerX(ran(1, { way = { x = 1.0, y = 0.0 } | still() }, w)) > walkerX(w));
-        Assert.assertTrue(walkerX(ran(1, { way = { x = -1.0, y = 0.0 } | still() }, w)) < walkerX(w))
+        Assert.assertTrue(walkerX(ran(1, { way = { x = 0.0, y = -1.0 } | still() }, w)) > walkerX(w));
+        Assert.assertTrue(walkerX(ran(1, { way = { x = 0.0, y = 1.0 } | still() }, w)) < walkerX(w))
 
     /// 習得は、窓を開いたままでもできる。
     @Test
@@ -71,4 +71,14 @@ mod TestWorld {
     def testSkillsAreCarriedOn(): Unit \ Assert =
         let w = World.mapSession(s -> { village = { known = Set#{Skill.DipNetting}, brought = 9 | s#village } | s }, playing(Site.Terrace));
         Assert.assertEq(expected = Some((Site.Valley, true, 9)), session(s -> (s#village#site, Set.memberOf(Skill.DipNetting, s#village#known), s#village#brought), ran(12, still(), World.press(Press.GoNext(Site.Valley), w))))
+
+    /// 棚田の池では、画面の右へ歩くと堤に近づく。
+    @Test
+    def testScreenRightLeadsToDamAtTerrace(): Unit \ Assert =
+        Assert.assertTrue(Stage.wayOn(Site.Terrace, { x = 1.0, y = 0.0 })#y > 0.9)
+
+    /// 谷あいの池では、画面の左へ歩くと堤に近づく。
+    @Test
+    def testScreenLeftLeadsToDamAtValley(): Unit \ Assert =
+        Assert.assertTrue(Stage.wayOn(Site.Valley, { x = -1.0, y = 0.0 })#y > 0.8)
 }

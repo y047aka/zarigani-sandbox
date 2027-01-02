@@ -54,4 +54,13 @@ mod TestPond {
         let v = Rehearsal.openedAt(Site.Fringe);
         Assert.assertEq(expected = 10, Village.allot(30, v)#upperHelpers);
         Assert.assertEq(expected = 0, Village.allot(-3, v)#upperHelpers)
+
+    /// その行にある池のマスの数。
+    def widthAt(y: Int32, site: Site): Int32 = let c = Site.chart(site); List.count(k -> Site.tile(k, c)#y == y, Site.cells(c))
+
+    /// 堤は谷のくびれにある。堤ぎわの水面は、奥よりずっと狭い。
+    @Test
+    def testDamClosesTheNarrows(): Unit \ Assert =
+        Assert.assertTrue(widthAt(13, Site.Valley) + 4 < widthAt(7, Site.Valley));
+        Assert.assertTrue(widthAt(13, Site.Lake) + 4 < widthAt(7, Site.Lake))
 }

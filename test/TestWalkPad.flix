@@ -22,13 +22,13 @@ mod TestWalkPad {
         Assert.assertTrue(way#x > 0.5);
         Assert.assertEq(expected = way#x, 0.0 - way#y)
 
-    /// つかんだまま台の外へ出ても歩き続け、離すと止まる。
+    /// つかんだまま台の外へ出ても歩き続け、離すと止まる。谷あいの池は奥から見るので、画面の右は盤の x の小さい方。
     @Test
     def testGrabbedStickKeepsWalking(): Unit \ Assert =
-        let grabbed = World.step({ cursor = center(), mouse = Mouse.OnStick | TestWorld.still() }, 0.01, TestWorld.playing(Site.Terrace));
+        let grabbed = World.step({ cursor = center(), mouse = Mouse.OnStick | TestWorld.still() }, 0.01, TestWorld.playing(Site.Valley));
         let pulled = World.step({ cursor = { x = 700.0, y = 608.0 }, mouse = Mouse.Held | TestWorld.still() }, 0.01, grabbed);
         Assert.assertEq(expected = Some("1.0 0.0"), TestWorld.session(s -> text(s#steer), pulled));
-        Assert.assertTrue(TestWorld.walkerX(TestWorld.ran(1, { cursor = { x = 700.0, y = 608.0 }, mouse = Mouse.Held | TestWorld.still() }, pulled)) > TestWorld.walkerX(pulled));
+        Assert.assertTrue(TestWorld.walkerX(TestWorld.ran(1, { cursor = { x = 700.0, y = 608.0 }, mouse = Mouse.Held | TestWorld.still() }, pulled)) < TestWorld.walkerX(pulled));
         Assert.assertEq(expected = Some(true), TestWorld.session(s -> Vec2.isZeroApprox(s#steer), World.step(TestWorld.still(), 0.01, pulled)))
 
     /// 池を押したままにしても、歩かない。
