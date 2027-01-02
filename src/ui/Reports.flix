@@ -15,6 +15,10 @@ mod Reports {
     def leftWidth(): Float64 = 400.0
     def chartWidth(): Float64 = 760.0
 
+    // WhyNot: これより高くしない。凡例が 2 行になり、下に「次の池へ」のボタンも出る時に、縦に収まらない。
+    /// 縦に 2 枚並べるグラフの高さ。
+    def chartHeight(): Float64 = 148.0
+
     pub def titleOf(ago: Int32, r: Village.Report): String = "${r#year}年目・${Cal.seasonName(r#season)}${if (ago == 0) "（途中）" else ""}"
 
     /// メニューの「レポート」。「前へ」「次へ」で、終わった季節へさかのぼる。
@@ -192,12 +196,12 @@ mod Reports {
     def monthly(ago: Int32, p: Pond, s: Session): Chart =
         let bar = m -> { let c = Harvest.everyone(m#caught); List.map(b -> (bulkColor(b), Harvest.countOf(b, c)), Harvest.bulks()) };
         let cs = List.mapWithIndex((i, m) -> monthColumn("chart-months", bar(m) :: Nil, i, m, s), monthsOf(ago, p, s));
-        { name = "chart-months", size = { x = chartWidth(), y = 166.0 }, top = Chart.topOf(cs), picked = pickedOf("chart-months", s), plot = Plot.Bars(cs) }
+        { name = "chart-months", size = { x = chartWidth(), y = chartHeight() }, top = Chart.topOf(cs), picked = pickedOf("chart-months", s), plot = Plot.Bars(cs) }
 
     def seasonal(ago: Int32, p: Pond, s: Session): Chart =
         let bars = c -> List.map(b -> List.map(m -> (meansColor(m), Harvest.countOf(b, Catches.got(m, c))), Catches.all()), Harvest.bulks());
         let cs = List.mapWithIndex((i, r) -> { group = "${Cal.seasonYearOf(r#lastDay)}年目", tick = Cal.seasonName(Cal.seasonOf(r#lastDay)), bars = bars(r#caught), tap = tapOf("chart-seasons", i, s) }, seasonsOf(ago, p, s));
-        { name = "chart-seasons", size = { x = chartWidth(), y = 166.0 }, top = Chart.topOf(cs), picked = pickedOf("chart-seasons", s), plot = Plot.Bars(cs) }
+        { name = "chart-seasons", size = { x = chartWidth(), y = chartHeight() }, top = Chart.topOf(cs), picked = pickedOf("chart-seasons", s), plot = Plot.Bars(cs) }
 
     def lengths(ago: Int32, p: Pond, s: Session): Chart =
         let ps = List.mapWithIndex((i, m) -> (monthColumn("chart-lengths", Nil, i, m, s), Harvest.meanLength(Harvest.everyone(m#caught))), monthsOf(ago, p, s));
