@@ -79,9 +79,9 @@ mod SceneView {
     /// 紅葉の深さ。
     def fallAt(doy: Int32): Float64 = during(272.0, 308.0, 328.0, 348.0, doy)
     /// 雪の深さ。12 月に積もり、2 月の終わりから解ける。
-    def snowAt(doy: Int32): Float64 = during(335.0, 352.0, 415.0, 436.0, doy)
+    pub def snowAt(doy: Int32): Float64 = during(335.0, 352.0, 415.0, 436.0, doy)
     /// 桜の花の咲いた割合。3 月の終わりに咲き、4 月の終わりに若葉へ替わる。
-    def bloomAt(doy: Int32): Float64 = during(80.0, 88.0, 108.0, 118.0, doy)
+    pub def bloomAt(doy: Int32): Float64 = during(80.0, 88.0, 108.0, 118.0, doy)
     /// 広葉樹が葉を落とした割合。
     def bareAt(doy: Int32): Float64 = during(322.0, 350.0, 440.0, 464.0, doy)
 

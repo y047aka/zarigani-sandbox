@@ -303,7 +303,7 @@ mod Plants {
         };
         let breeze = (strength, high, m) -> Scene3d.withWind({ strength = strength, frequency = 0.28, wavelength = 7.0, weight = Scene3d.WindWeight.Height(high) | Scene3d.defaultWind() }, m);
         // 葉は、模様の暗い物から順に落ちる
-        let fewer = Field.Smoothstep({ lo = 0.0, hi = 0.02, of = Field.Bin({ op = BinOp.Sub, a = tex(TexChan.R), b = Field.Bin({ op = BinOp.Mul, a = Field.Param({ name = "bare" }), b = Field.Const(0.89) }) }) });
+        let fewer = Field.Smoothstep({ lo = 0.0, hi = 0.02, of = Field.Bin({ op = BinOp.Sub, a = tex(TexChan.R), b = Field.Bin({ op = BinOp.Mul, a = Field.Param({ name = "bare" }), b = Field.Const(0.865) }) }) });
         { leaf = tinted("leaf", tex(TexChan.R), Field.Bin({ op = BinOp.Mul, a = tex(TexChan.A), b = fewer })) |> Scene3d.withAlphaCutoff(0.42) |> breeze(0.05, 2.5), mass = tinted("leaf_mass", tex(TexChan.G), Field.Const(1.0)),
-          blade = tinted("blade", Field.Const(1.0), Field.Const(1.0)) |> breeze(0.06, 1.2), solid = tinted("solid", Field.Const(1.0), Field.Const(1.0)), textures = Option.toList(map) }
+          blade = tinted("blade", Field.Const(1.0), Field.Const(1.0)) |> breeze(0.06, 1.2), solid = tinted("solid", Field.Const(1.0), Field.Const(1.0)) |> Scene3d.withoutMetallicRoughness, textures = Option.toList(map) }
 }
