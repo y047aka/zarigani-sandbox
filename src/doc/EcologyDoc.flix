@@ -10,11 +10,12 @@ mod EcologyDoc {
     pub type alias Death = { youngBase = Float64, youngActive = Float64, youngCrowd = Float64, youngDry = Float64, adultBase = Float64, adultCrowd = Float64, adultDry = Float64, burrowBase = Float64, burrowDryBank = Float64, burrowDryBed = Float64, hunger = Float64, hungerPlant = Float64, hungerPrey = Float64 }
     pub type alias Predation = { cannibalism = Float64, preyJuvenile = Float64, preySubadult = Float64, refuge = Float64, carp = Float64 }
     pub type alias Breeding = { matingDay = Int32, layFrom = Int32, layUntil = Int32, layDays = Float64, hatchFrom = Int32, hatchHeat = Float64, femaleShare = Float64, success = Float64, broodLeast = Float64, broodMost = Float64 }
-    pub type alias Movement = { youngStep = Float64, adultStep = Float64, dryStep = Float64, shallowWeight = Float64, middleWeight = Float64, deepWeight = Float64, plantWeight = Float64, damWeight = Float64, bankWeight = Float64, flee = Float64, comeBack = Float64 }
+    pub type alias Habitat = { coldEdge = Float64, coolEnd = Float64, warmEnd = Float64, hotEdge = Float64, temperatureFloor = Float64, airless = Float64, youngOxygen = Float64, olderOxygen = Float64, oxygenFloor = Float64, placeFloor = Float64, openShelter = Float64, bottomFood = Float64, crowdMass = Float64, juvenileMass = Float64, subadultMass = Float64, mediumMass = Float64, largeMass = Float64 }
+    pub type alias Movement = { steps = Int32, youngStep = Float64, adultStep = Float64, dryStep = Float64, flee = Float64, comeBack = Float64 }
     pub type alias Grazing = { rate = Float64, youngShare = Float64, halfCover = Float64 }
 
     // WhyNot: record のまま外へ出さない。型検査が record を展開しないため enum で包む。
-    pub type alias Rec = { water = Water, activity = Activity, burrow = Burrow, growth = Growth, death = Death, predation = Predation, breeding = Breeding, movement = Movement, grazing = Grazing }
+    pub type alias Rec = { water = Water, activity = Activity, burrow = Burrow, growth = Growth, death = Death, predation = Predation, breeding = Breeding, habitat = Habitat, movement = Movement, grazing = Grazing }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
 
@@ -32,7 +33,8 @@ mod EcologyDoc {
         death = { youngBase = 0.003, youngActive = 0.008, youngCrowd = 0.0006, youngDry = 0.25, adultBase = 0.0011, adultCrowd = 0.0004, adultDry = 0.06, burrowBase = 0.0006, burrowDryBank = 0.002, burrowDryBed = 0.012, hunger = 0.0012, hungerPlant = 3.0, hungerPrey = 0.15 },
         predation = { cannibalism = 0.006, preyJuvenile = 0.9, preySubadult = 0.4, refuge = 4.0, carp = 0.0036 },
         breeding = { matingDay = 200, layFrom = 205, layUntil = 300, layDays = 96.0, hatchFrom = 253, hatchHeat = 1000.0, femaleShare = 0.5, success = 0.4, broodLeast = 200.0, broodMost = 400.0 },
-        movement = { youngStep = 0.2, adultStep = 0.6, dryStep = 0.9, shallowWeight = 1.6, middleWeight = 1.0, deepWeight = 0.45, plantWeight = 1.5, damWeight = 1.5, bankWeight = 1.3, flee = 0.3, comeBack = 0.7 },
+        habitat = { coldEdge = 12.0, coolEnd = 22.0, warmEnd = 27.0, hotEdge = 31.0, temperatureFloor = 0.05, airless = 0.5, youngOxygen = 2.0, olderOxygen = 1.5, oxygenFloor = 0.02, placeFloor = 0.3, openShelter = 0.35, bottomFood = 0.5, crowdMass = 300.0, juvenileMass = 1.0, subadultMass = 5.0, mediumMass = 13.0, largeMass = 30.0 },
+        movement = { steps = 3, youngStep = 0.25, adultStep = 0.6, dryStep = 0.9, flee = 0.3, comeBack = 0.7 },
         grazing = { rate = 0.006, youngShare = 0.25, halfCover = 0.05 }
     }
 
@@ -44,6 +46,7 @@ mod EcologyDoc {
         DocField.record("death", r -> r#death, (v, r) -> { death = v | r }, deathFields()) |> DocField.label("死ぬ割合"),
         DocField.record("predation", r -> r#predation, (v, r) -> { predation = v | r }, predationFields()) |> DocField.label("食べられる割合"),
         DocField.record("breeding", r -> r#breeding, (v, r) -> { breeding = v | r }, breedingFields()) |> DocField.label("繁殖"),
+        DocField.record("habitat", r -> r#habitat, (v, r) -> { habitat = v | r }, habitatFields()) |> DocField.label("すみやすさ"),
         DocField.record("movement", r -> r#movement, (v, r) -> { movement = v | r }, movementFields()) |> DocField.label("歩いて広がる"),
         DocField.record("grazing", r -> r#grazing, (v, r) -> { grazing = v | r }, grazingFields()) |> DocField.label("水草を食べる")
     })
@@ -128,16 +131,31 @@ mod EcologyDoc {
         DocField.float("broodMost", r -> r#broodMost, (v, r) -> { broodMost = v | r }) |> DocField.range(1.0, 2000.0) |> DocField.label("1 匹が放つ稚ザリの、いちばん多い数【推定 R48】")
     }
 
+    def habitatFields(): List[DocField.DocField[Habitat]] = List#{
+        DocField.float("coldEdge", r -> r#coldEdge, (v, r) -> { coldEdge = v | r }) |> DocField.range(0.0, 25.0) |> DocField.label("これより冷たい所を避ける水温（℃）【文献 R94】"),
+        DocField.float("coolEnd", r -> r#coolEnd, (v, r) -> { coolEnd = v | r }) |> DocField.range(5.0, 35.0) |> DocField.label("好む水温の下の端（℃）【文献 R94】"),
+        DocField.float("warmEnd", r -> r#warmEnd, (v, r) -> { warmEnd = v | r }) |> DocField.range(10.0, 38.0) |> DocField.label("好む水温の上の端（℃）【文献 R96】"),
+        DocField.float("hotEdge", r -> r#hotEdge, (v, r) -> { hotEdge = v | r }) |> DocField.range(15.0, 45.0) |> DocField.label("これより熱い所を避ける水温（℃）【文献 R94】"),
+        DocField.float("temperatureFloor", r -> r#temperatureFloor, (v, r) -> { temperatureFloor = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水温が合わない所の、すみやすさの下限【仮定】"),
+        DocField.float("airless", r -> r#airless, (v, r) -> { airless = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("すめなくなる底の酸素（mg/L）【推定 R100】"),
+        DocField.float("youngOxygen", r -> r#youngOxygen, (v, r) -> { youngOxygen = v | r }) |> DocField.range(0.6, 10.0) |> DocField.label("稚ザリが困らない底の酸素（mg/L）【推定 R98】"),
+        DocField.float("olderOxygen", r -> r#olderOxygen, (v, r) -> { olderOxygen = v | r }) |> DocField.range(0.6, 10.0) |> DocField.label("S と成体が困らない底の酸素（mg/L）【推定 R98】"),
+        DocField.float("oxygenFloor", r -> r#oxygenFloor, (v, r) -> { oxygenFloor = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("酸素が足りない所の、すみやすさの下限【仮定】"),
+        DocField.float("placeFloor", r -> r#placeFloor, (v, r) -> { placeFloor = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("隠れ場所も餌もない所の、すみやすさ【仮定】"),
+        DocField.float("openShelter", r -> r#openShelter, (v, r) -> { openShelter = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("沖の、水草のない所の隠れやすさ（岸を 1 として）【仮定】"),
+        DocField.float("bottomFood", r -> r#bottomFood, (v, r) -> { bottomFood = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水草のない所の、餌の足り具合【仮定】"),
+        DocField.float("crowdMass", r -> r#crowdMass, (v, r) -> { crowdMass = v | r }) |> DocField.range(1.0, 10000.0) |> DocField.label("すみやすさが半分に落ちる、1 マスの総体重（g）【仮定】"),
+        DocField.float("juvenileMass", r -> r#juvenileMass, (v, r) -> { juvenileMass = v | r }) |> DocField.range(0.01, 100.0) |> DocField.label("稚ザリ 1 匹の体重（g）【仮定】"),
+        DocField.float("subadultMass", r -> r#subadultMass, (v, r) -> { subadultMass = v | r }) |> DocField.range(0.1, 100.0) |> DocField.label("S 1 匹の体重（g）【仮定】"),
+        DocField.float("mediumMass", r -> r#mediumMass, (v, r) -> { mediumMass = v | r }) |> DocField.range(0.1, 200.0) |> DocField.label("M 1 匹の体重（g）【仮定】"),
+        DocField.float("largeMass", r -> r#largeMass, (v, r) -> { largeMass = v | r }) |> DocField.range(0.1, 200.0) |> DocField.label("L 1 匹の体重（g）【仮定】")
+    }
+
     def movementFields(): List[DocField.DocField[Movement]] = List#{
-        DocField.float("youngStep", r -> r#youngStep, (v, r) -> { youngStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("稚ザリと S が 1 日に隣のマスへ動く割合【仮定】"),
-        DocField.float("adultStep", r -> r#adultStep, (v, r) -> { adultStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("成体が 1 日に隣のマスへ動く割合【仮定】"),
-        DocField.float("dryStep", r -> r#dryStep, (v, r) -> { dryStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水が引いた所から、水のある方へ動く割合【仮定】"),
-        DocField.float("shallowWeight", r -> r#shallowWeight, (v, r) -> { shallowWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("深さ 0.5m 未満のすみやすさ【推定 R105】"),
-        DocField.float("middleWeight", r -> r#middleWeight, (v, r) -> { middleWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("深さ 0.5m から 1m のすみやすさ【仮定】"),
-        DocField.float("deepWeight", r -> r#deepWeight, (v, r) -> { deepWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("深さ 1m より深い所のすみやすさ【推定 R55】"),
-        DocField.float("plantWeight", r -> r#plantWeight, (v, r) -> { plantWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("水草ですみやすくなる強さ【推定 R105】"),
-        DocField.float("damWeight", r -> r#damWeight, (v, r) -> { damWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("堤のそばのすみやすさ（沖を 1 として）【仮定】"),
-        DocField.float("bankWeight", r -> r#bankWeight, (v, r) -> { bankWeight = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("岸のそばのすみやすさ（沖を 1 として）【仮定】"),
+        DocField.int("steps", r -> r#steps, (v, r) -> { steps = v | r }) |> DocField.range(1.0, 24.0) |> DocField.label("昼と夜の、それぞれに歩く歩数（1 歩は隣のマスまで）【推定 R09】"),
+        DocField.float("youngStep", r -> r#youngStep, (v, r) -> { youngStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("稚ザリと S が、1 歩で行き先を選び直す割合（いちばんよく動く時）【仮定】"),
+        DocField.float("adultStep", r -> r#adultStep, (v, r) -> { adultStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("成体が、1 歩で行き先を選び直す割合（いちばんよく動く時）【推定 R09】"),
+        DocField.float("dryStep", r -> r#dryStep, (v, r) -> { dryStep = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水が引いた所から、1 歩で水のある方へ動く割合【仮定】"),
         DocField.float("flee", r -> r#flee, (v, r) -> { flee = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("水が引いた所から、成体が 1 日に陸へ逃げる割合【仮定】"),
         DocField.float("comeBack", r -> r#comeBack, (v, r) -> { comeBack = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("陸へ逃げたもののうち、水が戻ると帰る割合【仮定】")
     }

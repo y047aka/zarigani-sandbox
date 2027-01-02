@@ -1,4 +1,4 @@
-/// 池の上に重ねる情報（捕獲・水温・酸素・水深・水草・罠の入りやすさ・成体・巣穴）の値と色。
+/// 池の上に重ねる情報（捕獲・水温・酸素・すみやすさ・水深・水草・罠の入りやすさ・成体・巣穴）の値と色。
 /// 見せるのは、池の計算が実際に使っている値か、記録した数だけ。
 mod Layers {
     use Pond.Pond
@@ -21,7 +21,7 @@ mod Layers {
 
     /// 一覧に並べる順。
     pub def all(): List[Layer] =
-        Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Oxygen :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
+        Layer.Recent :: Layer.Total :: Layer.Warmth :: Layer.Oxygen :: Layer.Suitability :: Layer.Depth :: Layer.Plants :: Layer.TrapEase :: Layer.Adults :: Layer.Burrows :: Nil
 
     pub def name(l: Layer): String = match l {
         case Layer.Bare => "重ねない"
@@ -29,6 +29,7 @@ mod Layers {
         case Layer.Total => "捕獲（累計）"
         case Layer.Warmth => "水温"
         case Layer.Oxygen => "底の酸素"
+        case Layer.Suitability => "すみやすさ"
         case Layer.Depth => "水深"
         case Layer.Plants => "水草"
         case Layer.TrapEase => "罠の入りやすさ"
@@ -43,6 +44,7 @@ mod Layers {
         case Layer.Total => "この池で始めてから、そのマスで捕獲した数です。罠の分は、回収したときに数えます。"
         case Layer.Warmth => "浅い所ほど早く温まり、早く冷えます。色は、池の平均との差です。"
         case Layer.Oxygen => "夜明けに、底の水にとけている酸素です。2mg/Lより少ない所は茶色です。"
+        case Layer.Suitability => "成体にとって、昼の水温・酸素・隠れ場所がどれだけ良いかです。"
         case Layer.Depth => "いまの水位での深さです。"
         case Layer.Plants => "水草が水面をおおう割合です。"
         case Layer.TrapEase => "岸ぎわを1とした、入りやすさです。"
@@ -62,6 +64,7 @@ mod Layers {
     /// マスごとの値。水の無いマスと、1 匹もいないマスには値が無い。
     def reading(l: Layer, e: Pond.Env, p: Pond): Int32 -> Option[Float64] =
         let d = Pond.dayOf(e, p);
+        let ratings = if (l == Layer.Suitability) Pond.suitability(e, d, p) else Vector.empty();
         let counted = n -> if (n >= 0.5) Some(n) else None;
         let wet = (k, f) -> match Field.footingAt(k, d) {
             case Site.Footing.Exposed => None
@@ -73,6 +76,7 @@ mod Layers {
             case Layer.Total => counted(Map.getWithDefault(k, 0.0, p#places))
             case Layer.Warmth => wet(k, _ -> Vector.get(k, d#warmth))
             case Layer.Oxygen => wet(k, _ -> snd(Pond.bottomOxygen(k, e, d, p)))
+            case Layer.Suitability => wet(k, _ -> 100.0 * Vector.get(k, ratings)#olderDay)
             case Layer.Depth => wet(k, identity)
             case Layer.Plants => wet(k, _ -> 100.0 * Vector.get(k, p#patches)#plant)
             case Layer.TrapEase => wet(k, _ -> Work.sitingAt(k, d))
@@ -94,6 +98,7 @@ mod Layers {
         match l {
             case Layer.Warmth => let mean = Cal.waterTemperature(v#day); { low = mean - 2.5, mid = mean, high = mean + 2.5 }
             case Layer.Oxygen => { low = 0.0, mid = 2.0, high = 10.0 }
+            case Layer.Suitability => { low = 0.0, mid = 50.0, high = 100.0 }
             case Layer.Depth => { low = 0.0, mid = 1.0, high = 3.0 }
             case Layer.Plants => { low = 0.0, mid = 50.0, high = 100.0 }
             case Layer.TrapEase => { low = 0.0, mid = 0.5, high = 1.0 }
@@ -107,6 +112,7 @@ mod Layers {
         case Layer.Warmth => "${tenths(x)}℃"
         case Layer.Oxygen => "${tenths(x)}mg/L"
         case Layer.Depth => "${tenths(x)}m"
+        case Layer.Suitability => "${Num.roundInt(x)}%"
         case Layer.Plants => "${Num.roundInt(x)}%"
         case Layer.TrapEase => "${tenths(x)}倍"
         case Layer.Burrows => "${Num.roundInt(x)}か所"
@@ -127,7 +133,7 @@ mod Layers {
             Some((i, k) -> (Vector.get(i, rows))(k) |> Option.map(x -> ramp(l, along(scale, x))))
         }
 
-    /// 指しているマスの値の字。水温と酸素は、昼と夜の両方を出す。
+    /// 指しているマスの値の字。水温・酸素・すみやすさは、昼と夜の両方を出す。
     pub def valueAt(l: Layer, i: Int32, k: Int32, v: Village): Option[String] =
         if (l == Layer.Bare or access(l, v) != Access.Open) None
         else List.head(List.drop(i, v#ponds)) |> Option.map(p -> {
@@ -137,6 +143,7 @@ mod Layers {
             (reading(l, e, p))(k) |> Option.map(x -> match l {
                 case Layer.Warmth => both(Pond.dayAndNight(k, d))
                 case Layer.Oxygen => both(Pond.bottomOxygen(k, e, d, p))
+                case Layer.Suitability => let r = Vector.get(k, Pond.suitability(e, d, p)); both((100.0 * r#olderDay, 100.0 * r#olderNight))
                 case _ => format(l, x)
             }) |> Option.getWithDefault("なし")
         })
@@ -160,6 +167,7 @@ mod Layers {
         let colors = match l {
             case Layer.Warmth => c(23, 87, 172) :: c(106, 171, 241) :: c(239, 239, 239) :: c(240, 134, 120) :: c(184, 38, 38) :: Nil
             case Layer.Oxygen => c(112, 62, 20) :: c(206, 152, 92) :: c(240, 238, 230) :: c(116, 188, 180) :: c(14, 104, 104) :: Nil
+            case Layer.Suitability => c(250, 242, 200) :: c(214, 178, 52) :: c(92, 68, 8) :: Nil
             case Layer.Depth => c(204, 227, 253) :: c(81, 156, 237) :: c(14, 61, 126) :: Nil
             case Layer.Plants => c(233, 245, 214) :: c(110, 180, 80) :: c(20, 82, 36) :: Nil
             case Layer.TrapEase => c(240, 232, 250) :: c(160, 122, 210) :: c(74, 38, 128) :: Nil

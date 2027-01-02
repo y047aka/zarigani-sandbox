@@ -58,18 +58,32 @@
     "startsAt": 15,
     "subadultDays": 15
   },
+  "habitat": {
+    "airless": 0.5,
+    "bottomFood": 0.5,
+    "coldEdge": 12,
+    "coolEnd": 22,
+    "crowdMass": 300,
+    "hotEdge": 31,
+    "juvenileMass": 1,
+    "largeMass": 30,
+    "mediumMass": 13,
+    "olderOxygen": 1.5,
+    "openShelter": 0.35,
+    "oxygenFloor": 0.02,
+    "placeFloor": 0.3,
+    "subadultMass": 5,
+    "temperatureFloor": 0.05,
+    "warmEnd": 27,
+    "youngOxygen": 2
+  },
   "movement": {
     "adultStep": 0.6,
-    "bankWeight": 1.3,
     "comeBack": 0.7,
-    "damWeight": 1.5,
-    "deepWeight": 0.45,
     "dryStep": 0.9,
     "flee": 0.3,
-    "middleWeight": 1,
-    "plantWeight": 1.5,
-    "shallowWeight": 1.6,
-    "youngStep": 0.2
+    "steps": 3,
+    "youngStep": 0.25
   },
   "predation": {
     "cannibalism": 0.006,

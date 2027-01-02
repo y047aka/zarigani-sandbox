@@ -16,7 +16,11 @@ mod Rehearsal {
         let v = openedAt(site);
         let p = List.head(v#ponds) |> Option.getWithDefault(Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7));
         let counts = ps -> List.map(cl -> Census.get(cl, Field.sumOf(ps)), Census.classes());
-        (counts(p#patches), counts(Field.move(Pond.dayOf(Village.envOf(0, v), p), p#traps, p#patches)))
+        (counts(p#patches), counts(movedNight(Village.envOf(0, v), p) |> Field.settle(Pond.dayOf(Village.envOf(0, v), p), ratings(Village.envOf(0, v), p))))
+
+    def ratings(e: Pond.Env, p: Pond.Pond): Vector[Suitability.Rating] = Pond.suitability(e, Pond.dayOf(e, p), p)
+
+    def movedNight(e: Pond.Env, p: Pond.Pond): Vector[Field.Patch] = Field.roam(Pond.dayOf(e, p), ratings(e, p), p#traps, p#patches)
 
     /// ザリガニが入り込んだばかりの池の、7 月下旬の夜明けに、底の酸素が 2mg/L より少ないマスの割合。
     pub def lowOxygen(site: Site): Float64 =
@@ -33,6 +37,31 @@ mod Rehearsal {
         let tiles = Site.chart(site)#tiles;
         let steps = Vector.map(t -> List.foldLeft((m, n) -> Float64.max(m, Float64.abs(Vector.get(n, tiles)#depth - t#depth)), 0.0, t#near), tiles);
         (Int32.toFloat64(Vector.count(t -> t#depth < 0.6, tiles)) / Int32.toFloat64(Vector.length(tiles)), Vector.foldLeft(Float64.max, 0.0, steps))
+
+    /// doy の日まで 3 年あまりほうっておいた池の、昼と夜の居場所。1 月 1 日を 0 とした通日で指す。
+    pub def dayAndNight(site: Site, doy: Int32): { site = Site, day = Vector[Field.Patch], night = Vector[Field.Patch], airless = Vector[Bool], shore = Vector[Bool], deep = Vector[Bool] } =
+        let days = List.range(1, 1400) |> List.filter(n -> n > 1000 and Cal.doyOf(n) == doy) |> List.head |> Option.getWithDefault(1000);
+        let p = List.foldLeft((q, n) -> Pond.neglect(n, q), Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7), List.range(1, days));
+        let e = { day = days, regime = Water.Regime.Full, turn = None, known = Set#{}, share = { here = 1, among = 1, takesRest = false } };
+        let d = Pond.dayOf(e, p);
+        let night = movedNight(e, p);
+        { site = site, day = Field.settle(d, ratings(e, p), night), night = night,
+          airless = Vector.mapWithIndex((k, _) -> snd(Pond.bottomOxygen(k, e, d, p)) < 2.0, d#tiles), shore = Vector.map(t -> t#shore != Site.Shore.Offshore, d#tiles),
+          deep = Vector.map(t -> match Site.footing(d#drawdown, t) { case Site.Footing.Submerged(z) => z > 1.0 case _ => false }, d#tiles) }
+
+    /// isThere のマスにいる、動いている成体の割合。
+    pub def shareAt(isThere: Vector[Bool], ps: Vector[Field.Patch]): Float64 =
+        let n = Vector.zipWith((b, q) -> (if (b) Census.active(q#cray) else 0.0, Census.active(q#cray)), isThere, ps);
+        let (here, all) = Vector.foldLeft((a, x) -> (fst(a) + fst(x), snd(a) + snd(x)), (0.0, 0.0), n);
+        if (all > 0.0) here / all else 0.0
+
+    /// 条件の変わらない棚田の池で 1 匹を steps 歩だけ歩かせた後の数と、式から出る落ち着き先。
+    pub def strolled(steps: Int32): Vector[(Float64, Float64)] =
+        let near = Vector.map(t -> t#near, Site.chart(Site.Terrace)#tiles);
+        let weight = Vector.mapWithIndex((k, _) -> 0.2 + Int32.toFloat64(Int32.modulo(k, 5)) * 0.2, near);
+        let goal = Vector.mapWithIndex((k, ns) -> Vector.get(k, weight) * Field.addNear(ns, weight, Vector.get(k, weight)), near);
+        let whole = Vector.foldLeft((a, b) -> a + b, 0.0, goal);
+        Vector.zip(Field.stroll(near, steps, { move = 0.6, dry = 0.9 }, weight, Vector.mapWithIndex((k, _) -> if (k == 0) 1.0 else 0.0, near)), Vector.map(g -> g / whole, goal))
 
     /// 自動で遊ぶ役が days 日だけ手入れした所。
     pub def playing(site: Site, days: Int32, w: World.World): World.World =

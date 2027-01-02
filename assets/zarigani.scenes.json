@@ -85,6 +85,12 @@
       "tags": []
     },
     {
+      "name": "layer_suitability",
+      "title": "すみやすさ",
+      "desc": "夏の昼の谷あいの池。深い底と、暑い浅瀬は、すみにくい。",
+      "tags": []
+    },
+    {
       "name": "layer_list",
       "title": "情報の一覧",
       "desc": "池に重ねる情報を選ぶ一覧。",

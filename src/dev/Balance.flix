@@ -4,7 +4,7 @@ mod Balance {
     use Skill.Skill
     use Village.Village
     use Water.Winter
-    use fge::Vec2
+    use fge::{Num, Vec2}
 
     /// wish は、点がたまったら上から順に習得するもの。
     pub type alias Plan = { name = String, site = Site, isWalking = Bool, wish = List[Skill], winter = Winter }
@@ -26,6 +26,16 @@ mod Balance {
             play(p, Village.open(p#site, start, known, Skill.costOf(known)));
             println("   ${Time.Clock.now() - t1} ms")
         }, plans())
+
+    /// 3 年ほうっておいた池で、動いている成体がどこにいるかを、季節ごとに昼と夜で書き出す。
+    pub def places(): Unit \ IO =
+        foreach (site <- Site.Terrace :: Site.Valley :: Site.Lake :: Nil; doy <- 105 :: 200 :: 285 :: 15 :: Nil) {
+            let x = Rehearsal.dayAndNight(site, doy);
+            let pct = v -> "${Num.roundInt(100.0 * v)}%";
+            let cells = at -> pct(Int32.toFloat64(Vector.count(identity, at)) / Int32.toFloat64(Vector.length(at)));
+            let row = at -> "広さ${cells(at)} 昼${pct(Rehearsal.shareAt(at, x#day))} 夜${pct(Rehearsal.shareAt(at, x#night))}";
+            println("${Site.name(site)} ${doy}日め 岸 ${row(x#shore)}｜1mより深い ${row(x#deep)}｜酸素2mg/L未満 ${row(x#airless)}")
+        }
 
     def plans(): List[Plan] =
         { name = "何もしない", site = Site.Terrace, isWalking = false, wish = Nil, winter = Winter.KeepWater } ::
@@ -74,20 +84,22 @@ mod Balance {
         }, v#ponds) |> String.intercalate(" ｜ ");
         "${r#year}年目${Cal.seasonName(r#season)} 累計${Float64.truncateToInt32(Village.caught(v))}匹 点${Village.pointsEarned(v)}(残${Village.pointsLeft(v)}) 罠${List.sumWith(p -> Map.size(p#traps), v#ponds)} ${ponds} ★${Village.stars(v)}"
 
-    /// 近くてザリガニの多いマスへ向かって歩く。
+    /// 道具が届く所のうち、近くてザリガニの多いマスへ向かって歩く。
     def wander(steps: Int32, v0: Village): Village =
         List.foldLeft((v, _) -> fst(Village.walk(TuneDoc.rec(TuneDoc.defaults()), wayOf(v), 1.0 / Int32.toFloat64(steps), v)), v0, List.range(0, steps))
 
     def wayOf(v: Village): Vec2.Vec2 = match (v#walker, List.head(v#ponds)) {
         case (Some(w), Some(p)) =>
-            let isOpen = Village.isOpenTo(Village.envOf(0, v), p);
+            let e = Village.envOf(0, v);
+            let d = Pond.dayOf(e, p);
+            let isOpen = Village.isOpenTo(e, p);
             let worth = k -> {
                 let t = Site.tile(k, p#chart);
                 let (dx, dy) = (Int32.toFloat64(t#x) - w#at#x, Int32.toFloat64(t#y) - w#at#y);
                 Census.total(Vector.get(k, p#patches)#cray) * Work.ease(k, p) / (1.0 + dx * dx + dy * dy)
             };
             let near = Walker.cellNear(w#at, p#chart);
-            match List.maximum(List.map(k -> (worth(k), k), List.filter(k -> isOpen(k) and Some(k) != near, Pond.cells(p)))) {
+            match List.maximum(List.map(k -> (worth(k), k), List.filter(k -> isOpen(k) and Work.isInReach(k, d, e) and Some(k) != near, Pond.cells(p)))) {
                 case None => Vec2.zero()
                 case Some((_, k)) => let t = Site.tile(k, p#chart); { x = Int32.toFloat64(t#x) - w#at#x, y = Int32.toFloat64(t#y) - w#at#y }
             }

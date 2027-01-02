@@ -3,7 +3,7 @@ start pond site=valley days=60
 tap layer
 expect choosing=yes
 # 「水深」
-tap 139,344
+tap 363,344
 expect layer=Depth
 expect choosing=no
 move 660,440

@@ -25,6 +25,9 @@ mod Work {
         case (Tool.Spade, Footing.Submerged(_)) => None
     }
 
+    /// いまの道具が、マス k の底に届くか。
+    pub def isInReach(k: Int32, d: Day, e: Env): Bool = Option.nonEmpty(reach(handTool(e), Field.footingAt(k, d)))
+
     def cap(t: Tool, e: Env): Float64 = match t {
         case Tool.Hands => 1.0
         case Tool.Net => if (Pond.knows(Skill.SkilledNetting, e)) 6.0 else 3.0

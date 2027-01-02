@@ -54,7 +54,12 @@ mod Cal {
         if (first <= last) doy >= first and doy <= last else doy >= first or doy <= last
 
     /// deeper は、池の平均の深さよりどれだけ深いか（m）。深い所ほど季節の変化が小さく、遅れる。
+    // WhyNot: 深い所を、平均より暖かくしない。冷えていく季節は、表面で冷えた水が沈んで、上下が混ざる。
     pub def waterTemperatureAt(deeper: Float64, day: Int32): Float64 =
+        let t = seasonalAt(deeper, day);
+        if (deeper <= 0.0) t else Float64.min(t, seasonalAt(0.0, day))
+
+    def seasonalAt(deeper: Float64, day: Int32): Float64 =
         let doy = Int32.toFloat64(doyOf(day));
         16.0 - 11.0 * (1.0 - 0.15 * deeper) * Num.cos(2.0 * Num.pi() * (doy - 25.0 - 12.0 * deeper) / 365.0)
 

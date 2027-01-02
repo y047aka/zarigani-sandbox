@@ -64,54 +64,61 @@ mod Field {
         }, p#cray), ps);
         (Vector.zipWith((p, g) -> { cray = Census.without(g, p#cray) | p }, ps, gone), Vector.foldLeft(Census.add, Census.empty(), gone))
 
-    /// 居心地のよい隣のマスへ散っていく。罠の餌は、M を除く動く個体を引き寄せる。
-    pub def move(d: Day, traps: Map[Int32, Trap], ps: Vector[Patch]): Vector[Patch] =
+    /// 夜の移動。餌のある所へ散る。罠の餌は、M を除く動く個体を引き寄せる。
+    pub def roam(d: Day, ratings: Vector[Suitability.Rating], traps: Map[Int32, Trap], ps: Vector[Patch]): Vector[Patch] =
+        let room = roominess(d, ps);
+        let bait = Vector.mapWithIndex((k, x) -> match (Map.get(k, traps), footingAt(k, d)) {
+            case (Some(t), Footing.Submerged(depth)) => x * Trap.attraction(d#activity, Trap.siting(Vector.get(k, d#tiles)#shore, depth), t)
+            case _ => x
+        }, room);
+        walk(d, { young = Vector.zipWith((r, x) -> r#youngNight * x, ratings, bait), subadult = Vector.zipWith((r, x) -> r#olderNight * x, ratings, bait),
+                  medium = Vector.zipWith((r, x) -> r#olderNight * x, ratings, room), large = Vector.zipWith((r, x) -> r#olderNight * x, ratings, bait) }, ps)
+
+    /// 昼の移動。隠れ場所のある所へ戻る。
+    pub def settle(d: Day, ratings: Vector[Suitability.Rating], ps: Vector[Patch]): Vector[Patch] =
+        let room = roominess(d, ps);
+        let older = Vector.zipWith((r, x) -> r#olderDay * x, ratings, room);
+        walk(d, { young = Vector.zipWith((r, x) -> r#youngDay * x, ratings, room), subadult = older, medium = older, large = older }, ps)
+
+    def roominess(d: Day, ps: Vector[Patch]): Vector[Float64] =
+        let room = Suitability.roominess(d#law);
+        Vector.map(p -> room(p#cray), ps)
+
+    type alias Draw = { young = Vector[Float64], subadult = Vector[Float64], medium = Vector[Float64], large = Vector[Float64] }
+
+    def walk(d: Day, w: Draw, ps: Vector[Patch]): Vector[Patch] =
         let m = EcologyDoc.rec(d#law)#movement;
-        // WhyNot: マスごとに m から引き直さない。欄を引く手間が、マスの数だけ毎日かさむ。
-        let (shallow, middle, deep) = (m#shallowWeight, m#middleWeight, m#deepWeight);
-        let (dam, bank, plants) = (m#damWeight, m#bankWeight, m#plantWeight);
-        let comfort = Vector.mapWithIndex((k, p) ->
-            if (isFenced(k, d)) 0.0
-            else match footingAt(k, d) {
-                case Footing.Exposed => 0.0
-                case Footing.Submerged(depth) =>
-                    let zone = if (depth < 0.5) shallow else if (depth < 1.0) middle else deep;
-                    let shore = match Vector.get(k, d#tiles)#shore {
-                        case Shore.Dam => dam
-                        case Shore.Natural => bank
-                        case Shore.Offshore => 1.0
-                    };
-                    zone * (1.0 + plants * p#plant) * shore
-            }, ps);
-        let baited = Vector.mapWithIndex((k, w) -> match (Map.get(k, traps), footingAt(k, d)) {
-            case (Some(t), Footing.Submerged(depth)) => w * Trap.attraction(d#activity, Trap.siting(Vector.get(k, d#tiles)#shore, depth), t)
-            case _ => w
-        }, comfort);
-        let plain = spread(d, comfort);
-        let lured = spread(d, baited);
-        let col = cl -> Vector.map(p -> Census.get(cl, p#cray), ps);
-        let juveniles = lured(m#youngStep, col(Class.Juvenile));
-        let subadults = lured(m#youngStep, col(Class.Subadult));
-        let mediums = plain(m#adultStep, col(Class.Adult(Build.Medium, Phase.Active)));
-        let larges = lured(m#adultStep, col(Class.Adult(Build.Large, Phase.Active)));
+        let col = f -> Vector.map(p -> f(p#cray), ps);
+        let near = Vector.map(t -> t#near, d#tiles);
+        let go = (step, weight, field) -> stroll(near, m#steps, { move = step * d#activity, dry = m#dryStep }, weight, field);
+        let juveniles = go(m#youngStep, w#young, col(Census.get(Class.Juvenile)));
+        let subadults = go(m#youngStep, w#subadult, col(Census.get(Class.Subadult)));
+        let mediums = go(m#adultStep, w#medium, col(Census.get(Class.Adult(Build.Medium, Phase.Active))));
+        let larges = go(m#adultStep, w#large, col(Census.get(Class.Adult(Build.Large, Phase.Active))));
         Vector.mapWithIndex((k, p) -> {
             let Census.Of(_, _, _, mb, me, _, lb, le) = p#cray;
             { cray = Census.Of(Vector.get(k, juveniles), Vector.get(k, subadults), Vector.get(k, mediums), mb, me, Vector.get(k, larges), lb, le) | p }
         }, ps)
 
-    def spread(d: Day, weight: Vector[Float64]): (Float64, Vector[Float64]) -> Vector[Float64] =
-        let near = Vector.map(t -> List.foldLeft((s, n) -> s + Vector.get(n, weight), 0.0, t#near), d#tiles);
-        let dryStep = EcologyDoc.rec(d#law)#movement#dryStep;
-        (base, field) -> {
-            // WhyNot: 干上がったマスでも同じ割合にしない。水の引いた所からは、ほとんどが水のある方へ歩く。
-            let leaving = Vector.mapWithIndex((k, v) ->
-                if (Vector.get(k, near) <= 0.0) 0.0
-                else v * (if (Vector.get(k, weight) == 0.0) dryStep else base * d#activity), field);
-            let flux = Vector.zipWith((v, w) -> if (w > 0.0) v / w else 0.0, leaving, near);
-            Vector.mapWithIndex((k, t) ->
-                Vector.get(k, field) - Vector.get(k, leaving)
-                    + Vector.get(k, weight) * List.foldLeft((s, n) -> s + Vector.get(n, flux), 0.0, t#near), d#tiles)
-        }
+    /// steps 歩だけ歩かせる。1 歩ごとに move の割合が、いまのマスと隣の 4 マスから、weight に比例して行き先を選ぶ。
+    /// weight が変わらなければ、どのマスの数も、weight と「いまと隣の weight の合計」の積に比例する形へ落ち着く。
+    pub def stroll(near: Vector[List[Int32]], steps: Int32, share: { move = Float64, dry = Float64 }, weight: Vector[Float64], field: Vector[Float64]): Vector[Float64] =
+        let (move, dry) = (share#move, share#dry);
+        // WhyNot: すめないマスでも同じ割合にしない。水の引いた所からは、ほとんどが水のある方へ歩く。
+        let all = Vector.mapWithIndex((k, ns) -> addNear(ns, weight, Vector.get(k, weight)), near);
+        let leaving = Vector.zipWith((a, w) -> if (a <= 0.0) 0.0 else if (w <= 0.0) dry else move, all, weight);
+        let perWeight = Vector.zipWith((a, l) -> if (a > 0.0) l / a else 0.0, all, leaving);
+        List.foldLeft((f, _) -> {
+            let flux = Vector.zipWith((v, r) -> v * r, f, perWeight);
+            Vector.mapWithIndex((k, ns) -> Vector.get(k, f) * (1.0 - Vector.get(k, leaving)) + Vector.get(k, weight) * addNear(ns, flux, Vector.get(k, flux)), near)
+        }, field, List.range(0, steps))
+
+    // WhyNot: List.foldLeft にしない。マスごと・1 歩ごとに関数を作ることになり、3 年の早送りが目に見えて遅くなる。
+    /// sum に、隣のマスの値を足す。
+    pub def addNear(near: List[Int32], xs: Vector[Float64], sum: Float64): Float64 = match near {
+        case Nil => sum
+        case n :: rest => addNear(rest, xs, sum + Vector.get(n, xs))
+    }
 
     /// 罠を 1 日ぶん働かせる。
     pub def runTraps(d: Day, traps: Map[Int32, Trap], ps: Vector[Patch]): (Vector[Patch], Map[Int32, Trap]) =

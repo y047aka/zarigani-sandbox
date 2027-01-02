@@ -107,12 +107,27 @@ mod Pond {
 
     /// マス k の、昼と夜の水温。
     pub def dayAndNight(k: Int32, d: Day): (Float64, Float64) =
-        WaterQuality.dayAndNight(d#law, Vector.get(k, d#warmth), depthOf(k, d))
+        (WaterQuality.dayAndNight(d#law))(Vector.get(k, d#warmth), depthOf(k, d))
 
     /// マス k の、昼と夜明けの、底の酸素（mg/L）。
     pub def bottomOxygen(k: Int32, e: Env, d: Day, p: Pond): (Float64, Float64) =
-        WaterQuality.bottomOxygen(d#law, { pond = Cal.waterTemperature(e#day), here = Vector.get(k, d#warmth), depth = depthOf(k, d),
-            plant = Vector.get(k, p#patches)#plant, settled = p#settled })
+        (WaterQuality.bottomOxygen(d#law, Cal.waterTemperature(e#day), p#settled))(Vector.get(k, d#warmth), depthOf(k, d), Vector.get(k, p#patches)#plant)
+
+    /// マスごとのすみやすさ。水の無い所と、囲いの中は 0。
+    pub def suitability(e: Env, d: Day, p: Pond): Vector[Suitability.Rating] =
+        let rate = Suitability.rate(d#law);
+        let swing = WaterQuality.dayAndNight(d#law);
+        let oxygen = WaterQuality.bottomOxygen(d#law, Cal.waterTemperature(e#day), p#settled);
+        let (tiles, warmth, drawdown) = (d#tiles, d#warmth, d#drawdown);
+        Vector.mapWithIndex((k, q) -> {
+            let t = Vector.get(k, tiles);
+            match Site.footing(drawdown, t) {
+                case Footing.Submerged(depth) if not Field.isFenced(k, d) =>
+                    let (here, plant) = (Vector.get(k, warmth), q#plant);
+                    rate(swing(here, depth), oxygen(here, depth, plant), t#shore, plant)
+                case _ => Suitability.none()
+            }
+        }, p#patches)
 
     def depthOf(k: Int32, d: Day): Float64 = match Field.footingAt(k, d) {
         case Footing.Submerged(depth) => depth
@@ -151,11 +166,12 @@ mod Pond {
         let adultsBefore = Census.adults(census(p0));
         let crowd0 = carpCrowd(p0) / 2.0;
         let sunk = if (Water.isDrained(e#regime)) Map.empty() else p0#traps;
-        // 巣穴への出入り → 逃げる → 散る → 罠
+        let ratings = suitability(e, d, p0);
+        // 巣穴への出入り → 逃げる → 夜に散る → 罠
         let hidden = Field.keepOut(p0#chart, p0#fence, p0#patches)
             |> Vector.mapWithIndex((k, q) -> { cray = Crayfish.burrow(law, habitat(crowd0, k, q), q#cray) | q });
         let (stayed, fled) = if (isFalling) Field.fleeing(d, hidden) else (hidden, Census.empty());
-        let (trapped, filled) = Field.runTraps(d, sunk, Field.move(d, sunk, stayed));
+        let (trapped, filled) = Field.runTraps(d, sunk, Field.roam(d, ratings, sunk, stayed));
         let p1 = tended(e, sunk, filled, { patches = trapped, recent = List.take(30, Map.empty() :: p0#recent), landed = Nil | p0 })
             |> escape(e, fled) |> climb(e, doy, d#activity);
         let (p2, turned) = turn(e, d, p1);
@@ -178,7 +194,8 @@ mod Pond {
         }, p2#patches);
         let (born, broods, young, seed1) = Field.release(d, Vector.map(g -> g#hatched, grown), Vector.map(g -> g#patch, grown), p2#seed);
         let eaten = f -> Vector.foldLeft((s, g) -> Census.add(s, f(g)), Census.empty(), grown);
-        let p3 = { patches = born, seed = seed1, mated = mating,
+        // WhyNot: 夜の居場所のまま 1 日を終えない。人の手と画面は昼なので、隠れ場所へ戻った後のものを見せる。
+        let p3 = { patches = Field.settle(d, ratings, born), seed = seed1, mated = mating,
                    tally = { born = p2#tally#born + young, entered = p2#tally#entered, died = Vector.foldLeft((s, g) -> s + g#died, p2#tally#died, grown) },
                    stranded = p2#stranded + Vector.foldLeft((s, g) -> s + g#stranded, 0.0, grown),
                    caught = p2#caught |> Catches.addTo(Means.ByCarp, eaten(g -> g#byCarp)) |> Catches.addTo(Means.ByEgrets, eaten(g -> g#byEgrets)) | p2 };

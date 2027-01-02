@@ -6,7 +6,7 @@ mod TestWaterQuality {
 
     /// 水草のない、平均の水温の所の底の酸素。
     def bareOxygen(temperature: Float64, depth: Float64): Float64 =
-        fst(WaterQuality.bottomOxygen(law(), { pond = temperature, here = temperature, depth = depth, plant = 0.0, settled = 0.0 }))
+        fst((WaterQuality.bottomOxygen(law(), temperature, 0.0))(temperature, depth, 0.0))
 
     /// 空気とつり合う酸素は、真水の表の値（22℃で 8.73mg/L・R128）に合う。
     @Test
@@ -21,8 +21,8 @@ mod TestWaterQuality {
     /// 昼と夜の水温の差は、浅い所ほど大きい。
     @Test
     def testShallowWaterSwingsMore(): Unit \ Assert =
-        let (day, night) = WaterQuality.dayAndNight(law(), 20.0, 0.2);
-        let (deepDay, deepNight) = WaterQuality.dayAndNight(law(), 20.0, 1.5);
+        let (day, night) = (WaterQuality.dayAndNight(law()))(20.0, 0.2);
+        let (deepDay, deepNight) = (WaterQuality.dayAndNight(law()))(20.0, 1.5);
         Assert.assertTrue(day - night > deepDay - deepNight)
 
     /// 真夏の夜明けに底の酸素が 2mg/L より少ない所は、谷と下の大きな池では 1 割から 2 割。棚田と里はずれの池には無い。

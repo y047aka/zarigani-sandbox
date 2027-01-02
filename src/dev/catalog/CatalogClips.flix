@@ -12,6 +12,7 @@ mod CatalogClips {
         case Kind.Light => false
         case Kind.Crew => false
         case Kind.Waters => false
+        case Kind.Places => false
         case Kind.Habit => false
         case Kind.Survival => false
         case Kind.Breeding => false
