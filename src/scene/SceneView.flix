@@ -36,7 +36,7 @@ mod SceneView {
         };
         let plants = match v#land {
             case None => Nil
-            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(x -> { let (tint, material, m) = x; MultiMesh3d.withColors(plantTint(doy, tint), m) |> MultiMesh3d.withMaterial(frosted(if (tint == Plants.Tint.Turf) 0.3 * snow else snow, if (tint == Plants.Tint.Broadleaf) bareAt(doy) else 0.0, material)) }, land#plants) ::: List.map(MultiMesh3d.withMaterial(frosted(snow, 0.0, land#solid)), land#fixed)
+            case Some(land) => MultiMesh3d.withColors(_ -> riceTint(doy), land#rice) :: List.map(x -> { let (tint, material, m) = x; MultiMesh3d.withColors(plantTint(doy, tint), m) |> MultiMesh3d.withMaterial(seasoned(doy, snow, tint, material)) }, land#plants) ::: List.map(MultiMesh3d.withMaterial(frosted(snow, 0.0, 0.0, land#solid)), land#fixed)
         };
         { instances = (if (snow > 0.3) Option.map(land -> Snow.falling(v#t, v#eye, land#snow), v#land) |> Option.getWithDefault(Nil) else Nil) ::: ground ::: List.map(p -> waterOf(v, sky, p), ponds) ::: List.flatMap(p -> rings(v, p), ponds) ::: List.flatMap(p -> overlay(v, p), ponds), directionalLight = Some(sunOf(snow, { sunAzimuth = l#sunAzimuth + Stage.sunTurn(v#village#site) | l })),
           multiMeshes = List.filter(m -> MultiMesh3d.countOf(m) > 0, plants ::: List.flatMap(p -> pondOf(v, p) ::: splashes(v, p), ponds)),
@@ -80,12 +80,21 @@ mod SceneView {
     def fallAt(doy: Int32): Float64 = during(272.0, 308.0, 328.0, 348.0, doy)
     /// 雪の深さ。12 月に積もり、2 月の終わりから解ける。
     def snowAt(doy: Int32): Float64 = during(335.0, 352.0, 415.0, 436.0, doy)
+    /// 桜の花の咲いた割合。3 月の終わりに咲き、4 月の終わりに若葉へ替わる。
+    def bloomAt(doy: Int32): Float64 = during(80.0, 88.0, 108.0, 118.0, doy)
     /// 広葉樹が葉を落とした割合。
     def bareAt(doy: Int32): Float64 = during(322.0, 350.0, 440.0, 464.0, doy)
 
-    def frosted(snow: Float64, bare: Float64, m: Scene3d.Material3d): Scene3d.Material3d = Scene3d.withParamValues(("snow", snow) :: ("bare", bare) :: Nil, m)
+    def frosted(snow: Float64, bare: Float64, bloom: Float64, m: Scene3d.Material3d): Scene3d.Material3d = Scene3d.withParamValues(("snow", snow) :: ("bare", bare) :: ("bloom", bloom) :: Nil, m)
 
-    def turfTint(doy: Int32): Color = Color.mix(yearly(doy), Color.rgb(1.22, 1.26, 0.72), 0.85 * freshAt(doy))
+    def seasoned(doy: Int32, snow: Float64, tint: Plants.Tint, m: Scene3d.Material3d): Scene3d.Material3d = match tint {
+        case Plants.Tint.Broadleaf => frosted(0.75 * snow, bareAt(doy), 0.0, m)
+        case Plants.Tint.Blossom   => frosted(0.75 * snow, during(322.0, 350.0, 437.0, 449.0, doy), bloomAt(doy), m)
+        case Plants.Tint.Turf      => frosted(0.3 * snow, 0.0, 0.0, m)
+        case _                     => frosted(snow, 0.0, 0.0, m)
+    }
+
+    def turfTint(doy: Int32): Color = Color.mix(yearly(doy), Color.rgb(1.08, 1.24, 0.78), 0.85 * freshAt(doy))
 
     def yearly(doy: Int32): Color = seasonal(doy, Color.rgb(1.0, 1.0, 0.92), Color.rgb(0.82, 0.96, 0.78), Color.rgb(1.22, 0.98, 0.66), Color.rgb(1.28, 1.08, 0.94))
 
@@ -101,6 +110,7 @@ mod SceneView {
     /// i 番目の株に掛ける色。
     def plantTint(doy: Int32, tint: Plants.Tint): Int32 -> Color = match tint {
         case Plants.Tint.Broadleaf => i -> leafTint(doy, i)
+        case Plants.Tint.Blossom   => _ -> Color.mix(Color.mix(seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), Color.rgb(1.42, 0.77, 0.58), Color.rgb(1.05, 1.0, 1.0)), Color.rgb(1.06, 1.28, 0.8), freshAt(doy)), Color.rgb(1.0, 1.0, 1.0), bloomAt(doy))
         case Plants.Tint.Evergreen => i -> Shapes.shadeAny(0.9 + 0.2 * scatter(i, 5), seasonal(doy, Color.rgb(1.06, 1.06, 0.98), Color.rgb(0.94, 1.0, 0.92), Color.rgb(1.06, 1.0, 0.86), Color.rgb(1.12, 1.0, 0.98)))
         case Plants.Tint.Turf      => i -> Shapes.shadeAny(0.94 + 0.16 * scatter(i, 5), turfTint(doy))
         case Plants.Tint.Fixed     => _ -> Color.rgb(1.0, 1.0, 1.0)
@@ -110,7 +120,7 @@ mod SceneView {
         let warm = scatter(i, 21);
         // WhyNot: 赤をザリガニの朱色に近づけない。池の生きものが探しにくくなる。
         let autumn = if (warm < 0.17) Color.rgb(1.26, 0.52, 0.62) else if (warm < 0.28) Color.rgb(1.42, 0.77, 0.58) else if (warm < 0.65) Color.rgb(1.5, 1.06, 0.48) else Color.rgb(1.15, 1.0, 0.8);
-        let fresh = if (scatter(i, 23) < 0.5) Color.rgb(1.3, 1.34, 0.66) else Color.rgb(1.16, 1.26, 0.72);
+        let fresh = if (scatter(i, 23) < 0.5) Color.rgb(1.12, 1.32, 0.76) else Color.rgb(1.0, 1.24, 0.82);
         let base = seasonal(doy, Color.rgb(1.18, 1.16, 0.98), Color.rgb(0.86, 1.0, 0.82), autumn, Color.rgb(1.05, 1.0, 1.0));
         Shapes.shadeAny(0.92 + 0.16 * scatter(i, 5), Color.mix(base, fresh, freshAt(doy)))
 

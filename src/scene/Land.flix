@@ -213,7 +213,24 @@ mod Land {
     enum Growth with Eq { case Plant(Plants.Kind), case Rock }
 
     /// 生える物の全部。林の木と、その外の草や茂み。
-    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] = grove(stage, plan, true) ::: grove(stage, plan, false) ::: undergrowth(stage, plan)
+    def growthOf(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
+        let blossom = cherries(stage, plan);
+        // 桜のまわりは空けて、1 本ずつ見えるようにする
+        let isClear = (gap, s: (Growth, Mat4.Mat4)) -> List.forAll(c -> { let d = Vec3.sub(Mat4.apply(snd(s), Vec3.zero()), Mat4.apply(snd(c), Vec3.zero())); Vec3.length(Vec3.v3(d#x, 0.0, d#z)) > gap }, blossom);
+        blossom ::: List.filter(isClear(2.2), grove(stage, plan, true) ::: grove(stage, plan, false)) ::: List.filter(isClear(1.0), undergrowth(stage, plan))
+
+    // WhyNot: 林の中に混ぜない。田んぼのきわと小屋のわきにだけ立てて、春の目印にする。
+    /// 桜の木。
+    def cherries(stage: Int32, plan: Option[Ground.Plan]): List[(Growth, Mat4.Mat4)] =
+        List.mapWithIndex((i, spot) -> {
+            let (site, x, y) = spot;
+            let w = Stage.toWorld(Stage.plotOf(site), { x = x, y = y }, 0.0);
+            let (h, _, _) = heightAt(stage, plan, w#x, w#z);
+            let k = 1.0 + 0.2 * Shapes.scatter(i, 31 + stage);
+            (Growth.Plant(Plants.Kind.Cherry), Mat4.trs(Vec3.v3(w#x, h - 0.04, w#z), Vec3.v3(0.0, Num.tau() * Shapes.scatter(i, 37 + stage), 0.0), Vec3.v3(k, k, k)))
+        }, if (stage == 1) (Site.Terrace, 18.6, 13.6) :: (Site.Terrace, 13.4, 16.0) :: (Site.Terrace, 9.6, 16.2) :: (Site.Terrace, 5.6, 15.9) :: Nil
+           else if (stage == 2) (Site.Valley, 2.6, 13.9) :: (Site.Valley, 7.6, 16.2) :: (Site.Valley, 11.2, 16.4) :: (Site.Valley, 15.2, 16.1) :: (Site.Valley, 18.8, 16.3) :: Nil
+           else (Site.Lake, 20.2, 13.9) :: (Site.Lake, 15.4, 16.2) :: (Site.Lake, 11.6, 16.4) :: (Site.Lake, 7.6, 16.1) :: (Site.Fringe, 8.0, 15.8) :: Nil)
 
     /// 生える物を探す広さ（x0, x1, z0, z1）。
     def reachOf(stage: Int32): (Int32, Int32, Int32, Int32) =
@@ -301,6 +318,7 @@ mod Land {
         let tree = (m, reach, isCedar) -> Some({ at = Mat4.apply(m, Vec3.zero()), reach = reach * Vec3.length(Mat4.applyDir(m, Vec3.v3(1.0, 0.0, 0.0))), isCedar = isCedar });
         List.filterMap(s -> match s {
             case (Growth.Plant(Plants.Kind.Tree), m) => tree(m, 2.6, false)
+            case (Growth.Plant(Plants.Kind.Cherry), m) => tree(m, 1.8, false)
             case (Growth.Plant(Plants.Kind.Cedar), m) => tree(m, 2.4, true)
             case _ => None
         }, spots)
