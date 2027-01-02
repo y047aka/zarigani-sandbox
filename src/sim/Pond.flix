@@ -30,6 +30,9 @@ mod Pond {
 
     pub type alias Quiet = { days = Int32, caught = Float64, effort = Float64 }
 
+    /// 始めからの匹数の出入り。died は、捕獲と、コイ・サギに食べられた分を除く。
+    pub type alias Tally = { born = Float64, entered = Float64, died = Float64 }
+
     pub type alias Pond = {
         chart = Chart, patches = Vector[Patch], natives = Map[Native, Float64], carp = Int32,
         turbidity = Float64, settled = Float64, mated = Float64, seed = Dice.Seed,
@@ -37,7 +40,7 @@ mod Pond {
         caught = Catches, recent = List[Map[Int32, Float64]], places = Map[Int32, Float64], landed = List[(Int32, Float64)],
         ashore = Census, strayed = Float64, stranded = Float64, quiet = Quiet,
         canal = Option[Canal.Canal], entering = List[(Int32, Int32, Int32)], source = Float64, nearby = Map[Native, Float64],
-        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], months = List[Month], reports = List[Report], told = Set[Story]
+        initialAdults = Float64, startPlant = Float64, mark = Mark, weeks = List[Week], months = List[Month], reports = List[Report], told = Set[Story], tally = Tally
     }
 
     def blankMark(): Mark = { plant = 0.0, transparency = 0.0, recovery = 0.0, entered = 0, strayed = 0.0, remaining = None, caught = Map.empty(), adults = 1.0, scorpions = 0.0, day = 0 }
@@ -52,7 +55,7 @@ mod Pond {
           caught = Map.empty(), recent = Nil, places = Map.empty(), landed = Nil,
           ashore = Census.empty(), strayed = 0.0, stranded = 0.0, quiet = { days = 0, caught = 0.0, effort = 0.0 },
           canal = if (chart#site == Site.Fringe) Some(Canal.quiet()) else None, entering = Nil, source = 1.0, nearby = Map.empty(),
-          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, months = Nil, reports = Nil, told = Set#{} }
+          initialAdults = 1.0, startPlant = 0.0, mark = blankMark(), weeks = Nil, months = Nil, reports = Nil, told = Set#{}, tally = { born = 0.0, entered = 0.0, died = 0.0 } }
 
     pub def spinUpDays(): Int32 = 1095
 
@@ -84,6 +87,14 @@ mod Pond {
 
     /// 陸へ逃げて、水が戻るのを待っているものも数える。
     pub def survivors(p: Pond): Float64 = Census.total(census(p)) + 0.7 * Census.total(p#ashore)
+
+    def lost(n: Float64, p: Pond): Pond = { tally = { died = p#tally#died + n | p#tally } | p }
+
+    // WhyNot: survivors で数えない。陸のものを 7 割に見積もるので、収支が合わない。
+    /// いまいる数（罠の中と陸を含む）に出ていった数を足し、入ってきた数を引く。1 日進めても変わらない。
+    pub def balance(p: Pond): Float64 =
+        Census.total(census(p)) + Census.total(p#ashore) + Map.foldLeft((s, t) -> s + Trap.held(t), 0.0, p#traps)
+            + Catches.total(p#caught) + p#tally#died - p#tally#born - p#tally#entered
 
     pub def drawdown(e: Env, p: Pond): Float64 = Water.level(site(p), Cal.doyOf(e#day), e#regime)
 
@@ -139,17 +150,19 @@ mod Pond {
         let growing = { temperature = warm, activity = d#activity, seeds = seeds, isDrained = Water.isDrained(e#regime), carp = carpCrowd(p2), turbidity = p0#turbidity };
         let grown = Vector.mapWithIndex((k, q) -> {
             let h = habitat(crowd0, k, q);
-            let (alive, byCarp) = Crayfish.demography(h, q#cray);
+            let (alive, byCarp, died) = Crayfish.demography(h, q#cray);
             let byEgrets = egretsEat(e#regime, h#footing, alive);
-            let left = Census.without(byEgrets, alive) |> dryOut(e#regime, h#footing);
+            let spared = Census.without(byEgrets, alive);
+            let left = dryOut(e#regime, h#footing, spared);
             let (cray, hatched) = Crayfish.brood(h, mating, gathering, left);
             { patch = { plant = Field.grow(growing, Field.isFenced(k, d), Vector.get(k, d#tiles), h#footing, q), cray = cray },
-              hatched = hatched, byCarp = byCarp, byEgrets = byEgrets,
+              hatched = hatched, byCarp = byCarp, byEgrets = byEgrets, died = died + Census.total(spared) - Census.total(left),
               stranded = if (Water.isEmptying(e#regime) and h#footing == Footing.Exposed) Float64.max(0.0, Census.total(q#cray) - Census.total(left)) else 0.0 }
         }, p2#patches);
-        let (born, broods, seed1) = Field.release(d, Vector.map(g -> g#hatched, grown), Vector.map(g -> g#patch, grown), p2#seed);
+        let (born, broods, young, seed1) = Field.release(d, Vector.map(g -> g#hatched, grown), Vector.map(g -> g#patch, grown), p2#seed);
         let eaten = f -> Vector.foldLeft((s, g) -> Census.add(s, f(g)), Census.empty(), grown);
         let p3 = { patches = born, seed = seed1, mated = mating,
+                   tally = { born = p2#tally#born + young, entered = p2#tally#entered, died = Vector.foldLeft((s, g) -> s + g#died, p2#tally#died, grown) },
                    stranded = p2#stranded + Vector.foldLeft((s, g) -> s + g#stranded, 0.0, grown),
                    caught = p2#caught |> Catches.addTo(Means.ByCarp, eaten(g -> g#byCarp)) |> Catches.addTo(Means.ByEgrets, eaten(g -> g#byEgrets)) | p2 };
         let p4 = murk(e, d#activity, p3);
@@ -159,7 +172,7 @@ mod Pond {
         let p5 = { natives = natives, seed = seed2 | p4 };
         // WhyNot: 半匹に満たない期待値を残さない。いない池で、いつまでも増え直してしまう。
         let p6 = if (survivors(p5) >= 0.5) p5
-                 else { patches = Vector.map(q -> { cray = Census.empty() | q }, p5#patches), ashore = Census.empty() | p5 };
+                 else lost(Census.total(census(p5)) + Census.total(p5#ashore), { patches = Vector.map(q -> { cray = Census.empty() | q }, p5#patches), ashore = Census.empty() | p5 });
         (p6, turned ::: (if (adultsBefore < 20.0 and broods > 0) Story.BroodReleased :: Nil else Nil) ::: List.map(Story.NativeReturned, arrived))
 
     /// 仲間が見回る罠は、入ったその日に空になる。
@@ -184,7 +197,8 @@ mod Pond {
         case Some(way) =>
             let (next, came, netted) = Canal.step(doy, activity, p#source, if (knows(Skill.CanalNet, e)) 0.7 else 0.0, way);
             let q = { canal = Some(next), patches = Field.addCray(p#chart#outfall, Canal.censusOf(doy, came), p#patches),
-                      caught = Catches.addTo(Means.ByCanal, Canal.censusOf(doy, netted), p#caught) | p };
+                      caught = Catches.addTo(Means.ByCanal, Canal.censusOf(doy, netted), p#caught),
+                      tally = { entered = p#tally#entered + Int32.toFloat64(List.length(came) + List.length(netted)) | p#tally } | p };
             if (List.isEmpty(came) and List.isEmpty(netted)) q
             else { entering = List.take(7, (e#day, List.length(came), List.length(netted)) :: p#entering) | q }
     }
@@ -214,6 +228,7 @@ mod Pond {
         let shore = List.filter(k -> Site.tile(k, p#chart)#shore != Shore.Offshore and not List.memberOf(k, p#fence), cells(p));
         let each = Census.scale(0.7 / Int32.toFloat64(Int32.max(1, List.length(shore))), p#ashore);
         { ashore = Census.empty(), patches = List.foldLeft((ps, k) -> Field.addCray(k, each, ps), p#patches, shore) | p }
+            |> lost(Census.total(p#ashore) - Census.total(each) * Int32.toFloat64(List.length(shore)))
 
     /// 産む場所（水ぎわ）に、池じゅうの成体が集まることによる濃さ。
     def gatheringOf(d: Day, ps: Vector[Patch]): Float64 =

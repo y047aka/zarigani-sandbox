@@ -11,6 +11,13 @@ mod Rehearsal {
         let known = Skill.starting(site);
         Village.open(site, ponds, known, Skill.costOf(known))
 
+    /// 池の大きさごとの匹数の、1 回の移動の前と後。
+    pub def moved(site: Site): (List[Float64], List[Float64]) =
+        let v = openedAt(site);
+        let p = List.head(v#ponds) |> Option.getWithDefault(Pond.untended(Site.chart(site), 7));
+        let counts = ps -> List.map(cl -> Census.get(cl, Field.sumOf(ps)), Census.classes());
+        (counts(p#patches), counts(Field.move(Pond.dayOf(Village.envOf(0, v), p), p#traps, p#patches)))
+
     /// 自動で遊ぶ役が days 日だけ手入れした所。
     pub def playing(site: Site, days: Int32, w: World.World): World.World =
         let plan = Balance.bestPlan(site);

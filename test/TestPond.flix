@@ -25,7 +25,34 @@ mod TestPond {
     @Test
     def testCountsStayNonNegative(): Unit \ Assert =
         let v = after(200, valley());
-        Assert.assertTrue(List.forAll(p -> List.forAll(c -> Census.get(c, Pond.census(p)) >= 0.0, Census.classes()), v#ponds))
+        Assert.assertTrue(List.forAll(p -> Vector.forAll(q -> List.forAll(c -> Census.get(c, q#cray) >= 0.0, Census.classes()), p#patches), v#ponds))
+
+    def balances(v: Village): List[Float64] = List.map(Pond.balance, v#ponds)
+
+    /// 前と後の差が、どの池でも 0.001 匹に満たない。
+    def isSame(before: List[Float64], later: List[Float64]): Bool = List.forAll(x -> Float64.abs(fst(x) - snd(x)) < 0.001, List.zip(before, later))
+
+    /// 居場所を移しても、大きさごとの数は変わらない。
+    @Test
+    def testMovingKeepsCounts(): Unit \ Assert =
+        let (before, later) = Rehearsal.moved(Site.Valley);
+        Assert.assertTrue(isSame(before, later))
+
+    /// 何もしない 1 年で、生まれた数・入った数・死んだ数・残った数のつじつまが合う。
+    @Test
+    def testUntendedYearBalances(): Unit \ Assert =
+        let v = valley();
+        Assert.assertTrue(isSame(balances(v), balances(after(365, v))))
+
+    /// 罠・網・池干しを組み合わせ、冬を越しても、匹数のつじつまが合う。
+    @Test
+    def testTendedYearBalances(): Unit \ Assert =
+        Assert.assertTrue(isSame(balances(valley()), balances(World.villageOf(Rehearsal.playing(Site.Valley, 400, World.initial())))))
+
+    /// 水路から上ってくる池でも、匹数のつじつまが合う。
+    @Test
+    def testCanalYearBalances(): Unit \ Assert =
+        Assert.assertTrue(isSame(balances(Rehearsal.openedAt(Site.Fringe)), balances(World.villageOf(Rehearsal.playing(Site.Fringe, 400, World.initial())))))
 
     /// 手入れを始めて 6 日で、ザリガニが入っている罠のマス。
     def filledTrap(v: Village): Option[Int32] = List.flatMap(p -> Map.toList(p#traps), v#ponds) |> List.find(x -> Trap.held(snd(x)) >= 1.0) |> Option.map(fst)

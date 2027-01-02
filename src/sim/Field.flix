@@ -127,19 +127,19 @@ mod Field {
             }
         }, (ps, traps), traps)
 
-    /// 孵った稚ザリを、巣穴とそのまわりの水へ放つ。生まれたひと腹の数も返す。
-    pub def release(d: Day, mothers: Vector[Float64], ps: Vector[Patch], seed: Dice.Seed): (Vector[Patch], Int32, Dice.Seed) =
+    /// 孵った稚ザリを、巣穴とそのまわりの水へ放つ。ひと腹の数と、生まれた匹数も返す。
+    pub def release(d: Day, mothers: Vector[Float64], ps: Vector[Patch], seed: Dice.Seed): (Vector[Patch], Int32, Float64, Dice.Seed) =
         let (n, s0) = Dice.whole(Vector.foldLeft((a, b) -> a + b, 0.0, mothers), seed);
-        if (n == 0) (ps, 0, s0)
+        if (n == 0) (ps, 0, 0.0, s0)
         else {
             let nests = Vector.mapWithIndex((k, w) -> (w, k), mothers) |> Vector.filter(p -> fst(p) > 0.0) |> Vector.toList;
-            let (field, s1) = List.foldLeft((acc, _) -> {
-                let (f, s) = acc;
+            let (field, born, s1) = List.foldLeft((acc, _) -> {
+                let (f, b, s) = acc;
                 let (nest, sa) = Dice.weighted(nests, s);
                 let (size, sb) = Dice.between(200.0, 400.0, sa);
-                (match nest { case None => f case Some(k) => hatchAt(d, k, size, f) }, sb)
-            }, (ps, s0), List.range(0, n));
-            (field, n, s1)
+                match nest { case None => (f, b, sb) case Some(k) => (hatchAt(d, k, size, f), b + size, sb) }
+            }, (ps, 0.0, s0), List.range(0, n));
+            (field, n, born, s1)
         }
 
     def hatchAt(d: Day, nest: Int32, size: Float64, ps: Vector[Patch]): Vector[Patch] =

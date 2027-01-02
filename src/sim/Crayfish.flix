@@ -34,8 +34,8 @@ mod Crayfish {
         let (m, l) = (flow(ma, mb), flow(la, lb));
         Census.Of(j, s, ma - m, mb + m, me, la - l, lb + l, le)
 
-    /// 1 日の育ちと死。コイに食べられた分も返す。
-    pub def demography(h: Habitat, c: Census): (Census, Census) =
+    /// 1 日の育ちと死。コイに食べられた分と、ほかの原因で死んだ数も返す。
+    pub def demography(h: Habitat, c: Census): (Census, Census, Float64) =
         let act = h#activity;
         let (big, young) = (Census.adults(c), Census.immature(c));
         let isWet = h#footing != Footing.Exposed;
@@ -67,8 +67,9 @@ mod Crayfish {
             case Class.Adult(Build.Large, Phase.Active) => up3
             case _ => 0.0
         };
-        (Census.map((cl, v) -> Float64.max(0.0, v + growth(cl) - v * Float64.min(1.0, death(cl))), c),
-         if (toll <= 0.0) Census.empty() else Census.map((cl, v) -> v * preyed(cl) / Float64.max(1.0, death(cl)), c))
+        let byCarp = if (toll <= 0.0) Census.empty() else Census.map((cl, v) -> v * preyed(cl) / Float64.max(1.0, death(cl)), c);
+        (Census.map((cl, v) -> Float64.max(0.0, v + growth(cl) - v * Float64.min(1.0, death(cl))), c), byCarp,
+         Census.total(Census.map((cl, v) -> v * Float64.min(1.0, death(cl)), c)) - Census.total(byCarp))
 
     pub def matingDoy(): Int32 = 200
 
