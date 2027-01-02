@@ -67,7 +67,7 @@ mod Work {
             case None => p
             case Some((big, small)) =>
                 let q = Vector.get(k, p#patches);
-                let act = Crayfish.activity(Vector.get(k, d#warmth));
+                let act = Crayfish.activity(p#law, Vector.get(k, d#warmth));
                 let view = (1.0 - 0.5 * q#plant) * (0.5 + 0.5 * act) * Water.sight(p#turbidity);
                 let shore = Site.tile(k, p#chart)#shore;
                 let found = Census.map((cl, v) -> if (tool == Tool.Spade) v * dig(shore, cl) else v * grip(tool, cl, big, small) * view, q#cray);
@@ -309,7 +309,7 @@ mod Work {
 
     /// 週に 1 度、入りの悪い罠を 5 個まで、ザリガニの多い所へ移す。
     def scouts(e: Env, p: Pond): Pond =
-        if (not Pond.knows(Skill.TrapScouts, e) or not Cal.isWeekStart(e#day) or Water.isDrained(e#regime) or Crayfish.activity(Cal.waterTemperature(e#day)) < 0.3) p
+        if (not Pond.knows(Skill.TrapScouts, e) or not Cal.isWeekStart(e#day) or Water.isDrained(e#regime) or Crayfish.activity(p#law, Cal.waterTemperature(e#day)) < 0.3) p
         else {
             let d = Pond.dayOf(e, p);
             let tempted = Vector.map(q -> Census.total(Census.map((cl, v) -> v * Trap.lure(cl) * (if (Census.isAdult(cl)) 1.0 else 0.1), q#cray)), p#patches);
@@ -334,7 +334,7 @@ mod Work {
     def watch(e: Env, p: Pond): Pond =
         let effort = Catches.effort(p#caught);
         let sofar = Catches.byPeople(p#caught) + held(p);
-        let looked = effort > p#quiet#effort and not Water.isDrained(e#regime) and Crayfish.activity(Cal.waterTemperature(e#day)) >= 0.3;
+        let looked = effort > p#quiet#effort and not Water.isDrained(e#regime) and Crayfish.activity(p#law, Cal.waterTemperature(e#day)) >= 0.3;
         { quiet = if (sofar - p#quiet#caught >= 0.5) { days = 0, caught = sofar, effort = effort }
                   else { days = p#quiet#days + (if (looked) 1 else 0), effort = effort | p#quiet } | p }
 }

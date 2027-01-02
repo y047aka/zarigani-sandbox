@@ -2,11 +2,11 @@
 mod RuleCatalog {
     use fge::GameCatalog
 
-    pub enum Kind with Eq, ToString { case Walk case Haul case Move case Crew case Days case Overlay case Light }
+    pub enum Kind with Eq, ToString { case Walk case Haul case Move case Crew case Days case Overlay case Light case Habit case Survival case Breeding }
 
     instance GameCatalog.Entry[Kind] {
         pub def section(_: Kind): String = "ルール"
-        pub def all(): List[Kind] = List#{Kind.Walk, Kind.Haul, Kind.Move, Kind.Crew, Kind.Days, Kind.Overlay, Kind.Light}
+        pub def all(): List[Kind] = List#{Kind.Walk, Kind.Haul, Kind.Move, Kind.Crew, Kind.Days, Kind.Overlay, Kind.Light, Kind.Habit, Kind.Survival, Kind.Breeding}
         pub def label(k: Kind): GameCatalog.Label = match k {
             case Kind.Walk => { name = "歩いて捕る", group = "捕獲" }
             case Kind.Haul => { name = "罠を引き上げる", group = "捕獲" }
@@ -15,6 +15,9 @@ mod RuleCatalog {
             case Kind.Days => { name = "日と季節", group = "時の流れ" }
             case Kind.Overlay => { name = "情報を重ねる", group = "見る" }
             case Kind.Light => { name = "光と空", group = "見る" }
+            case Kind.Habit => { name = "動きと居場所", group = "ザリガニの生態" }
+            case Kind.Survival => { name = "育ちと死", group = "ザリガニの生態" }
+            case Kind.Breeding => { name = "繁殖", group = "ザリガニの生態" }
         }
     }
 
@@ -23,6 +26,8 @@ mod RuleCatalog {
     def tune(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.tune.json"), names)
 
     def look(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.look.json"), names)
+
+    def ecology(names: List[String]): List[GameCatalog.Fact] = List.map(GameCatalog.docFact("assets/zarigani.ecology.json"), names)
 
     pub def detail(k: Kind): GameCatalog.Detail =
         let said = text -> GameCatalog.detail(GameCatalog.clip(GameCatalog.idOf(k)), text);
@@ -34,5 +39,8 @@ mod RuleCatalog {
             case Kind.Days => said("1秒で1日が進む。季節で水温が変わり、ザリガニの動きも、田んぼと木の色も変わる。冬は曲も替わる。窓を読んでいる間は、曲が小さくなる。") |> GameCatalog.withFacts(tune("bgmVolume" :: "bgmReading" :: Nil) ::: keys("menu" :: "skills" :: Nil))
             case Kind.Overlay => said("水温や深さ、罠の入りやすさを、マスごとの色で池に重ねる。マスを指すと、その値が出る。ホイールで寄って見られる。") |> GameCatalog.withFacts(tune("wheelZoom" :: Nil) ::: keys("layer" :: Nil))
             case Kind.Light => GameCatalog.detail(GameCatalog.shot("fringe_clear"), "太陽の向きと影、空と霞、画面全体の色。季節の色はこの上に掛かる。") |> GameCatalog.withFacts(look("sunColor" :: "ambient" :: "skyTop" :: "skyHorizon" :: "skyGround" :: "fog" :: "gain" :: "sunElevation" :: "sunAzimuth" :: "sunIntensity" :: "shadowStrength" :: "shadowDistance" :: "shadowMapSize" :: "hemisphere" :: "fogNear" :: "fogFar" :: "view" :: "exposure" :: "saturation" :: "bloom" :: "vignette" :: "fxaa" :: Nil))
+            case Kind.Habit => GameCatalog.detail(GameCatalog.shot("layer"), "水温で動きの活発さが変わり、すみやすい隣のマスへ歩く。寒くなると岸の巣穴にこもり、水が引くと陸へ逃げるものもいる。") |> GameCatalog.withFacts(ecology("activity.fullFrom" :: "activity.hotAbove" :: "activity.hotLevel" :: "activity.hotSlope" :: "activity.stillBelow" :: "activity.stillLevel" :: "movement.adultStep" :: "movement.bankWeight" :: "movement.comeBack" :: "movement.damWeight" :: "movement.deepWeight" :: "movement.dryStep" :: "movement.flee" :: "movement.middleWeight" :: "movement.plantWeight" :: "movement.shallowWeight" :: "movement.youngStep" :: "burrow.coldBelow" :: "burrow.coldRate" :: "burrow.coolBelow" :: "burrow.coolRate" :: "burrow.dryBank" :: "burrow.dryBed" :: "burrow.fallingDepth" :: "burrow.fallingRate" :: "burrow.leaving" :: "burrow.offshore" :: Nil))
+            case Kind.Survival => GameCatalog.detail(GameCatalog.shot("report_sizes"), "稚ザリから S・M・L へ、暖かいほど速く育つ。混み合い・共食い・空腹・干上がりで死ぬ。水草は隠れ場所になる。") |> GameCatalog.withFacts(ecology("growth.fullAt" :: "growth.juvenileDays" :: "growth.mediumDays" :: "growth.startsAt" :: "growth.subadultDays" :: "death.adultBase" :: "death.adultCrowd" :: "death.adultDry" :: "death.burrowBase" :: "death.burrowDryBank" :: "death.burrowDryBed" :: "death.hunger" :: "death.hungerPlant" :: "death.hungerPrey" :: "death.youngActive" :: "death.youngBase" :: "death.youngCrowd" :: "death.youngDry" :: "predation.cannibalism" :: "predation.carp" :: "predation.preyJuvenile" :: "predation.preySubadult" :: "predation.refuge" :: Nil))
+            case Kind.Breeding => GameCatalog.detail(GameCatalog.shot("autumn"), "夏の終わりから秋に、岸の巣穴で卵を抱える。独り立ちした稚ザリは、巣穴のまわりから広がる。") |> GameCatalog.withFacts(ecology("breeding.broodLeast" :: "breeding.broodMost" :: "breeding.femaleShare" :: "breeding.hatchFrom" :: "breeding.hatchHeat" :: "breeding.layDays" :: "breeding.layFrom" :: "breeding.layUntil" :: "breeding.matingDay" :: "breeding.success" :: Nil))
         }
 }

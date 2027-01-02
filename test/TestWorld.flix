@@ -6,7 +6,7 @@ mod TestWorld {
     use World.{Command, Mouse, Panel, Press, Session, Tab}
     use fge::Vec2
 
-    pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
+    pub def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()), ecology = EcologyDoc.defaults() }
 
     pub def playing(site: Site): World.World = Rehearsal.playing(site, 0, World.initial())
 

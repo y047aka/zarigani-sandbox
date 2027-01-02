@@ -1,0 +1,82 @@
+{
+  "activity": {
+    "fullFrom": 20,
+    "hotAbove": 30,
+    "hotLevel": 0.5,
+    "hotSlope": 0.12,
+    "stillBelow": 8,
+    "stillLevel": 0.03
+  },
+  "breeding": {
+    "broodLeast": 200,
+    "broodMost": 400,
+    "femaleShare": 0.5,
+    "hatchFrom": 253,
+    "hatchHeat": 1000,
+    "layDays": 96,
+    "layFrom": 205,
+    "layUntil": 300,
+    "matingDay": 200,
+    "success": 0.4
+  },
+  "burrow": {
+    "coldBelow": 10,
+    "coldRate": 0.06,
+    "coolBelow": 13,
+    "coolRate": 0.02,
+    "dryBank": 0.35,
+    "dryBed": 0.15,
+    "fallingDepth": 0.3,
+    "fallingRate": 0.08,
+    "leaving": 0.08,
+    "offshore": 0.5
+  },
+  "death": {
+    "adultBase": 0.0011,
+    "adultCrowd": 0.0004,
+    "adultDry": 0.06,
+    "burrowBase": 0.0006,
+    "burrowDryBank": 0.002,
+    "burrowDryBed": 0.012,
+    "hunger": 0.0012,
+    "hungerPlant": 3,
+    "hungerPrey": 0.15,
+    "youngActive": 0.008,
+    "youngBase": 0.003,
+    "youngCrowd": 0.0006,
+    "youngDry": 0.25
+  },
+  "grazing": {
+    "halfCover": 0.05,
+    "rate": 0.006,
+    "youngShare": 0.25
+  },
+  "growth": {
+    "fullAt": 25,
+    "juvenileDays": 30,
+    "mediumDays": 180,
+    "startsAt": 15,
+    "subadultDays": 15
+  },
+  "movement": {
+    "adultStep": 0.6,
+    "bankWeight": 1.3,
+    "comeBack": 0.7,
+    "damWeight": 1.5,
+    "deepWeight": 0.45,
+    "dryStep": 0.9,
+    "flee": 0.3,
+    "middleWeight": 1,
+    "plantWeight": 1.5,
+    "shallowWeight": 1.6,
+    "youngStep": 0.2
+  },
+  "predation": {
+    "cannibalism": 0.006,
+    "carp": 0.0036,
+    "preyJuvenile": 0.9,
+    "preySubadult": 0.4,
+    "refuge": 4
+  },
+  "version": 1
+}

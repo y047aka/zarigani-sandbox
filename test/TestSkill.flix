@@ -5,7 +5,7 @@ mod TestSkill {
     use fge::Rect2
     use Village.{Refusal, Village}
 
-    def terrace(points: Int32): Village = Village.open(Site.Terrace, Pond.untended(Site.chart(Site.Terrace), 7) :: Nil, Set#{}, points)
+    def terrace(points: Int32): Village = Village.open(Site.Terrace, Pond.untended(EcologyDoc.defaults(), Site.chart(Site.Terrace), 7) :: Nil, Set#{}, points)
 
     /// 点が足りなければ断り、あと何点かを言う。
     @Test

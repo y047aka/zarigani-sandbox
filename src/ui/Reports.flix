@@ -265,7 +265,7 @@ mod Reports {
             (Ui.oneLine(Role.Body, "${Num.floorInt(g#now)} / ${Num.roundInt(g#target)}${g#unit}") |> Ui.width(Size.Px(130.0)) |> Ui.textAlign(TextAlign.End)) ::
             (Ui.text(Role.Caption, if (Pond.isMet(g)) "達成" else "") |> Ui.width(Size.Px(40.0))) :: Nil) |> Ui.align(Align.Center) |> Ui.gap(Gap.Medium);
         let warm = Cal.waterTemperature(v#day);
-        let act = Crayfish.activity(warm);
+        let act = Crayfish.activity(p#law, warm);
         let lively = if (act > 0.8) "活発" else if (act > 0.3) "やや鈍い" else "ほぼ休眠";
         let clear = Pond.transparency(p);
         let looks = if (clear < 30.0) "泥色" else if (clear < 60.0) "濁っている" else if (clear < 100.0) "やや澄んでいる" else "底まで見える";

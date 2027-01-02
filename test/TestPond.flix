@@ -54,6 +54,13 @@ mod TestPond {
     def testCanalYearBalances(): Unit \ Assert =
         Assert.assertTrue(isSame(balances(Rehearsal.openedAt(Site.Fringe)), balances(World.villageOf(Rehearsal.playing(Site.Fringe, 400, World.initial())))))
 
+    /// 読み込んだ生態の値は、始めの 3 年から効く。子を放てるメスがいなければ、3 年後に稚ザリと S はいない。
+    @Test
+    def testLoadedEcologyShapesFirstYears(): Unit \ Assert =
+        let eco = EcologyDoc.rec(EcologyDoc.defaults());
+        let barren = EcologyDoc.Doc.Doc({ breeding = { success = 0.0 | eco#breeding } | eco });
+        Assert.assertEq(expected = (0, true), Rehearsal.survivorsUnder(barren))
+
     /// 手入れを始めて 6 日で、ザリガニが入っている罠のマス。
     def filledTrap(v: Village): Option[Int32] = List.flatMap(p -> Map.toList(p#traps), v#ponds) |> List.find(x -> Trap.held(snd(x)) >= 1.0) |> Option.map(fst)
 

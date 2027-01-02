@@ -10,7 +10,7 @@ mod Balance {
     pub type alias Plan = { name = String, site = Site, isWalking = Bool, wish = List[Skill], winter = Winter }
 
     def spun(site: Site): List[Pond.Pond] =
-        List.map(s -> List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(Site.chart(s), 7), List.range(1, Pond.spinUpDays() + 1)), Village.pondsOf(site))
+        List.map(s -> List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(EcologyDoc.defaults(), Site.chart(s), 7), List.range(1, Pond.spinUpDays() + 1)), Village.pondsOf(site))
 
     pub def write(): Unit \ IO = run { writeAll() } with Time.Clock.runWithIO
 

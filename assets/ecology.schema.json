@@ -1,0 +1,566 @@
+{
+  "//": "生成物: ecology の欄の宣言（DocSpec.make）から DocSpec.writeSchemas が書く。手で直さない",
+  "sections": {
+    "activity": {
+      "fields": {
+        "fullFrom": {
+          "default": 20,
+          "label": "いちばんよく動き始める水温（℃）【推定 R97】",
+          "max": 30,
+          "min": 10,
+          "order": 2,
+          "type": "float"
+        },
+        "hotAbove": {
+          "default": 30,
+          "label": "暑さで動きが鈍り始める水温（℃）【推定 R97】",
+          "max": 38,
+          "min": 20,
+          "order": 3,
+          "type": "float"
+        },
+        "hotLevel": {
+          "default": 0.5,
+          "label": "暑い時の活発さの下限【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "hotSlope": {
+          "default": 0.12,
+          "label": "暑い時に、1℃ごとに落ちる活発さ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "stillBelow": {
+          "default": 8,
+          "label": "これより冷たいと、ほとんど動かない水温（℃）【推定 R97】",
+          "max": 20,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "stillLevel": {
+          "default": 0.03,
+          "label": "冷たい時の活発さ（1 がいちばん）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "動きの活発さ",
+      "order": 1
+    },
+    "breeding": {
+      "fields": {
+        "broodLeast": {
+          "default": 200,
+          "label": "1 匹が放つ稚ザリの、いちばん少ない数【推定 R48】",
+          "max": 2000,
+          "min": 1,
+          "order": 9,
+          "type": "float"
+        },
+        "broodMost": {
+          "default": 400,
+          "label": "1 匹が放つ稚ザリの、いちばん多い数【推定 R48】",
+          "max": 2000,
+          "min": 1,
+          "order": 10,
+          "type": "float"
+        },
+        "femaleShare": {
+          "default": 0.5,
+          "label": "成体のうちメスの割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        },
+        "hatchFrom": {
+          "default": 253,
+          "label": "その年の卵から、子が独り立ちし始める日【推定 R48】",
+          "max": 365,
+          "min": 1,
+          "order": 5,
+          "type": "int"
+        },
+        "hatchHeat": {
+          "default": 1000,
+          "label": "独り立ちまでの水温の積み重ね（℃・日）【推定 R48】",
+          "max": 5000,
+          "min": 100,
+          "order": 6,
+          "type": "float"
+        },
+        "layDays": {
+          "default": 96,
+          "label": "産卵が続く日数【推定 R48】",
+          "max": 365,
+          "min": 1,
+          "order": 4,
+          "type": "float"
+        },
+        "layFrom": {
+          "default": 205,
+          "label": "産卵が始まる日【文献 R48】",
+          "max": 365,
+          "min": 1,
+          "order": 2,
+          "type": "int"
+        },
+        "layUntil": {
+          "default": 300,
+          "label": "産卵が終わる日【文献 R48】",
+          "max": 365,
+          "min": 1,
+          "order": 3,
+          "type": "int"
+        },
+        "matingDay": {
+          "default": 200,
+          "label": "交尾できたメスの割合を決める日（1 月 1 日から数えて）【仮定】",
+          "max": 365,
+          "min": 1,
+          "order": 1,
+          "type": "int"
+        },
+        "success": {
+          "default": 0.4,
+          "label": "卵を抱えたメスのうち、子を放てる割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "繁殖",
+      "order": 6
+    },
+    "burrow": {
+      "fields": {
+        "coldBelow": {
+          "default": 10,
+          "label": "巣穴に入る数が増える水温（℃）【仮定】",
+          "max": 25,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "coldRate": {
+          "default": 0.06,
+          "label": "冷たい時に、1 日に岸で巣穴に入る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        },
+        "coolBelow": {
+          "default": 13,
+          "label": "巣穴に入り始め、これ以上なら出てくる水温（℃）【仮定】",
+          "max": 25,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "coolRate": {
+          "default": 0.02,
+          "label": "涼しい時に、1 日に岸で巣穴に入る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "dryBank": {
+          "default": 0.35,
+          "label": "水が引いた岸で、1 日に巣穴に入る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "dryBed": {
+          "default": 0.15,
+          "label": "水が引いた沖で、1 日に巣穴に入る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        },
+        "fallingDepth": {
+          "default": 0.3,
+          "label": "水が引いている時に、巣穴に入り始める深さ（m）【仮定】",
+          "max": 2,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        },
+        "fallingRate": {
+          "default": 0.08,
+          "label": "水が引いている浅い所で、1 日に巣穴に入る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 9,
+          "type": "float"
+        },
+        "leaving": {
+          "default": 0.08,
+          "label": "1 日に巣穴から出る割合（いちばんよく動く時）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 10,
+          "type": "float"
+        },
+        "offshore": {
+          "default": 0.5,
+          "label": "沖で巣穴に入る割合（岸を 1 として）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "巣穴への出入り",
+      "order": 2
+    },
+    "death": {
+      "fields": {
+        "adultBase": {
+          "default": 0.0011,
+          "label": "成体が 1 日に死ぬ割合【仮定】",
+          "max": 0.1,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "adultCrowd": {
+          "default": 0.0004,
+          "label": "成体の混み合いで死ぬ割合（マスの 1 匹ごと）【仮定】",
+          "max": 0.05,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "adultDry": {
+          "default": 0.06,
+          "label": "水が引いた所で、成体が 1 日に死ぬ割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        },
+        "burrowBase": {
+          "default": 0.0006,
+          "label": "巣穴の中で 1 日に死ぬ割合【仮定】",
+          "max": 0.1,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        },
+        "burrowDryBank": {
+          "default": 0.002,
+          "label": "水が引いた岸の巣穴で、1 日に死ぬ割合の上乗せ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 9,
+          "type": "float"
+        },
+        "burrowDryBed": {
+          "default": 0.012,
+          "label": "水が引いた沖の巣穴で、1 日に死ぬ割合の上乗せ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 10,
+          "type": "float"
+        },
+        "hunger": {
+          "default": 0.0012,
+          "label": "食べ物がない時に、成体が死ぬ割合の上乗せ【仮定】",
+          "max": 0.1,
+          "min": 0,
+          "order": 11,
+          "type": "float"
+        },
+        "hungerPlant": {
+          "default": 3,
+          "label": "水草が空腹をやわらげる強さ【仮定】",
+          "max": 50,
+          "min": 0,
+          "order": 12,
+          "type": "float"
+        },
+        "hungerPrey": {
+          "default": 0.15,
+          "label": "稚ザリと S を食べて空腹がやわらぐ強さ【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 13,
+          "type": "float"
+        },
+        "youngActive": {
+          "default": 0.008,
+          "label": "稚ザリと S が死ぬ割合の、よく動く時の上乗せ【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "youngBase": {
+          "default": 0.003,
+          "label": "稚ザリと S が 1 日に死ぬ割合（動かない時）【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "youngCrowd": {
+          "default": 0.0006,
+          "label": "稚ザリと S の混み合いで死ぬ割合（マスの 1 匹ごと）【仮定】",
+          "max": 0.05,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "youngDry": {
+          "default": 0.25,
+          "label": "水が引いた所で、稚ザリと S が 1 日に死ぬ割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "死ぬ割合",
+      "order": 4
+    },
+    "grazing": {
+      "fields": {
+        "halfCover": {
+          "default": 0.05,
+          "label": "食べる速さが半分に落ちる、水草の割合【仮定】",
+          "max": 1,
+          "min": 0.001,
+          "order": 3,
+          "type": "float"
+        },
+        "rate": {
+          "default": 0.006,
+          "label": "動いている成体 1 匹が、1 日に減らす水草【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "youngShare": {
+          "default": 0.25,
+          "label": "稚ザリと S 1 匹の食べる量（成体を 1 として）【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "水草を食べる",
+      "order": 8
+    },
+    "growth": {
+      "fields": {
+        "fullAt": {
+          "default": 25,
+          "label": "いちばん速く育つ水温（℃）【推定 R97】",
+          "max": 35,
+          "min": 10,
+          "order": 2,
+          "type": "float"
+        },
+        "juvenileDays": {
+          "default": 30,
+          "label": "稚ザリから S になる日数（いちばん速く育つ時）【仮定】",
+          "max": 730,
+          "min": 1,
+          "order": 3,
+          "type": "float"
+        },
+        "mediumDays": {
+          "default": 180,
+          "label": "M から L になる日数（いちばん速く育つ時）【仮定】",
+          "max": 3650,
+          "min": 1,
+          "order": 5,
+          "type": "float"
+        },
+        "startsAt": {
+          "default": 15,
+          "label": "育ち始める水温（℃）【推定 R97】",
+          "max": 30,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "subadultDays": {
+          "default": 15,
+          "label": "S から M になる日数（いちばん速く育つ時）【仮定】",
+          "max": 730,
+          "min": 1,
+          "order": 4,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "育つ速さ",
+      "order": 3
+    },
+    "movement": {
+      "fields": {
+        "adultStep": {
+          "default": 0.6,
+          "label": "成体が 1 日に隣のマスへ動く割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "bankWeight": {
+          "default": 1.3,
+          "label": "岸のそばのすみやすさ（沖を 1 として）【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 9,
+          "type": "float"
+        },
+        "comeBack": {
+          "default": 0.7,
+          "label": "陸へ逃げたもののうち、水が戻ると帰る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 11,
+          "type": "float"
+        },
+        "damWeight": {
+          "default": 1.5,
+          "label": "堤のそばのすみやすさ（沖を 1 として）【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        },
+        "deepWeight": {
+          "default": 0.45,
+          "label": "深さ 1m より深い所のすみやすさ【推定 R55】",
+          "max": 10,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "dryStep": {
+          "default": 0.9,
+          "label": "水が引いた所から、水のある方へ動く割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "flee": {
+          "default": 0.3,
+          "label": "水が引いた所から、成体が 1 日に陸へ逃げる割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 10,
+          "type": "float"
+        },
+        "middleWeight": {
+          "default": 1,
+          "label": "深さ 0.5m から 1m のすみやすさ【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "plantWeight": {
+          "default": 1.5,
+          "label": "水草ですみやすくなる強さ【推定 R105】",
+          "max": 10,
+          "min": 0,
+          "order": 7,
+          "type": "float"
+        },
+        "shallowWeight": {
+          "default": 1.6,
+          "label": "深さ 0.5m 未満のすみやすさ【推定 R105】",
+          "max": 10,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        },
+        "youngStep": {
+          "default": 0.2,
+          "label": "稚ザリと S が 1 日に隣のマスへ動く割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "歩いて広がる",
+      "order": 7
+    },
+    "predation": {
+      "fields": {
+        "cannibalism": {
+          "default": 0.006,
+          "label": "共食いで 1 日に死ぬ割合（マスの成体 1 匹ごと）【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "carp": {
+          "default": 0.0036,
+          "label": "コイに 1 日に食べられる割合（混みぐあい 1 の時）【仮定】",
+          "max": 0.2,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "preyJuvenile": {
+          "default": 0.9,
+          "label": "稚ザリの狙われやすさ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 2,
+          "type": "float"
+        },
+        "preySubadult": {
+          "default": 0.4,
+          "label": "S の狙われやすさ【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "refuge": {
+          "default": 4,
+          "label": "水草に隠れて、食べられにくくなる強さ【仮定】",
+          "max": 50,
+          "min": 0,
+          "order": 4,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "食べられる割合",
+      "order": 5
+    }
+  },
+  "version": 1
+}

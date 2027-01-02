@@ -5,9 +5,19 @@ mod CatalogClips {
     use World.Mouse
     use fge::{Camera3d, GameCatalog, Vec2}
 
-    pub def all(): List[GameCatalog.Clip[World.World]] = List.map(rule, List.filter(k -> k != Kind.Light, GameCatalog.Entry.all()))
+    pub def all(): List[GameCatalog.Clip[World.World]] = List.map(rule, List.filter(hasClip, GameCatalog.Entry.all()))
 
-    def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
+    /// 動く説明のあるルールか。ほかは、止まった場面の絵で見せる。
+    def hasClip(k: Kind): Bool = match k {
+        case Kind.Light => false
+        case Kind.Crew => false
+        case Kind.Habit => false
+        case Kind.Survival => false
+        case Kind.Breeding => false
+        case _ => true
+    }
+
+    def still(): World.Input = { way = Vec2.zero(), cursor = Vec2.zero(), mouse = Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()), ecology = EcologyDoc.defaults() }
 
     /// 谷の池の、いちばん手前の罠が画面のどこにあるか。
     def trapSpot(w: World.World): Vec2.Vec2 = match World.sessionOf(w) |> Option.flatMap(s -> List.head(s#village#ponds)) {

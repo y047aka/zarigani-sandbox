@@ -7,7 +7,7 @@ mod World {
     use Village.{Report, Told, Village}
     use fge::{Camera3d, Num, Sort, Vec2, Vec3}
 
-    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command], tune = TuneDoc.Rec }
+    pub type alias Input = { way = Vec2.Vec2, cursor = Vec2.Vec2, mouse = Mouse, isOnUi = Bool, wheel = Float64, commands = List[Command], tune = TuneDoc.Rec, ecology = EcologyDoc.Doc }
 
     /// 左のボタン。Clicked は部品の無い所を、OnStick は歩くスティックの上で押している間。ほかの部品の上で押した分は Held になる。
     pub enum Mouse with Eq, ToString { case Up case Clicked case OnStick case Held }
@@ -93,12 +93,14 @@ mod World {
 
     pub def initial(): World = { t = 0.0, screen = Screen.Title(preview(Site.Terrace)), quit = Quit.Playing }
 
+    def fresh(law: EcologyDoc.Doc, site: Site): List[Pond.Pond] = List.map(s -> Pond.untended(law, Site.chart(s), 7), Village.pondsOf(site))
+
     /// 表紙に見せる、手入れを始める前の池。
     def preview(site: Site): Village =
-        Village.open(site, List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)), Set#{}, 0)
+        Village.open(site, fresh(EcologyDoc.defaults(), site), Set#{}, 0)
 
     def depart(site: Site, known: Set[Skill], points: Int32, w: World): World =
-        { screen = Screen.Travel({ site = site, known = known, points = points, day = 0, ponds = List.map(s -> Pond.untended(Site.chart(s), 7), Village.pondsOf(site)) }) | w }
+        { screen = Screen.Travel({ site = site, known = known, points = points, day = 0, ponds = fresh(EcologyDoc.defaults(), site) }) | w }
 
     // ---- 読む ----
 
@@ -153,11 +155,15 @@ mod World {
         if (w#quit != Quit.Playing) w
         else match w#screen {
             case Screen.Title(_) => w
-            case Screen.Travel(t) => travel(input#tune, t, w)
+            case Screen.Travel(t) => travel(input#tune, if (t#day == 0) under(input#ecology, t) else t, w)
             case Screen.Play(s) => { screen = Screen.Play(play(input, w#t, dt, cameraOf(w), s)) | w }
         }
 
     def daysPerFrame(): Int32 = 12
+
+    // WhyNot: 途中の池の値を差し替えない。始めの 3 年と手入れの年で値が違うと、どちらの値の結果か分からない。
+    /// 読み込んだ生態の値で 3 年を始める。
+    def under(law: EcologyDoc.Doc, t: Trip): Trip = { ponds = fresh(law, t#site) | t }
 
     def travel(tune: TuneDoc.Rec, t: Trip, w: World): World =
         let last = Int32.min(Pond.spinUpDays(), t#day + daysPerFrame());

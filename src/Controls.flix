@@ -20,7 +20,7 @@ mod Controls {
             else if (frame#mouseClicked and List.isEmpty(frame#uiUnderCursor)) Mouse.Clicked else Mouse.Held;
         let keyed = { x = axis(held(k#left), held(k#right)), y = axis(held(k#up), held(k#down)) };
         { way = if (Vec2.isZeroApprox(keyed)) WalkPad.ofStick(frame#leftStick) else keyed,
-          cursor = frame#cursor, mouse = mouse, isOnUi = List.exists(isPart, frame#uiUnderCursor), wheel = frame#wheel, tune = TuneDoc.rec(res#tune),
+          cursor = frame#cursor, mouse = mouse, isOnUi = List.exists(isPart, frame#uiUnderCursor), wheel = frame#wheel, tune = TuneDoc.rec(res#tune), ecology = res#ecology,
           commands = when(hit(k#menu) or (App.justPressed(GameEngine.Key.Escape, frame) and not onTitle), Command.ToggleMenu)
               ::: when(hit(k#skills), Command.OpenSkills) ::: when(hit(k#layer), Command.ToggleLayers) }
 

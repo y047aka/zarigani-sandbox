@@ -93,6 +93,13 @@
         "role": "tuning"
       },
       {
+        "id": "ecology",
+        "pattern": "assets/zarigani.ecology.json",
+        "title": "ザリガニの生態（動き・成長・死亡・繁殖・移動）",
+        "schema": "assets/ecology.schema.json",
+        "role": "tuning"
+      },
+      {
         "id": "words",
         "pattern": "assets/zarigani.words.json",
         "title": "長い文（池・できごと・スキル・困りごと・資料）",

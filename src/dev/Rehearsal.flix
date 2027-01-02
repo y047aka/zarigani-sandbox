@@ -3,18 +3,18 @@ mod Rehearsal {
     use Site.Site
     use Story.Story
     use Village.Village
-    use fge::Vec2
+    use fge::{Num, Vec2}
 
     // WhyNot: 遊びと同じ 3 年を待たない。描き出しの場面は、ほうっておいた池のあらましが合えばよいので 1 年で切り上げる。
     pub def openedAt(site: Site): Village =
-        let ponds = List.map(s -> List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(Site.chart(s), 7), List.range(Pond.spinUpDays() - 364, Pond.spinUpDays() + 1)), Village.pondsOf(site));
+        let ponds = List.map(s -> List.foldLeft((p, d) -> Pond.neglect(d, p), Pond.untended(EcologyDoc.defaults(), Site.chart(s), 7), List.range(Pond.spinUpDays() - 364, Pond.spinUpDays() + 1)), Village.pondsOf(site));
         let known = Skill.starting(site);
         Village.open(site, ponds, known, Skill.costOf(known))
 
     /// 池の大きさごとの匹数の、1 回の移動の前と後。
     pub def moved(site: Site): (List[Float64], List[Float64]) =
         let v = openedAt(site);
-        let p = List.head(v#ponds) |> Option.getWithDefault(Pond.untended(Site.chart(site), 7));
+        let p = List.head(v#ponds) |> Option.getWithDefault(Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7));
         let counts = ps -> List.map(cl -> Census.get(cl, Field.sumOf(ps)), Census.classes());
         (counts(p#patches), counts(Field.move(Pond.dayOf(Village.envOf(0, v), p), p#traps, p#patches)))
 
@@ -29,9 +29,19 @@ mod Rehearsal {
         }, s0, List.range(0, days));
         { screen = World.Screen.Play({ folk = Folk.step(TuneDoc.rec(TuneDoc.defaults()), s#village, 0.0, Nil) | s }) | w }
 
+    /// 表紙から、その生態の値で 3 年を早送りし終えた所。
+    def arrived(law: EcologyDoc.Doc): World.World =
+        let input = { ecology = law | steering(Vec2.zero()) };
+        List.foldLeft((acc, _) -> World.step(input, 0.1, acc), World.press(World.Press.Depart, World.initial()), List.range(0, 93))
+
+    /// 早送りし終えた池の、稚ザリと S の数（四捨五入）と、成体がいるか。
+    pub def survivorsUnder(law: EcologyDoc.Doc): (Int32, Bool) =
+        let c = List.map(Pond.census, World.villageOf(arrived(law))#ponds) |> Census.sum;
+        (Num.roundInt(Census.immature(c)), Census.adults(c) > 1.0)
+
     /// 歩く向きのほかは、何も押していない入力。
     pub def steering(way: Vec2.Vec2): World.Input =
-        { way = way, cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()) }
+        { way = way, cursor = Vec2.zero(), mouse = World.Mouse.Up, isOnUi = false, wheel = 0.0, commands = Nil, tune = TuneDoc.rec(TuneDoc.defaults()), ecology = EcologyDoc.defaults() }
 
     /// way の向きへ、0.05 秒ずつ frames コマ歩いた所。
     pub def walked(way: Vec2.Vec2, frames: Int32, w: World.World): World.World =
@@ -48,7 +58,7 @@ mod Rehearsal {
     pub def shift(seconds: Int32): Shift =
         let dt = 0.1;
         let known = Set#{Skill.Skill.DipNetting, Skill.Skill.NetSquad, Skill.Skill.BurrowDigging, Skill.Skill.BurrowSquad, Skill.Skill.CageTrapping, Skill.Skill.TrapSquad};
-        let v = Village.open(Site.Valley, Pond.untended(Site.chart(Site.Valley), 7) :: Nil, known, Skill.costOf(known));
+        let v = Village.open(Site.Valley, Pond.untended(EcologyDoc.defaults(), Site.chart(Site.Valley), 7) :: Nil, known, Skill.costOf(known));
         let tune = TuneDoc.rec(TuneDoc.defaults());
         let frames = List.scanLeft((folk, _) -> Folk.step(tune, v, dt, folk), Folk.step(tune, v, 0.0, Nil), List.range(0, seconds * 10));
         let paces = List.zip(frames, List.drop(1, frames)) |> List.flatMap(x -> List.zipWith((a, b) -> Folk.far(Folk.between(a#at, b#at)) / dt, fst(x), snd(x)));

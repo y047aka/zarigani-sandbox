@@ -8,7 +8,7 @@ mod Field {
     pub type alias Patch = { plant = Float64, cray = Census }
 
     /// その日の水のようす。tiles の岸は、水が引いて新しくできた水ぎわを映す。
-    pub type alias Day = { chart = Chart, drawdown = Float64, tiles = Vector[Tile], warmth = Vector[Float64], fence = List[Int32], activity = Float64 }
+    pub type alias Day = { chart = Chart, drawdown = Float64, tiles = Vector[Tile], warmth = Vector[Float64], fence = List[Int32], activity = Float64, law = EcologyDoc.Doc }
 
     pub def footingAt(k: Int32, d: Day): Footing = Site.footing(d#drawdown, Vector.get(k, d#tiles))
 
@@ -55,28 +55,33 @@ mod Field {
             List.foldLeft((acc, k) -> addCray(k, share, acc), cleared, outside)
         }
 
-    /// 水が引いた所から、動ける成体の 3 割が陸へ逃げる。
+    /// 水が引いた所から、動ける成体の一部が陸へ逃げる。
     pub def fleeing(d: Day, ps: Vector[Patch]): (Vector[Patch], Census) =
+        let share = EcologyDoc.rec(d#law)#movement#flee;
         let gone = Vector.mapWithIndex((k, p) -> if (isWet(k, d)) Census.empty() else Census.map((cl, v) -> match cl {
-            case Class.Adult(_, Phase.Active) => 0.3 * v
+            case Class.Adult(_, Phase.Active) => share * v
             case _ => 0.0
         }, p#cray), ps);
         (Vector.zipWith((p, g) -> { cray = Census.without(g, p#cray) | p }, ps, gone), Vector.foldLeft(Census.add, Census.empty(), gone))
 
     /// 居心地のよい隣のマスへ散っていく。罠の餌は、M を除く動く個体を引き寄せる。
     pub def move(d: Day, traps: Map[Int32, Trap], ps: Vector[Patch]): Vector[Patch] =
+        let m = EcologyDoc.rec(d#law)#movement;
+        // WhyNot: マスごとに m から引き直さない。欄を引く手間が、マスの数だけ毎日かさむ。
+        let (shallow, middle, deep) = (m#shallowWeight, m#middleWeight, m#deepWeight);
+        let (dam, bank, plants) = (m#damWeight, m#bankWeight, m#plantWeight);
         let comfort = Vector.mapWithIndex((k, p) ->
             if (isFenced(k, d)) 0.0
             else match footingAt(k, d) {
                 case Footing.Exposed => 0.0
                 case Footing.Submerged(depth) =>
-                    let zone = if (depth < 0.5) 1.6 else if (depth < 1.0) 1.0 else 0.45;
+                    let zone = if (depth < 0.5) shallow else if (depth < 1.0) middle else deep;
                     let shore = match Vector.get(k, d#tiles)#shore {
-                        case Shore.Dam => 1.5
-                        case Shore.Natural => 1.3
+                        case Shore.Dam => dam
+                        case Shore.Natural => bank
                         case Shore.Offshore => 1.0
                     };
-                    zone * (1.0 + 1.5 * p#plant) * shore
+                    zone * (1.0 + plants * p#plant) * shore
             }, ps);
         let baited = Vector.mapWithIndex((k, w) -> match (Map.get(k, traps), footingAt(k, d)) {
             case (Some(t), Footing.Submerged(depth)) => w * Trap.attraction(d#activity, Trap.siting(Vector.get(k, d#tiles)#shore, depth), t)
@@ -85,22 +90,23 @@ mod Field {
         let plain = spread(d, comfort);
         let lured = spread(d, baited);
         let col = cl -> Vector.map(p -> Census.get(cl, p#cray), ps);
-        let j = lured(0.2, col(Class.Juvenile));
-        let s = lured(0.2, col(Class.Subadult));
-        let m = plain(0.6, col(Class.Adult(Build.Medium, Phase.Active)));
-        let l = lured(0.6, col(Class.Adult(Build.Large, Phase.Active)));
+        let juveniles = lured(m#youngStep, col(Class.Juvenile));
+        let subadults = lured(m#youngStep, col(Class.Subadult));
+        let mediums = plain(m#adultStep, col(Class.Adult(Build.Medium, Phase.Active)));
+        let larges = lured(m#adultStep, col(Class.Adult(Build.Large, Phase.Active)));
         Vector.mapWithIndex((k, p) -> {
             let Census.Of(_, _, _, mb, me, _, lb, le) = p#cray;
-            { cray = Census.Of(Vector.get(k, j), Vector.get(k, s), Vector.get(k, m), mb, me, Vector.get(k, l), lb, le) | p }
+            { cray = Census.Of(Vector.get(k, juveniles), Vector.get(k, subadults), Vector.get(k, mediums), mb, me, Vector.get(k, larges), lb, le) | p }
         }, ps)
 
     def spread(d: Day, weight: Vector[Float64]): (Float64, Vector[Float64]) -> Vector[Float64] =
         let near = Vector.map(t -> List.foldLeft((s, n) -> s + Vector.get(n, weight), 0.0, t#near), d#tiles);
+        let dryStep = EcologyDoc.rec(d#law)#movement#dryStep;
         (base, field) -> {
             // WhyNot: 干上がったマスでも同じ割合にしない。水の引いた所からは、ほとんどが水のある方へ歩く。
             let leaving = Vector.mapWithIndex((k, v) ->
                 if (Vector.get(k, near) <= 0.0) 0.0
-                else v * (if (Vector.get(k, weight) == 0.0) 0.9 else base * d#activity), field);
+                else v * (if (Vector.get(k, weight) == 0.0) dryStep else base * d#activity), field);
             let flux = Vector.zipWith((v, w) -> if (w > 0.0) v / w else 0.0, leaving, near);
             Vector.mapWithIndex((k, t) ->
                 Vector.get(k, field) - Vector.get(k, leaving)
@@ -115,7 +121,7 @@ mod Field {
                 case Footing.Exposed => (field, done)
                 case Footing.Submerged(depth) =>
                     let t = Vector.get(k, d#tiles);
-                    let pull = Crayfish.activity(Vector.get(k, d#warmth)) * Trap.siting(t#shore, depth);
+                    let pull = Crayfish.activity(d#law, Vector.get(k, d#warmth)) * Trap.siting(t#shore, depth);
                     let reach = Trap.catchment(trap) |> List.filterMap(o -> Site.cellAt(t#x + fst(o), t#y + snd(o), d#chart)) |> List.filter(c -> isWet(c, d));
                     let (field1, inside) = List.foldLeft((a, c) -> {
                         let (f, held) = a;
@@ -132,11 +138,12 @@ mod Field {
         let (n, s0) = Dice.whole(Vector.foldLeft((a, b) -> a + b, 0.0, mothers), seed);
         if (n == 0) (ps, 0, 0.0, s0)
         else {
+            let r = EcologyDoc.rec(d#law)#breeding;
             let nests = Vector.mapWithIndex((k, w) -> (w, k), mothers) |> Vector.filter(p -> fst(p) > 0.0) |> Vector.toList;
             let (field, born, s1) = List.foldLeft((acc, _) -> {
                 let (f, b, s) = acc;
                 let (nest, sa) = Dice.weighted(nests, s);
-                let (size, sb) = Dice.between(200.0, 400.0, sa);
+                let (size, sb) = Dice.between(r#broodLeast, r#broodMost, sa);
                 match nest { case None => (f, b, sb) case Some(k) => (hatchAt(d, k, size, f), b + size, sb) }
             }, (ps, 0.0, s0), List.range(0, n));
             (field, n, born, s1)
@@ -152,13 +159,14 @@ mod Field {
     pub type alias Growing = { temperature = Float64, activity = Float64, seeds = Float64, isDrained = Bool, carp = Float64, turbidity = Float64 }
 
     /// 水草の 1 日。ザリガニの食害・コイの掘り返し・濁りによる光不足で減る。
-    pub def grow(g: Growing, isFenced: Bool, t: Tile, f: Footing, p: Patch): Float64 =
+    pub def grow(law: EcologyDoc.Doc, g: Growing, isFenced: Bool, t: Tile, f: Footing, p: Patch): Float64 =
         let v = p#plant;
         match f {
             case Footing.Exposed => v * (1.0 - (if (g#isDrained) 0.01 else 0.001))
             case Footing.Submerged(_) =>
+                let e = EcologyDoc.rec(law)#grazing;
                 let warm = Num.clamp01((g#temperature - 12.0) / 10.0);
-                let grazing = if (isFenced) 0.0 else 0.006 * g#activity * (Census.active(p#cray) + 0.25 * Census.immature(p#cray)) * v / (v + 0.05);
+                let grazing = if (isFenced) 0.0 else e#rate * g#activity * (Census.active(p#cray) + e#youngShare * Census.immature(p#cray)) * v / (v + e#halfCover);
                 let growth = Water.light(g#turbidity, f) * (0.035 * warm * v * (1.0 - v / t#ceiling) + (0.0006 + g#seeds) * warm * t#ceiling);
                 let dying = 0.0012 * g#carp * g#activity * v + (if (g#temperature < 10.0) 0.003 * v else 0.0);
                 Num.clamp(0.0, t#ceiling, v + growth - grazing - dying)

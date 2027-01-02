@@ -172,7 +172,7 @@ mod SceneView {
 
     def crayfish(v: In, o: Place, d: Field.Day): List[Many] =
         let swarm = (most, countOf, k) -> {
-            let warm = Crayfish.activity(Vector.get(k, d#warmth));
+            let warm = Crayfish.activity(d#law, Vector.get(k, d#warmth));
             let n = if (warm < 0.08) 0 else shown(countOf(Vector.get(k, o#p#patches)#cray) * warm, most, scatter(k, 31));
             List.map(i -> {
                 let (a, b, c) = (scatter(k, i * 7 + most), scatter(k, i * 7 + most + 1), scatter(k, i * 7 + most + 2));
