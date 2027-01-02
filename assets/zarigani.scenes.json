@@ -79,6 +79,12 @@
       "tags": []
     },
     {
+      "name": "layer_oxygen",
+      "title": "底の酸素",
+      "desc": "夏の谷あいの池。堤に近い深みで、底の酸素が少ない。",
+      "tags": []
+    },
+    {
       "name": "layer_list",
       "title": "情報の一覧",
       "desc": "池に重ねる情報を選ぶ一覧。",

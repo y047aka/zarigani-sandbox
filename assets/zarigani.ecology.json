@@ -78,5 +78,17 @@
     "preySubadult": 0.4,
     "refuge": 4
   },
-  "version": 1
+  "version": 1,
+  "water": {
+    "daySwing": 2.5,
+    "demand": 1.5,
+    "demandHeat": 1.07,
+    "layersFrom": 15,
+    "layersFull": 25,
+    "mixedDepth": 1,
+    "mixingScale": 0.5,
+    "plantSwing": 1.5,
+    "settling": 0.6,
+    "swingDepth": 0.5
+  }
 }

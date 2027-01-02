@@ -177,14 +177,15 @@ mod Field {
         if (t#ceiling >= 0.6) { plant = Float64.min(t#ceiling, p#plant + 0.12 * t#ceiling) | p } else p
 
     /// 池全体の期待値から、抽選で決まった 1 匹を取り上げる。そのマスに足りない分は、ほかのマスから薄く引く。
-    pub def takeOne(k: Int32, cl: Class, ps: Vector[Patch]): Vector[Patch] =
+    /// 池じゅうの期待値を足しても 1 匹に届かない時の、足りない分も返す。
+    pub def takeOne(k: Int32, cl: Class, ps: Vector[Patch]): (Vector[Patch], Float64) =
         let here = Census.get(cl, Vector.get(k, ps)#cray);
         let near = Float64.min(1.0, here);
         let elsewhere = Float64.max(0.0, Vector.foldLeft((s, p) -> s + Census.get(cl, p#cray), 0.0, ps) - here);
         let far = Float64.min(1.0 - near, elsewhere);
         let thinned = if (far <= 0.0) ps
             else Vector.mapWithIndex((i, p) -> if (i == k) p else { cray = Census.update(cl, v -> v * (1.0 - far / elsewhere), p#cray) | p }, ps);
-        updateAt(k, p -> { cray = Census.update(cl, v -> Float64.max(0.0, v - near), p#cray) | p }, thinned)
+        (updateAt(k, p -> { cray = Census.update(cl, v -> Float64.max(0.0, v - near), p#cray) | p }, thinned), 1.0 - near - far)
 
     /// 1 回に捕れる期待値。cap が 1 回に手に取れる上限、ease がそのマスの捕りやすさ。
     pub def pick(cap: Float64, ease: Float64, found: Census): Census =

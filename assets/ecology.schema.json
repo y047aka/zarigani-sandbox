@@ -54,7 +54,7 @@
       },
       "kind": "record",
       "label": "動きの活発さ",
-      "order": 1
+      "order": 2
     },
     "breeding": {
       "fields": {
@@ -141,7 +141,7 @@
       },
       "kind": "record",
       "label": "繁殖",
-      "order": 6
+      "order": 7
     },
     "burrow": {
       "fields": {
@@ -228,7 +228,7 @@
       },
       "kind": "record",
       "label": "巣穴への出入り",
-      "order": 2
+      "order": 3
     },
     "death": {
       "fields": {
@@ -339,7 +339,7 @@
       },
       "kind": "record",
       "label": "死ぬ割合",
-      "order": 4
+      "order": 5
     },
     "grazing": {
       "fields": {
@@ -370,7 +370,7 @@
       },
       "kind": "record",
       "label": "水草を食べる",
-      "order": 8
+      "order": 9
     },
     "growth": {
       "fields": {
@@ -417,7 +417,7 @@
       },
       "kind": "record",
       "label": "育つ速さ",
-      "order": 3
+      "order": 4
     },
     "movement": {
       "fields": {
@@ -512,7 +512,7 @@
       },
       "kind": "record",
       "label": "歩いて広がる",
-      "order": 7
+      "order": 8
     },
     "predation": {
       "fields": {
@@ -559,7 +559,94 @@
       },
       "kind": "record",
       "label": "食べられる割合",
-      "order": 5
+      "order": 6
+    },
+    "water": {
+      "fields": {
+        "daySwing": {
+          "default": 2.5,
+          "label": "水面近くの、昼と夜の水温の、平均との差（℃）【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 1,
+          "type": "float"
+        },
+        "demand": {
+          "default": 1.5,
+          "label": "底の泥が使う酸素（20℃・mg/L）【仮定】",
+          "max": 20,
+          "min": 0,
+          "order": 3,
+          "type": "float"
+        },
+        "demandHeat": {
+          "default": 1.07,
+          "label": "水温が 1℃上がるごとに、泥が使う酸素が増える倍率【仮定】",
+          "max": 1.3,
+          "min": 1,
+          "order": 4,
+          "type": "float"
+        },
+        "layersFrom": {
+          "default": 15,
+          "label": "深い所の水が混ざりにくくなり始める水温（℃）【仮定】",
+          "max": 30,
+          "min": 0,
+          "order": 6,
+          "type": "float"
+        },
+        "layersFull": {
+          "default": 25,
+          "label": "深い所の水がいちばん混ざりにくくなる水温（℃）【仮定】",
+          "max": 40,
+          "min": 5,
+          "order": 7,
+          "type": "float"
+        },
+        "mixedDepth": {
+          "default": 1,
+          "label": "夏も上の水とよく混ざる深さ（m）【推定 R118】",
+          "max": 5,
+          "min": 0,
+          "order": 8,
+          "type": "float"
+        },
+        "mixingScale": {
+          "default": 0.5,
+          "label": "それより深い所で、混ざり方がおよそ 3 分の 1 に減る深さ（m）【仮定】",
+          "max": 5,
+          "min": 0.05,
+          "order": 9,
+          "type": "float"
+        },
+        "plantSwing": {
+          "default": 1.5,
+          "label": "水草でおおわれた所の、昼に増え夜に減る酸素（mg/L）【仮定】",
+          "max": 10,
+          "min": 0,
+          "order": 10,
+          "type": "float"
+        },
+        "settling": {
+          "default": 0.6,
+          "label": "池干しで締まった泥で、使う酸素が減る割合【仮定】",
+          "max": 1,
+          "min": 0,
+          "order": 5,
+          "type": "float"
+        },
+        "swingDepth": {
+          "default": 0.5,
+          "label": "昼と夜の差が、およそ 3 分の 1 に減る深さ（m）【仮定】",
+          "max": 5,
+          "min": 0.05,
+          "order": 2,
+          "type": "float"
+        }
+      },
+      "kind": "record",
+      "label": "水温と酸素",
+      "order": 1
     }
   },
   "version": 1

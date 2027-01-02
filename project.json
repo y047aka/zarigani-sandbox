@@ -31,7 +31,7 @@
     {"name": "bgm_winter", "path": "atelier/bgm/bgm_winter.wav", "looping": true}
   ],
   "// shots": "render の場面の名前（source of truth は Shots.names。ここは bin/fge render の使い方に出す写し）。場面を足したら Shots.names と一緒にここも足す",
-  "shots": ["title", "travel", "terrace", "splash", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "spring", "autumn", "snow", "layer", "layer_list", "skills", "report", "report_past", "report_sizes", "report_pond", "report_pair", "waters", "story", "winter_talk", "library", "quit"],
+  "shots": ["title", "travel", "terrace", "splash", "valley", "valley_late", "fringe", "fringe_clear", "winter_pond", "spring", "autumn", "snow", "layer", "layer_oxygen", "layer_list", "skills", "report", "report_past", "report_sizes", "report_pond", "report_pair", "waters", "story", "winter_talk", "library", "quit"],
   "// web": "音はどれも後から取る（届くまでは鳴らないだけで、始めるのを待たせない）。並びは、先に使う物から。太字も後から取り、届くまでは細い方の字で出す",
   "web": {
     "// virtualPad": "指の当たり。絵は src/ui/WalkPad.flix が描き、その同じ所に見えない当たりを重ねる（歩きながら別の指で罠を押せる）。歩けない画面では off に替わる（src/Game.flix）。off の 1 個は画面の隅の点で、全部消すと頁が左右に帯を空けて画面を縮めるので置いてある",

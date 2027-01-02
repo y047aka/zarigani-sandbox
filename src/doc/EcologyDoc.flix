@@ -3,6 +3,7 @@ mod EcologyDoc {
     use fge::{DocField, DocSpec}
 
     // WhyNot: 全部の欄を 1 枚の record に並べない。欄が多いほど引くのが遅く、マスごとの計算が重くなる。
+    pub type alias Water = { daySwing = Float64, swingDepth = Float64, demand = Float64, demandHeat = Float64, settling = Float64, layersFrom = Float64, layersFull = Float64, mixedDepth = Float64, mixingScale = Float64, plantSwing = Float64 }
     pub type alias Activity = { stillBelow = Float64, fullFrom = Float64, hotAbove = Float64, stillLevel = Float64, hotSlope = Float64, hotLevel = Float64 }
     pub type alias Burrow = { coolBelow = Float64, coldBelow = Float64, coolRate = Float64, coldRate = Float64, offshore = Float64, dryBank = Float64, dryBed = Float64, fallingDepth = Float64, fallingRate = Float64, leaving = Float64 }
     pub type alias Growth = { startsAt = Float64, fullAt = Float64, juvenileDays = Float64, subadultDays = Float64, mediumDays = Float64 }
@@ -13,7 +14,7 @@ mod EcologyDoc {
     pub type alias Grazing = { rate = Float64, youngShare = Float64, halfCover = Float64 }
 
     // WhyNot: record のまま外へ出さない。型検査が record を展開しないため enum で包む。
-    pub type alias Rec = { activity = Activity, burrow = Burrow, growth = Growth, death = Death, predation = Predation, breeding = Breeding, movement = Movement, grazing = Grazing }
+    pub type alias Rec = { water = Water, activity = Activity, burrow = Burrow, growth = Growth, death = Death, predation = Predation, breeding = Breeding, movement = Movement, grazing = Grazing }
     pub enum Doc(Rec)
     pub def rec(d: Doc): Rec = match d { case Doc.Doc(r) => r }
 
@@ -24,6 +25,7 @@ mod EcologyDoc {
     pub def defaults(): Doc = Doc.Doc(defaultRec())
 
     def defaultRec(): Rec = {
+        water = { daySwing = 2.5, swingDepth = 0.5, demand = 1.5, demandHeat = 1.07, settling = 0.6, layersFrom = 15.0, layersFull = 25.0, mixedDepth = 1.0, mixingScale = 0.5, plantSwing = 1.5 },
         activity = { stillBelow = 8.0, fullFrom = 20.0, hotAbove = 30.0, stillLevel = 0.03, hotSlope = 0.12, hotLevel = 0.5 },
         burrow = { coolBelow = 13.0, coldBelow = 10.0, coolRate = 0.02, coldRate = 0.06, offshore = 0.5, dryBank = 0.35, dryBed = 0.15, fallingDepth = 0.3, fallingRate = 0.08, leaving = 0.08 },
         growth = { startsAt = 15.0, fullAt = 25.0, juvenileDays = 30.0, subadultDays = 15.0, mediumDays = 180.0 },
@@ -35,6 +37,7 @@ mod EcologyDoc {
     }
 
     def spec(): DocSpec.Spec[Rec] = DocSpec.make("ecology", List#{
+        DocField.record("water", r -> r#water, (v, r) -> { water = v | r }, waterFields()) |> DocField.label("水温と酸素"),
         DocField.record("activity", r -> r#activity, (v, r) -> { activity = v | r }, activityFields()) |> DocField.label("動きの活発さ"),
         DocField.record("burrow", r -> r#burrow, (v, r) -> { burrow = v | r }, burrowFields()) |> DocField.label("巣穴への出入り"),
         DocField.record("growth", r -> r#growth, (v, r) -> { growth = v | r }, growthFields()) |> DocField.label("育つ速さ"),
@@ -44,6 +47,19 @@ mod EcologyDoc {
         DocField.record("movement", r -> r#movement, (v, r) -> { movement = v | r }, movementFields()) |> DocField.label("歩いて広がる"),
         DocField.record("grazing", r -> r#grazing, (v, r) -> { grazing = v | r }, grazingFields()) |> DocField.label("水草を食べる")
     })
+
+    def waterFields(): List[DocField.DocField[Water]] = List#{
+        DocField.float("daySwing", r -> r#daySwing, (v, r) -> { daySwing = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("水面近くの、昼と夜の水温の、平均との差（℃）【仮定】"),
+        DocField.float("swingDepth", r -> r#swingDepth, (v, r) -> { swingDepth = v | r }) |> DocField.range(0.05, 5.0) |> DocField.label("昼と夜の差が、およそ 3 分の 1 に減る深さ（m）【仮定】"),
+        DocField.float("demand", r -> r#demand, (v, r) -> { demand = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("底の泥が使う酸素（20℃・mg/L）【仮定】"),
+        DocField.float("demandHeat", r -> r#demandHeat, (v, r) -> { demandHeat = v | r }) |> DocField.range(1.0, 1.3) |> DocField.label("水温が 1℃上がるごとに、泥が使う酸素が増える倍率【仮定】"),
+        DocField.float("settling", r -> r#settling, (v, r) -> { settling = v | r }) |> DocField.range(0.0, 1.0) |> DocField.label("池干しで締まった泥で、使う酸素が減る割合【仮定】"),
+        DocField.float("layersFrom", r -> r#layersFrom, (v, r) -> { layersFrom = v | r }) |> DocField.range(0.0, 30.0) |> DocField.label("深い所の水が混ざりにくくなり始める水温（℃）【仮定】"),
+        DocField.float("layersFull", r -> r#layersFull, (v, r) -> { layersFull = v | r }) |> DocField.range(5.0, 40.0) |> DocField.label("深い所の水がいちばん混ざりにくくなる水温（℃）【仮定】"),
+        DocField.float("mixedDepth", r -> r#mixedDepth, (v, r) -> { mixedDepth = v | r }) |> DocField.range(0.0, 5.0) |> DocField.label("夏も上の水とよく混ざる深さ（m）【推定 R118】"),
+        DocField.float("mixingScale", r -> r#mixingScale, (v, r) -> { mixingScale = v | r }) |> DocField.range(0.05, 5.0) |> DocField.label("それより深い所で、混ざり方がおよそ 3 分の 1 に減る深さ（m）【仮定】"),
+        DocField.float("plantSwing", r -> r#plantSwing, (v, r) -> { plantSwing = v | r }) |> DocField.range(0.0, 10.0) |> DocField.label("水草でおおわれた所の、昼に増え夜に減る酸素（mg/L）【仮定】")
+    }
 
     def activityFields(): List[DocField.DocField[Activity]] = List#{
         DocField.float("stillBelow", r -> r#stillBelow, (v, r) -> { stillBelow = v | r }) |> DocField.range(0.0, 20.0) |> DocField.label("これより冷たいと、ほとんど動かない水温（℃）【推定 R97】"),

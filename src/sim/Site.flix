@@ -36,9 +36,9 @@ mod Site {
 
     pub def maxDrawdown(site: Site): Float64 = match site {
         case Site.Terrace => 0.6
-        case Site.Valley => 1.4
-        case Site.Fringe => 0.8
-        case Site.Lake => 1.4
+        case Site.Valley => 2.85
+        case Site.Fringe => 1.3
+        case Site.Lake => 2.85
     }
 
     /// 田んぼへ水を送る夏に下がる水位（m）。
@@ -97,10 +97,27 @@ mod Site {
     /// 満水のときの深さ（m）。岸の外では負。上流ほど浅い。
     def depthAt(site: Site, x: Float64, y: Float64): Float64 = depthBy(site, offshore(site, x, y), y)
 
+    /// 浅い棚から落ちこむ深み。dig は掘り下げる深さ（m）、shelf と full は岸からの距離（マス）で、shelf までが棚・full より先がいちばん深い。
+    /// 上流の端から start マスまでは浅場のままで、until マスまでに深くなりきる。
+    type alias Hollow = { dig = Float64, shelf = Float64, full = Float64, start = Float64, until = Float64 }
+
+    // WhyNot: 池ぜんたいを同じ割合で深くしない。歩ける浅場と、水草の育つ所が半分になってしまう。
+    def hollow(site: Site): Hollow = match site {
+        case Site.Terrace => { dig = 0.0, shelf = 1.0, full = 2.0, start = 0.0, until = 1.0 }
+        case Site.Valley => { dig = 1.5, shelf = 1.0, full = 4.5, start = 5.0, until = 17.0 }
+        case Site.Fringe => { dig = 0.6, shelf = 0.8, full = 3.2, start = 4.0, until = 9.0 }
+        case Site.Lake => { dig = 1.5, shelf = 1.0, full = 4.5, start = 6.0, until = 14.0 }
+    }
+
     /// 岸からの距離 away が分かっている点の、満水のときの深さ。
     pub def depthBy(site: Site, away: Float64, y: Float64): Float64 =
         let b = basin(site);
-        0.1 + b#slope * Float64.min(1.0, 0.0 - away / b#reach) * (0.35 + 0.65 * Num.clamp01((y - b#head) / (13.0 - b#head)))
+        let h = hollow(site);
+        let sink = smooth((0.0 - away - h#shelf) / (h#full - h#shelf)) * smooth((y - b#head - h#start) / (h#until - h#start));
+        h#dig * sink + 0.1 + b#slope * Float64.min(1.0, 0.0 - away / b#reach) * (0.35 + 0.65 * Num.clamp01((y - b#head) / (13.0 - b#head)))
+
+    /// 0 から 1 へ、両端をなだらかにしてつなぐ。
+    def smooth(x: Float64): Float64 = let t = Num.clamp01(x); t * t * (3.0 - 2.0 * t)
 
     /// 堤の長さの半分。堤の真ん中は盤の x = 11.5。
     pub def damHalf(site: Site): Float64 = match site {

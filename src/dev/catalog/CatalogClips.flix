@@ -11,6 +11,7 @@ mod CatalogClips {
     def hasClip(k: Kind): Bool = match k {
         case Kind.Light => false
         case Kind.Crew => false
+        case Kind.Waters => false
         case Kind.Habit => false
         case Kind.Survival => false
         case Kind.Breeding => false

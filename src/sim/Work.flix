@@ -74,15 +74,15 @@ mod Work {
                 let hoped = Field.pick(cap(tool, e), ease(k, p), found);
                 let (n, s0) = Dice.whole(Census.total(hoped), p#seed);
                 let odds = List.map(cl -> (Census.get(cl, hoped), cl), Census.classes()) |> List.filter(x -> fst(x) > 0.0);
-                let (patches, got, seed) = List.foldLeft((acc, _) -> {
-                    let (ps, c, s) = acc;
+                let (patches, got, short, seed) = List.foldLeft((acc, _) -> {
+                    let (ps, c, lack, s) = acc;
                     match Dice.weighted(odds, s) {
-                        case (None, next) => (ps, c, next)
-                        case (Some(cl), next) => (Field.takeOne(k, cl, ps), Census.update(cl, v -> v + 1.0, c), next)
+                        case (None, next) => (ps, c, lack, next)
+                        case (Some(cl), next) => let (left, x) = Field.takeOne(k, cl, ps); (left, Census.update(cl, v -> v + 1.0, c), lack + x, next)
                     }
-                }, (p#patches, Census.empty(), s0), List.range(0, n));
+                }, (p#patches, Census.empty(), 0.0, s0), List.range(0, n));
                 { patches = patches, seed = seed, wary = Map.insertWith((a, b) -> a + b, k, 1.0, p#wary) | p }
-                    |> Pond.book(m, got) |> Pond.pin(k, Census.total(got))
+                    |> Pond.lost(0.0 - short) |> Pond.book(m, got) |> Pond.pin(k, Census.total(got))
         }
 
     /// 自分の人物が 1 マスを探る。巣穴があれば先に掘り、罠があれば回収する。

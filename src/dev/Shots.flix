@@ -26,6 +26,7 @@ mod Shots {
         ("autumn", Rehearsal.playing(Site.Fringe, 193)) ::
         ("snow", Rehearsal.playing(Site.Terrace, 259)) ::
         ("layer", w -> World.press(World.Press.Show(World.Layer.Total), Rehearsal.playing(Site.Valley, 120, w))) ::
+        ("layer_oxygen", w -> World.press(World.Press.Show(World.Layer.Oxygen), Rehearsal.playing(Site.Valley, 80, w))) ::
         ("layer_list", w -> World.press(World.Press.ChooseLayer(true), Rehearsal.playing(Site.Valley, 60, w))) ::
         ("skills", opening(World.Panel.Menu(World.Tab.Skills), Site.Fringe, 60)) ::
         ("report", opening(World.Panel.Season, Site.Valley, 123)) ::

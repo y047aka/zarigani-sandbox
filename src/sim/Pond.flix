@@ -89,7 +89,8 @@ mod Pond {
     /// 陸へ逃げて、水が戻るのを待っているものも数える。
     pub def survivors(p: Pond): Float64 = Census.total(census(p)) + EcologyDoc.rec(p#law)#movement#comeBack * Census.total(p#ashore)
 
-    def lost(n: Float64, p: Pond): Pond = { tally = { died = p#tally#died + n | p#tally } | p }
+    /// 死んだ数を書き留める。期待値の端数を 1 匹として捕った時は、死んだと数えていた分が生きていたので、負の数で戻す。
+    pub def lost(n: Float64, p: Pond): Pond = { tally = { died = p#tally#died + n | p#tally } | p }
 
     // WhyNot: survivors で数えない。陸のものを少なく見積もるので、収支が合わない。
     /// いまいる数（罠の中と陸を含む）に出ていった数を足し、入ってきた数を引く。1 日進めても変わらない。
@@ -103,6 +104,20 @@ mod Pond {
         let dd = drawdown(e, p);
         { chart = p#chart, drawdown = dd, tiles = Field.shoreline(p#chart, dd, Water.isDrained(e#regime)),
           warmth = Field.warmth(p#chart, dd, e#day), fence = p#fence, activity = Crayfish.activity(p#law, Cal.waterTemperature(e#day)), law = p#law }
+
+    /// マス k の、昼と夜の水温。
+    pub def dayAndNight(k: Int32, d: Day): (Float64, Float64) =
+        WaterQuality.dayAndNight(d#law, Vector.get(k, d#warmth), depthOf(k, d))
+
+    /// マス k の、昼と夜明けの、底の酸素（mg/L）。
+    pub def bottomOxygen(k: Int32, e: Env, d: Day, p: Pond): (Float64, Float64) =
+        WaterQuality.bottomOxygen(d#law, { pond = Cal.waterTemperature(e#day), here = Vector.get(k, d#warmth), depth = depthOf(k, d),
+            plant = Vector.get(k, p#patches)#plant, settled = p#settled })
+
+    def depthOf(k: Int32, d: Day): Float64 = match Field.footingAt(k, d) {
+        case Footing.Submerged(depth) => depth
+        case Footing.Exposed => 0.0
+    }
 
     pub def knows(s: Skill, e: Env): Bool = Set.memberOf(s, e#known)
 

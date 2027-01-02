@@ -35,6 +35,7 @@
     {"name": "shot:autumn", "doc": "描き出しの場面（make render SHOT=autumn）", "args": {}},
     {"name": "shot:snow", "doc": "描き出しの場面（make render SHOT=snow）", "args": {}},
     {"name": "shot:layer", "doc": "描き出しの場面（make render SHOT=layer）", "args": {}},
+    {"name": "shot:layer_oxygen", "doc": "描き出しの場面（make render SHOT=layer_oxygen）", "args": {}},
     {"name": "shot:layer_list", "doc": "描き出しの場面（make render SHOT=layer_list）", "args": {}},
     {"name": "shot:skills", "doc": "描き出しの場面（make render SHOT=skills）", "args": {}},
     {"name": "shot:report", "doc": "描き出しの場面（make render SHOT=report）", "args": {}},

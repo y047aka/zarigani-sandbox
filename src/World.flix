@@ -20,7 +20,7 @@ mod World {
     pub enum Tab with Eq, Order, ToString { case Report case Skills case Waters case Events case Library }
 
     /// 池の上に重ねて見せる情報。
-    pub enum Layer with Eq, Order, ToString { case Bare case Recent case Total case Warmth case Depth case Plants case TrapEase case Adults case Burrows }
+    pub enum Layer with Eq, Order, ToString { case Bare case Recent case Total case Warmth case Oxygen case Depth case Plants case TrapEase case Adults case Burrows }
 
     /// 開いている間、日が進まない窓。
     pub enum Panel with Eq, ToString {

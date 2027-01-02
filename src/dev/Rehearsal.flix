@@ -18,6 +18,22 @@ mod Rehearsal {
         let counts = ps -> List.map(cl -> Census.get(cl, Field.sumOf(ps)), Census.classes());
         (counts(p#patches), counts(Field.move(Pond.dayOf(Village.envOf(0, v), p), p#traps, p#patches)))
 
+    /// ザリガニが入り込んだばかりの池の、7 月下旬の夜明けに、底の酸素が 2mg/L より少ないマスの割合。
+    pub def lowOxygen(site: Site): Float64 =
+        let p = Pond.untended(EcologyDoc.defaults(), Site.chart(site), 7);
+        let e = { day = midsummer(), regime = Water.Regime.Full, turn = None, known = Set#{}, share = { here = 1, among = 1, takesRest = false } };
+        let d = Pond.dayOf(e, p);
+        Int32.toFloat64(List.count(k -> snd(Pond.bottomOxygen(k, e, d, p)) < 2.0, Pond.cells(p))) / Int32.toFloat64(List.length(Pond.cells(p)))
+
+    /// 1 月 1 日から数えて 200 日めにあたる日。
+    def midsummer(): Int32 = List.find(d -> Cal.doyOf(d) == 200, List.range(0, 366)) |> Option.getWithDefault(0)
+
+    /// 満水で 60cm より浅いマスの割合と、隣のマスとの深さの差の最大（m）。
+    pub def bedOf(site: Site): (Float64, Float64) =
+        let tiles = Site.chart(site)#tiles;
+        let steps = Vector.map(t -> List.foldLeft((m, n) -> Float64.max(m, Float64.abs(Vector.get(n, tiles)#depth - t#depth)), 0.0, t#near), tiles);
+        (Int32.toFloat64(Vector.count(t -> t#depth < 0.6, tiles)) / Int32.toFloat64(Vector.length(tiles)), Vector.foldLeft(Float64.max, 0.0, steps))
+
     /// 自動で遊ぶ役が days 日だけ手入れした所。
     pub def playing(site: Site, days: Int32, w: World.World): World.World =
         let plan = Balance.bestPlan(site);
